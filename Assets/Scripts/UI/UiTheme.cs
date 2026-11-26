@@ -42,6 +42,34 @@ public static class UiTheme
     public static readonly Color Warning     = Hex(0xFF, 0x9A, 0x5C);
     public static readonly Color Notice      = Hex(0xFF, 0xE0, 0x6E);
 
+    // ------------------------------------------------------------------ the new HUD and the selection screens
+    // Sampled from the Figma HUD, Category, Missions and Game Mode frames (Assets/UI/Figma/Reference).
+    /// <summary>HUD chips, the pause button, RESCUE and THROW, the joystick's thumb: brighter than the menus' orange.</summary>
+    public static readonly Color HudOrange   = Hex(0xFC, 0x96, 0x1D);
+    /// <summary>Danger: the POWER CUT button and hazard icons. Always shown with an icon, never colour alone.</summary>
+    public static readonly Color Danger      = Hex(0xBF, 0x19, 0x28);
+    /// <summary>The reticle, ring and chevrons on the target resident.</summary>
+    public static readonly Color Target      = Hex(0xFF, 0xC2, 0x1A);
+    /// <summary>The resident card over a person in the water (drawn see-through over the world).</summary>
+    public static readonly Color CardCream   = Hex(0xFE, 0xEE, 0xD1);
+    /// <summary>The dark pill under the minimap (hazard and distance).</summary>
+    public static readonly Color HudPill     = new Color(0.10f, 0.07f, 0.06f, 0.85f);
+    /// <summary>The title pill and header pill of the selection screens.</summary>
+    public static readonly Color TitleOrange = Hex(0xFB, 0x7A, 0x03);
+    /// <summary>The panel behind the cards on the selection screens.</summary>
+    public static readonly Color SelectPanel = Hex(0xFE, 0xB7, 0x6D);
+    /// <summary>A card that is not picked, and its light rim.</summary>
+    public static readonly Color CardFill    = Hex(0xFB, 0xB8, 0x73);
+    public static readonly Color CardRim     = Hex(0xFD, 0xE8, 0xCF);
+    /// <summary>The picked card: light green inside a green rim with a soft glow.</summary>
+    public static readonly Color SelectGreen = Hex(0xBB, 0xFE, 0x8B);
+    public static readonly Color SelectRim   = Hex(0x3C, 0xC8, 0x1E);
+    /// <summary>NEXT (green) and BACK (peach), bottom corners of the selection screens.</summary>
+    public static readonly Color NextGreen   = Hex(0x85, 0xFF, 0x58);
+    public static readonly Color BackPeach   = Hex(0xFF, 0xBD, 0x7C);
+    /// <summary>The smallest thing a thumb is asked to hit, in Figma units: 24 = 48 px at the 2x reference.</summary>
+    public const float MinTouch = 24f;
+
     // ------------------------------------------------------------------ type sizes
     // The frame is a phone's screen in points, so these are points on the phone. The Figma file set body text at 8
     // and captions at 6, well under the 11 pt a phone can comfortably be read at; they are raised here.
