@@ -84,7 +84,7 @@ public class SwimViewTests
         float near = 0.05f;
         float facing = player.transform.eulerAngles.y;
         foreach (float yaw in new[] { 0f, 60f, 135f, 200f, 300f })
-            foreach (float pitch in new[] { player.pitchLimits.x, 0f, 15f, player.firstPersonMaxDown })
+            foreach (float pitch in new[] { player.pitchRange.x, 0f, 15f, player.firstPersonMaxDown })
             {
                 Look(facing + yaw, pitch, turnTheBody: true);
                 foreach (var p in HeadPoints())
@@ -153,7 +153,7 @@ public class SwimViewTests
 
         // Looking up: the camera swings low, but not into the water.
         typeof(PlayerRescuer).GetField("shownDistance", Private).SetValue(player, 0f);
-        Look(facing, player.pitchLimits.x, turnTheBody: true);
+        Look(facing, player.pitchRange.x, turnTheBody: true);
         float water = WaterSurface.Instance.GetHeight(cam.position);
         Assert.Greater(cam.position.y, water + 0.4f, "the camera stays above the water");
     }

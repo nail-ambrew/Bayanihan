@@ -83,8 +83,14 @@ public class PlayerRescuer : MonoBehaviour
     public float maxCameraDistance = 10f;
     [Tooltip("Degrees per pixel of mouse movement.")]
     public float lookSensitivity = 0.18f;
-    [Tooltip("How far the camera can be swung down/up, in degrees.")]
-    public Vector2 pitchLimits = new Vector2(-25f, 60f);
+    [Tooltip("How far the camera can be swung, in degrees: x = up (negative, towards the sky), y = down (towards top-down). " +
+             "Was pitchLimits (-25, 60); renamed so the scenes' saved old range no longer applies.")]
+    public Vector2 pitchRange = new Vector2(-55f, 80f);
+    [Tooltip("Seconds the look takes to catch up with a drag or the mouse. 0 = no smoothing.")]
+    [Range(0f, 0.3f)] public float lookSmoothing = 0.05f;
+    [Tooltip("Third person: how far the camera's pivot rises when looking all the way up, so it stays above the water " +
+             "instead of skimming it (metres; scaled by how far up the player looks).")]
+    public float lowAngleLift = 1.2f;
     public bool invertY = false;
     public float fieldOfView = 65f;
     [Tooltip("Hide and lock the cursor while swimming. In the editor, Escape frees it again.")]
@@ -99,6 +105,9 @@ public class PlayerRescuer : MonoBehaviour
     public float boatLookRecenterDelay = 1.5f;
     [Tooltip("How long that swing back takes.")]
     public float boatLookRecenterTime = 1f;
+    [Tooltip("The boat camera's height range round the boat, in degrees: x = lowest (near the water), y = highest " +
+             "(near top-down). The scene's orbit had -10 to 45.")]
+    public Vector2 boatPitchRange = new Vector2(-15f, 80f);
 
     [Header("Start")]
     [Tooltip("Start the mission at the helm, with the boat's chase camera, rather than in the water beside the boat in the " +
@@ -157,6 +166,7 @@ public class PlayerRescuer : MonoBehaviour
     float shownDistance;             // third person: how far back the camera is now, after pulling in from walls
     float yaw;                       // the swimmer's facing
     float camYaw, camPitch;          // where the player is looking
+    Vector2 smoothedLook;            // the look input after lookSmoothing
     float boardingReadyAt;
 
     // ------------------------------------------------------------------ setup
@@ -262,7 +272,8 @@ public class PlayerRescuer : MonoBehaviour
         boatOrbit.RecenteringTarget = CinemachineOrbitalFollow.ReferenceFrames.AxisCenter;
         boatOrbit.HorizontalAxis.Center = boatOrbit.HorizontalAxis.Value;
         boatOrbit.HorizontalAxis.Recentering = recenter;
-        boatOrbit.VerticalAxis.Center = boatOrbit.VerticalAxis.Value;
+        boatOrbit.VerticalAxis.Range = boatPitchRange;
+        boatOrbit.VerticalAxis.Center = boatOrbit.VerticalAxis.ClampValue(boatOrbit.VerticalAxis.Value);
         boatOrbit.VerticalAxis.Recentering = recenter;
     }
 
@@ -351,14 +362,14 @@ public class PlayerRescuer : MonoBehaviour
     /// <summary>Third person: the camera never goes lower than this over the water, so a low look-up does not skim the surface.</summary>
     const float ThirdPersonAboveWater = 0.6f;
 
-    float MaxPitch => povMode == PovMode.FirstPerson ? Mathf.Min(pitchLimits.y, firstPersonMaxDown) : pitchLimits.y;
+    float MaxPitch => povMode == PovMode.FirstPerson ? Mathf.Min(pitchRange.y, firstPersonMaxDown) : pitchRange.y;
 
     void ApplyView(PovMode mode)
     {
         if (povMode == mode) return;
         povMode = mode;
         shownDistance = 0f;
-        camPitch = Mathf.Clamp(camPitch, pitchLimits.x, MaxPitch);
+        camPitch = Mathf.Clamp(camPitch, pitchRange.x, MaxPitch);
         if (pov != null) pov.transform.localPosition = CameraLocalOffset();
         PlaceCamera();
     }
@@ -422,12 +433,25 @@ public class PlayerRescuer : MonoBehaviour
         if (!grabbed && !IsStunned && Time.time >= boardingReadyAt && InputHelper.InteractPressed() && CanMount()) Mount();
     }
 
-    void Look()
+    /// <summary>
+    /// The look input, eased over <see cref="lookSmoothing"/> seconds. The filter keeps the total, so a drag still turns
+    /// the view by the same amount; it only takes the jitter out of a finger or a mouse.
+    /// </summary>
+    Vector2 SmoothedLookDelta()
     {
         Vector2 d = InputHelper.LookDelta();
+        float k = lookSmoothing <= 0f ? 1f : 1f - Mathf.Exp(-Time.unscaledDeltaTime / lookSmoothing);
+        smoothedLook = Vector2.Lerp(smoothedLook, d, k);
+        if (smoothedLook.sqrMagnitude < 1e-6f) smoothedLook = Vector2.zero;
+        return smoothedLook;
+    }
+
+    void Look()
+    {
+        Vector2 d = SmoothedLookDelta();
         camYaw += d.x * lookSensitivity;
         camPitch += (invertY ? d.y : -d.y) * lookSensitivity;
-        camPitch = Mathf.Clamp(camPitch, pitchLimits.x, MaxPitch);
+        camPitch = Mathf.Clamp(camPitch, pitchRange.x, MaxPitch);
 
         if (povMode == PovMode.ThirdPerson)
         {
@@ -444,7 +468,7 @@ public class PlayerRescuer : MonoBehaviour
     {
         if (boatOrbit == null) return;
 
-        Vector2 d = InputHelper.LookDelta();
+        Vector2 d = SmoothedLookDelta();
         if (d.sqrMagnitude < 0.0001f) return;   // left alone, Cinemachine recentres it
 
         float yawStep = d.x * lookSensitivity;
@@ -472,6 +496,10 @@ public class PlayerRescuer : MonoBehaviour
         if (camRig == null) return;
         Vector3 anchor = IsMounted && boat != null ? boat.transform.position : transform.position;
         Vector3 eye = anchor + Vector3.up * eyeHeight;
+        // Third person, looking up: the camera swings down behind the swimmer, so the pivot rises with it and the
+        // camera stays clear of the water at a usable distance rather than squashed against the head.
+        if (!IsMounted && povMode == PovMode.ThirdPerson && camPitch < 0f && pitchRange.x < 0f)
+            eye += Vector3.up * lowAngleLift * Mathf.Clamp01(camPitch / pitchRange.x);
         Quaternion look = Quaternion.Euler(camPitch, camYaw, 0f);
         float water = WaterSurface.Instance != null ? WaterSurface.Instance.GetHeight(anchor) : anchor.y;
 
