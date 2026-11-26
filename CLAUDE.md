@@ -20,7 +20,8 @@ This folder is `Game/` inside `~/Documents/Bayanihan` (see the README there). Th
 
 ## The game today
 
-- **Flow:** `Account` → `MainMenu` (start scene, looping storm behind the menu) → `Loadout` (pick the map and 4 of 6
+- **Flow:** `Account` → `MainMenu` (start scene, looping storm behind the menu) → PLAY: Game Mode → Category →
+  Mission (`PlaySelection`; Flood Mission 1 goes on, the rest are blank placeholders) → `Loadout` (pick the map and 4 of 6
   items on a 3D packing stage; LAUNCH plays READY) → the mission. On Mabuhay with *Play Intro* on, a 24 s flood intro
   plays over the held mission first.
 - **Maps:** **Barangay Mabuhay** (the default, `Assets/Scenes/Maps/MabuhayGameplay.unity`) and **Manila** (a sample,

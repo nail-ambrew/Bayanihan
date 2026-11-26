@@ -8,5 +8,41 @@
   the card without scrolling — `UiButtonTests` clicks every button at its centre.
 - Touch: `TouchControls` (joystick measured from its centre, one finger owns it) and the action buttons; `InputHelper`
   merges touch and keys.
+- **HUD** (`GameHud`, laid out as the Figma HUD frame, `Assets/UI/Figma/Reference/hud.png`; less text than Figma):
+  - top left: four orange chips, icon and number only (clock, shield, boat, trophy); under them a north-up minimap
+    (`minimapRange` 60 m: player arrow, red "!" per resident found, red triangle per live wire, green for the hall; drawn
+    from positions, no second camera); under it the nearest live wire as a pill ("Wire 26m", "Off 12s"); beside the
+    map the roster, folded.
+  - top right: pause. Right middle: the packed radio and flashlight as outlined round icons. Bottom: joystick (white ring,
+    orange thumb), RESCUE (handshake), THROW (rope), CUT (lightning, only near a live wire), one word each.
+  - on the target: yellow brackets, a ring, chevrons and a "THROW" pill with the rope.
+  - over each resident in sight (`GameHud` "Resident cards"): a see-through card (`cardOpacity` 0.6) with a red pin,
+    name and distance (the name has a light edge so it reads over the street), then where they are as an icon (drop =
+    in the water, house = roof, post, planks = debris; a red "!" when critical), the items they need (red and crossed
+    when not packed) and their condition bar; the triage colour runs down its edge. Only within `cardMaxDistance`
+    (45 m); from `cardFadeStart` (30 m) they fade, and they shrink to `cardFarScale` (0.7). They never sit on the
+    throw reticle or on each other: blocked, a card moves up, or sideways when there is no room under the chips.
+  - with a keyboard the joystick and drag-to-look area hide; the buttons stay as clickable icons with their key on a
+    badge (E, T, C, Q, F). Clicks reach them while the cursor is free (at the helm); swimming locks it for mouse look.
+  - bottom middle, between the joystick and the buttons: what to do now, as an icon and a word ("Throw 10m", "Slow",
+    "Cut", "Swim"). The game still writes full sentences (the classic HUD, tests and report use them);
+    `HudShortPrompt` turns each into its short form, and shows any line it does not know in full
+    (`HudShortPromptTests` lists every line). Resident voice subtitles stay as they are.
+  - `GameHud.ClassicLayout` (static, off) brings back the HUD from before the redesign, as a backup.
+  - Sprites: `Assets/UI/Figma/HUD`, assigned by **Bayanihan > UI > Assign Figma Sprites**; placeholders listed in
+    `Assets/UI/Figma/README.md`.
+- **PLAY** (`PlaySelection`, from the Figma Game Mode, Category and Missions frames): Game Mode (Offline /
+  Multiplayer) → Category (Flood, Earthquake, Fire) → Mission (two each). Tap a card to pick it (green rim and glow),
+  NEXT to go on; BACK, Esc or Android's Back go one step back, and from Game Mode back to the menu. One word per card,
+  no subtitles or descriptions. The categories and missions are data: `DisasterCategory` and `MissionEntry` assets in
+  `Resources/MissionSelect`, built by **Bayanihan > Missions > Build Mission Catalogue**. A mission's `scene` is what
+  NEXT opens: Flood Mission 1 opens the Loadout (and so the flood rescue); an empty scene, and Multiplayer, open a
+  blank page with only BACK until they are made. Earthquake and Fire missions show the category's picture.
+  Tests: `PlaySelectionTests`.
+- **Screenshot review**: `HudReview` (editor) sets the Game view to 2400x1080, 2340x1080, 1920x1080 or 2048x1536
+  with a simulated notch (`SafeArea.Simulated`, a fraction of the screen); if the main play view is the Device
+  Simulator it swaps it to a Game view (`HudReview.Reset` swaps it back), and can park the boat by a resident (`StageThrow`) or a live wire
+  (`StageWire`), or open PLAY's screens on the main menu (`Menu("mode" | "category" | "mission" | "blank")`); capture with `unity cmd capture_game_view --source screen`. Shots go in `Screenshots/HUDReview/`.
 
-Tests: `UiButtonTests`, `GameUiTests`, `MapChoiceFlowTests`.
+Tests: `UiButtonTests`, `GameUiTests`, `MapChoiceFlowTests`, `UiMotionTests` (easing and Reduce Motion), `PlaySelectionTests`,
+`HudShortPromptTests`.

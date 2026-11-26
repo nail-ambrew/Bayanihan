@@ -929,6 +929,17 @@ public class SafeArea : MonoBehaviour
     float fitDesign;
 
     /// <summary>
+    /// Stands in for <see cref="Screen.safeArea"/> while set, as a fraction of the screen (0..1, so it holds whatever
+    /// size the Editor's Game view reports): the HUD screenshot review (HudReview) uses it to show a phone's notch and
+    /// home bar. Null = the real safe area.
+    /// </summary>
+    public static Rect? Simulated;
+
+    static Rect Area => Simulated is Rect r
+        ? new Rect(r.x * Screen.width, r.y * Screen.height, r.width * Screen.width, r.height * Screen.height)
+        : Screen.safeArea;
+
+    /// <summary>
     /// 0 = fill the whole safe area (the HUD, which sits in the corners). Otherwise the area is never taller than the
     /// Figma frame's shape times this, and is centred: on a 4:3 tablet a menu sits in the middle, not in the top half.
     /// </summary>
@@ -941,12 +952,12 @@ public class SafeArea : MonoBehaviour
     void OnEnable() => Apply();
     void Update()
     {
-        if (applied != Screen.safeArea || size.x != Screen.width || size.y != Screen.height) Apply();
+        if (applied != Area || size.x != Screen.width || size.y != Screen.height) Apply();
     }
 
     void Apply()
     {
-        applied = Screen.safeArea;
+        applied = Area;
         size = new Vector2Int(Screen.width, Screen.height);
         if (Screen.width <= 0 || Screen.height <= 0) return;
         Rect area = applied;
