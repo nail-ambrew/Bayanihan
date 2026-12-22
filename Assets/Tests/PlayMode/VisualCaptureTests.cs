@@ -1,0 +1,184 @@
+using System.Collections;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.IO;
+using System.Linq;
+using System.Text;
+using NUnit.Framework;
+using Unity.Cinemachine;
+using Unity.Profiling;
+using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.SceneManagement;
+using UnityEngine.TestTools;
+using static GameplayTestHelpers;
+
+/// <summary>
+/// The fixed views the visual work is judged by: the same places, lens and storm every time, so two sets of pictures can be
+/// compared side by side. Not a pass/fail test, so it only runs when asked for by name. BAYANIHAN_SHOTS says where the
+/// pictures and views.csv go (default Screenshots/VisualOverhaul/latest). See Docs/Workflows/Visual Captures.md.
+/// </summary>
+[Explicit, Category("Visual")]
+public class VisualCaptureTests
+{
+    struct View
+    {
+        public string name;
+        public Vector3 at, look;
+        public float fov;
+        public View(string name, Vector3 at, Vector3 look, float fov = 60f) { this.name = name; this.at = at; this.look = look; this.fov = fov; }
+    }
+
+    // Metres east (x) and north (z) of the Barangay Hall. The flood is at y = 0. Never move one: add another instead.
+    static readonly View[] Mabuhay =
+    {
+        new View("01_hall_start", new Vector3(-27f, 4.2f, 2.5f), new Vector3(-6f, 2.2f, 12f)),
+        new View("02_bagumbayan_east", new Vector3(-44f, 2.6f, -5f), new Vector3(20f, 1.5f, 21f)),
+        new View("03_bagumbayan_west", new Vector3(-20f, 2.6f, 5f), new Vector3(-90f, 1.5f, -22f)),
+        new View("04_mapalad", new Vector3(-20f, 2.6f, -29f), new Vector3(-110f, 1.5f, -50f)),
+        new View("05_nena_roof", new Vector3(-73f, 2.2f, -13f), new Vector3(-80.7f, 4.5f, -24f)),
+        new View("06_ben_post", new Vector3(-53f, 2f, -8.5f), new Vector3(-60.3f, 0.8f, -13.7f)),
+        new View("07_loyola_shops", new Vector3(110f, 2.8f, -66f), new Vector3(190f, 2.5f, -56f)),
+        new View("08_hebron_houses", new Vector3(-12.5f, 2.8f, -105f), new Vector3(12f, 2f, -205f)),
+        new View("09_waltermart", new Vector3(-5f, 9f, 55f), new Vector3(40f, 6f, 160f)),
+        new View("10_rooftops", new Vector3(-60f, 32f, -80f), new Vector3(30f, 0f, 40f)),
+        new View("11_waterline", new Vector3(-34f, 0.7f, -1.5f), new Vector3(-60f, 0.5f, -12f), 50f),
+    };
+
+    static readonly View[] Manila =
+    {
+        new View("20_manila_boat", new Vector3(float.NaN, 0f, 0f), Vector3.zero),
+    };
+
+    const int Width = 1600, Height = 900;
+
+    [UnityTest, Timeout(600000)]
+    public IEnumerator Mabuhay_views()
+    {
+        yield return MabuhayTestHelpers.LoadMabuhay();
+        yield return Capture(Mabuhay, "mabuhay");
+        MabuhayTestHelpers.Restore();
+    }
+
+    [UnityTest, Timeout(600000)]
+    public IEnumerator Manila_view()
+    {
+        yield return LoadGameplay();
+        yield return Capture(Manila, "manila");
+    }
+
+    [UnityTest, Timeout(600000)]
+    public IEnumerator Screens()
+    {
+        foreach (string scene in new[] { "MainMenu", "Loadout" })
+        {
+            Time.timeScale = 1f;
+            yield return SceneManager.LoadSceneAsync(scene, LoadSceneMode.Single);
+            yield return WaitSeconds(5f);
+            yield return WithUi(Path.Combine(Folder(), "screen_" + scene.ToLowerInvariant() + ".png"));
+        }
+        PlayerRescuer.StartAboardOverride = null;           // at the helm, as the game starts
+        LoadoutState.Clear();
+        MapChoice.Select(MapChoice.MabuhayId);
+        yield return SceneManager.LoadSceneAsync(MapChoice.MabuhayScene, LoadSceneMode.Single);
+        yield return WaitSeconds(4f);
+        yield return WithUi(Path.Combine(Folder(), "screen_hud.png"));
+        MabuhayTestHelpers.Restore();
+    }
+
+    /// <summary>One picture with the interface in it: the overlay canvases are drawn through the camera for a moment.</summary>
+    static IEnumerator WithUi(string path)
+    {
+        var cam = Camera.main;
+        var canvases = Object.FindObjectsByType<Canvas>(FindObjectsSortMode.None)
+                             .Where(c => c.isRootCanvas && c.renderMode == RenderMode.ScreenSpaceOverlay).ToList();
+        var rt = new RenderTexture(Width, Height, 24, RenderTextureFormat.ARGB32);
+        cam.targetTexture = rt;
+        foreach (var c in canvases) { c.renderMode = RenderMode.ScreenSpaceCamera; c.worldCamera = cam; c.planeDistance = cam.nearClipPlane + 0.05f; }
+        for (int i = 0; i < 5; i++) yield return null;
+        cam.Render();
+        Save(rt, path);
+        foreach (var c in canvases) if (c != null) c.renderMode = RenderMode.ScreenSpaceOverlay;
+        cam.targetTexture = null;
+        rt.Release();
+    }
+
+    static string Folder()
+    {
+        string dir = System.Environment.GetEnvironmentVariable("BAYANIHAN_SHOTS");
+        if (string.IsNullOrEmpty(dir)) dir = Path.GetFullPath(Path.Combine(Application.dataPath, "../Screenshots/VisualOverhaul/latest"));
+        Directory.CreateDirectory(dir);
+        return dir;
+    }
+
+    static IEnumerator Capture(View[] views, string set)
+    {
+        string dir = Folder();
+
+        yield return WaitSeconds(2.5f);                 // the storm and the camera settle
+        var weather = Object.FindFirstObjectByType<TyphoonWeather>();
+        if (weather != null) weather.autoLightning = false;
+        yield return WaitSeconds(0.5f);
+        var cam = Camera.main;
+        var brain = cam.GetComponent<CinemachineBrain>();
+        var chase = (cam.transform.position, cam.transform.rotation, cam.fieldOfView);
+        if (brain != null) brain.enabled = false;
+
+        var rt = new RenderTexture(Width, Height, 24, RenderTextureFormat.ARGB32);
+        cam.targetTexture = rt;
+        var csv = new StringBuilder("view,preset,triangles,draw_calls,batches,setpass,frame_ms\n");
+        var all = new List<View> { new View("00_chase_camera", chase.position, chase.position + chase.rotation * Vector3.forward, chase.fieldOfView) };
+        all.AddRange(views.Where(v => !float.IsNaN(v.at.x)));
+
+        int setting = GameSettings.Quality;
+        foreach (int preset in new[] { 2, 0 })          // High for the pictures, Low for what a weak phone gets
+        {
+            GameplayQuality.Apply(GameplayQuality.For(preset));
+            foreach (var v in all)
+            {
+                cam.transform.SetPositionAndRotation(v.at, Quaternion.LookRotation(v.look - v.at));
+                cam.fieldOfView = v.fov;
+                for (int i = 0; i < 12; i++) yield return null;    // the water grid, the rain and the LODs catch up
+
+                var tris = ProfilerRecorder.StartNew(ProfilerCategory.Render, "Triangles Count");
+                var draws = ProfilerRecorder.StartNew(ProfilerCategory.Render, "Draw Calls Count");
+                var batches = ProfilerRecorder.StartNew(ProfilerCategory.Render, "Batches Count");
+                var passes = ProfilerRecorder.StartNew(ProfilerCategory.Render, "SetPass Calls Count");
+                for (int i = 0; i < 3; i++) yield return null;
+
+                // Render to the end, GPU included: the readback waits for it. The middle of 24 is steady enough to compare.
+                var times = new List<double>();
+                for (int i = 0; i < 24; i++)
+                {
+                    var clock = Stopwatch.StartNew();
+                    cam.Render();
+                    AsyncGPUReadback.Request(rt, 0, 0, 1, 0, 1, 0, 1).WaitForCompletion();
+                    times.Add(clock.Elapsed.TotalMilliseconds);
+                }
+                times.Sort();
+                csv.AppendLine(string.Join(",", v.name, preset == 2 ? "High" : "Low", tris.LastValue, draws.LastValue, batches.LastValue,
+                                           passes.LastValue, times[times.Count / 2].ToString("0.00")));
+                tris.Dispose(); draws.Dispose(); batches.Dispose(); passes.Dispose();
+
+                if (preset == 2 || v.name.StartsWith("00") || v.name.StartsWith("02"))
+                    Save(rt, Path.Combine(dir, set + "_" + v.name + (preset == 2 ? "" : "_low") + ".png"));
+            }
+        }
+        GameplayQuality.Apply(GameplayQuality.For(setting));
+        cam.targetTexture = null;
+        rt.Release();
+        File.WriteAllText(Path.Combine(dir, set + "_views.csv"), csv.ToString());
+        UnityEngine.Debug.Log("[views] " + dir + "\n" + csv);
+    }
+
+    static void Save(RenderTexture rt, string path)
+    {
+        RenderTexture.active = rt;
+        var shot = new Texture2D(rt.width, rt.height, TextureFormat.RGB24, false);
+        shot.ReadPixels(new Rect(0, 0, rt.width, rt.height), 0, 0);
+        shot.Apply();
+        RenderTexture.active = null;
+        File.WriteAllBytes(path, shot.EncodeToPNG());
+        Object.Destroy(shot);
+    }
+}
