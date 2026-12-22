@@ -13,3 +13,13 @@ Choices made without stopping to ask, newest last. Each says what, why, and how 
 | 5 | The 155 street models stay in the game although they were modelled from Google Street View screenshots. | The owner had them made and imported before the rule against it. Taking them out would undo approved work and empty the streets. No new work uses those screenshots. **The owner should decide:** see the final report. |
 | 6 | `HQ/` documents were not touched. | It is a separate tool with its own repo. |
 | 7 | The nine agents' copies of the team rules were removed; they read this repo's `CLAUDE.md` instead. | Agents load it by default (Claude Code docs, *Subagents*), and nine copies had drifted. |
+| 8 | The lead built the first street alone; helpers start with full production. | Shaders, weather, water and materials all depend on each other in that slice, and two people may not share a material or a scene. |
+| 9 | The "before" pictures were taken again from the snapshot commit. | The first set was taken with the Editor on Android, which only offers the phone settings, so its "High" was not what a PC shows. High is now taken with the Mac target and Low with Android. |
+| 10 | The weather supplies the sky in every scene that has a storm, the menu included; `MenuCinematicTests` now checks for that sky. | One sky for the whole game. The menu used to bring its own. |
+| 11 | Fog distance was not changed, only its colour. | How far you can see a resident is gameplay. |
+| 12 | The WalterMart and Macaria areas keep their own materials and shapes. The plants in and around them share materials with the whole map, so they do take the new plant shader. | Splitting the plants would need new materials inside the areas, which is a bigger change to them than the shared one. |
+| 13 | 12 plain grey blocks stay plain, among them the large one beside the barangay hall. | They touch the Macaria area or its 5 m buffer. The other 20 got shopfronts. |
+| 14 | Plain blocks get their windows and doors from the shader, not from models. | No new triangles, colliders or draw calls, and no invented buildings. |
+| 15 | Evacuation banners became thin flags. Same places, same heights, same "unconfirmed" colour. | The old slabs were the largest shapes on screen. |
+| 16 | Scenery colours are capped at 60% saturation in the shader. | Residents, the boat and hazards must be the loudest things on screen. The textures are untouched. |
+| 17 | On PC, contact shading (SSAO) reads depth only and is drawn after the opaque objects. | It used to draw the whole map a second time for normals. Mabuhay's draw calls and triangles fell by about half, and the picture barely changes. |

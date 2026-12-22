@@ -266,8 +266,7 @@ public static class PropPackImporter
         bool plastic = name.StartsWith("plastic") || name.StartsWith("label");
         m.SetFloat("_Metallic", metal ? (name.StartsWith("rust") ? 0.15f : 0.45f) : 0f);
         m.SetFloat("_Smoothness", plastic ? 0.45f : metal ? 0.3f : 0.08f);
-        m.enableInstancing = true;
-        EditorUtility.SetDirty(m);
+        LookBuilder.Dress(m);
         made[name] = m;
         return m;
     }

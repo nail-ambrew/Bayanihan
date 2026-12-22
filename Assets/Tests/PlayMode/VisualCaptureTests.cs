@@ -83,6 +83,10 @@ public class VisualCaptureTests
         yield return SceneManager.LoadSceneAsync(MapChoice.MabuhayScene, LoadSceneMode.Single);
         yield return WaitSeconds(4f);
         yield return WithUi(Path.Combine(Folder(), "screen_hud.png"));
+        TouchInput.Stick = Vector2.up;                      // under way, for the wake and the spray
+        yield return WaitSeconds(3f);
+        yield return WithUi(Path.Combine(Folder(), "screen_underway.png"));
+        TouchInput.Stick = Vector2.zero;
         MabuhayTestHelpers.Restore();
     }
 
@@ -133,6 +137,9 @@ public class VisualCaptureTests
         int setting = GameSettings.Quality;
         foreach (int preset in new[] { 2, 0 })          // High for the pictures, Low for what a weak phone gets
         {
+            // High is what a PC shows and Low what a weak phone does. The Editor only offers the level of the platform it is
+            // switched to, so each run takes one of the two: -buildTarget OSXUniversal for High, Android for Low.
+            if (QualitySettings.names[QualitySettings.GetQualityLevel()] != (preset == 2 ? "PC" : "Mobile")) continue;
             GameplayQuality.Apply(GameplayQuality.For(preset));
             foreach (var v in all)
             {
@@ -167,7 +174,7 @@ public class VisualCaptureTests
         GameplayQuality.Apply(GameplayQuality.For(setting));
         cam.targetTexture = null;
         rt.Release();
-        File.WriteAllText(Path.Combine(dir, set + "_views.csv"), csv.ToString());
+        File.WriteAllText(Path.Combine(dir, set + "_views_" + QualitySettings.names[QualitySettings.GetQualityLevel()] + ".csv"), csv.ToString());
         UnityEngine.Debug.Log("[views] " + dir + "\n" + csv);
     }
 

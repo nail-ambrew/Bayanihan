@@ -27,6 +27,8 @@ public struct GameplayQuality
     public float foliageDensity;
     /// <summary>Whether the gameplay camera may use MSAA.</summary>
     public bool msaa;
+    /// <summary>Whether the flood mirrors the houses (it always mirrors the sky). Needs the PC level's depth and colour textures.</summary>
+    public bool reflections;
 
     public static readonly GameplayQuality Low = new GameplayQuality
     { farClip = 140f, fogFloor = 0.0125f, shadows = false, lodBias = 0.3f, foliageDistance = 0.25f, foliageDensity = 0.2f, msaa = false };
@@ -35,7 +37,7 @@ public struct GameplayQuality
     { farClip = 280f, fogFloor = 0.0062f, shadows = true, lodBias = 0.7f, foliageDistance = 0.6f, foliageDensity = 0.7f, msaa = true };
 
     public static readonly GameplayQuality High = new GameplayQuality
-    { farClip = 0f, fogFloor = 0f, shadows = true, lodBias = 1f, foliageDistance = 1f, foliageDensity = 1f, msaa = true };
+    { farClip = 0f, fogFloor = 0f, shadows = true, lodBias = 1f, foliageDistance = 1f, foliageDensity = 1f, msaa = true, reflections = true };
 
     public static GameplayQuality For(int setting) => setting <= 0 ? Low : setting == 1 ? Medium : High;
 

@@ -230,8 +230,7 @@ public static class FoliageBuilder
             if (m.HasProperty("_Cull")) m.SetFloat("_Cull", 0f);
             if (m.HasProperty("_Smoothness")) m.SetFloat("_Smoothness", 0.05f);
             m.doubleSidedGI = true;
-            m.enableInstancing = true;
-            EditorUtility.SetDirty(m);
+            LookBuilder.Dress(m);
             result[i] = m;
         }
         return result;

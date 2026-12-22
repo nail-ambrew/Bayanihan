@@ -46,7 +46,7 @@ public class MenuCinematicTests
     {
         yield return OpenMenu();
         Assert.AreEqual(SceneFlow.MainMenu, SceneManager.GetActiveScene().name, "the menu stays the active scene");
-        Assert.AreEqual(MenuCinematic.Current.skybox.shader, RenderSettings.skybox.shader, "its sky is used (the storm works on a copy)");
+        Assert.AreEqual("Bayanihan/Sky", RenderSettings.skybox.shader.name, "the storm supplies the sky, as it does in the missions");
         var menuScene = SceneManager.GetSceneByName(SceneFlow.MainMenu);
         Assert.IsFalse(Object.FindObjectsByType<Camera>(FindObjectsSortMode.None).Any(c => c.enabled && c.gameObject.scene == menuScene),
                        "the menu scene's own camera is off");

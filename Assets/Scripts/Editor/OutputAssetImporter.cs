@@ -399,6 +399,7 @@ public static class OutputAssetImporter
             Use("_EmissionMap", glow, "_EMISSION");
             if (glow != null) { mat.SetColor("_EmissionColor", Color.white); mat.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None; }
             mat.enableInstancing = true;
+            LookBuilder.Dress(mat);
             EditorUtility.SetDirty(mat);
             made[from.name] = mat;
         }

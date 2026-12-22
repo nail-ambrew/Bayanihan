@@ -16,10 +16,10 @@ public class BoatEffects : MonoBehaviour
 
     [Header("Wake and spray")]
     [Tooltip("Wake particles per second at top speed.")]
-    public float wakeRate = 70f;
+    public float wakeRate = 110f;
     [Tooltip("Bow spray particles per second at top speed. Spray only starts above half speed.")]
     public float sprayRate = 60f;
-    public Color foamColor = new Color(0.9f, 0.94f, 0.95f, 0.7f);
+    public Color foamColor = new Color(0.84f, 0.78f, 0.67f, 0.5f);
     [Tooltip("How far above the water surface the wake foam lies (metres). The waves are a few centimetres high.")]
     public float wakeHeight = 0.08f;
     [Tooltip("How far above the water surface the bow spray starts (metres).")]
@@ -44,8 +44,8 @@ public class BoatEffects : MonoBehaviour
         var shader = Shader.Find("Sprites/Default");     // simple unlit alpha shader, works in URP
         if (shader != null)
         {
-            foamTexture = SoftDot();
-            foamMaterial = new Material(shader) { mainTexture = foamTexture };
+            foamTexture = Lace();
+            foamMaterial = new Material(shader) { mainTexture = foamTexture, renderQueue = 3005 };    // after the water, or it is painted over
         }
 
         var box = GetComponent<BoxCollider>();
@@ -53,7 +53,7 @@ public class BoatEffects : MonoBehaviour
         Vector3 centre = box != null ? box.center : Vector3.zero;
 
         // The wake is foam lying flat on the water behind the stern; the spray is thrown up and out at the bow.
-        wake = BuildFoam("Wake", centre - boat.LocalBow * halfLength, 1.8f, new Vector2(0.45f, 0.8f),
+        wake = BuildFoam("Wake", centre - boat.LocalBow * halfLength, 2.6f, new Vector2(0.7f, 1.3f),
                          new Vector2(0.15f, 0.45f), 0f, 0.3f, 0f, ParticleSystemRenderMode.HorizontalBillboard);
         spray = BuildFoam("BowSpray", centre + boat.LocalBow * halfLength, 0.62f, new Vector2(0.18f, 0.34f),
                           sprayLift, 1f, 0.5f, 42f, ParticleSystemRenderMode.Billboard);
@@ -65,13 +65,13 @@ public class BoatEffects : MonoBehaviour
         if (foamTexture != null) Destroy(foamTexture);
     }
 
-    /// <summary>A round, soft-edged dot. The default square sprite reads as blocks of cotton wool.</summary>
-    static Texture2D SoftDot()
+    /// <summary>A soft-edged patch with holes in it, like foam breaking up on muddy water. A plain dot reads as cotton wool.</summary>
+    static Texture2D Lace()
     {
-        const int n = 32;
+        const int n = 64;
         var tex = new Texture2D(n, n, TextureFormat.RGBA32, false)
         {
-            name = "FoamDot",
+            name = "FoamLace",
             wrapMode = TextureWrapMode.Clamp,
             hideFlags = HideFlags.HideAndDontSave
         };
@@ -81,7 +81,10 @@ public class BoatEffects : MonoBehaviour
             {
                 float dx = (x + 0.5f) / n * 2f - 1f, dy = (y + 0.5f) / n * 2f - 1f;
                 float edge = Mathf.Clamp01(1f - Mathf.Sqrt(dx * dx + dy * dy));
-                tex.SetPixel(x, y, new Color(1f, 1f, 1f, edge * edge * (3f - 2f * edge)));
+                float u = (float)x / n, v = (float)y / n;
+                float veins = 1f - Mathf.Abs(Mathf.PerlinNoise(u * 7f + 3f, v * 7f + 9f) * 2f - 1f);     // thin bright lines between bubbles
+                float holes = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.35f, 1.05f, veins * 0.8f + Mathf.PerlinNoise(u * 19f, v * 19f) * 0.35f));
+                tex.SetPixel(x, y, new Color(1f, 1f, 1f, edge * (2f - edge) * holes));
             }
         }
         tex.Apply();
@@ -106,6 +109,7 @@ public class BoatEffects : MonoBehaviour
         main.startSpeed = new ParticleSystem.MinMaxCurve(speed.x, speed.y);
         main.startSize = new ParticleSystem.MinMaxCurve(size.x, size.y);
         main.startColor = foamColor;
+        main.startRotation = new ParticleSystem.MinMaxCurve(0f, Mathf.PI * 2f);
         main.gravityModifier = gravity;
         main.simulationSpace = ParticleSystemSimulationSpace.World;    // left behind on the water, not dragged along
         main.maxParticles = 400;

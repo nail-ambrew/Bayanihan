@@ -206,6 +206,7 @@ public class LiveWireZone : MonoBehaviour
         var discRenderer = disc.AddComponent<MeshRenderer>();
         discTexture = ProceduralArt.ZoneRim();
         discMaterial = ProceduralArt.Unlit(new Color(1f, 0.2f, 0.15f, 0.5f), discTexture);
+        discMaterial.renderQueue = (int)UnityEngine.Rendering.RenderQueue.Transparent + 10;      // over the flood, never under it
         discRenderer.sharedMaterial = discMaterial;
         discRenderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
         discRenderer.receiveShadows = false;
@@ -276,12 +277,12 @@ public class LiveWireZone : MonoBehaviour
         float surface = water != null ? water.GetHeight(transform.position) : transform.position.y;
 
         // The disc rides just above the highest the waves get, so a crest never cuts a bite out of it.
-        disc.transform.position = new Vector3(transform.position.x, surface + 0.22f, transform.position.z);
+        disc.transform.position = new Vector3(transform.position.x, surface + 0.06f, transform.position.z);
 
         // Red and pulsing while live, amber once the power company has been called, a calm green once it is dead.
         float pulse = 0.82f + 0.18f * Mathf.Sin(Time.time * (CutRequested ? 6f : 3.5f));
         Color target;
-        if (IsLive) target = CutRequested ? new Color(1f, 0.72f, 0.12f, 0.5f * pulse) : new Color(1f, 0.18f, 0.12f, 0.55f * pulse);
+        if (IsLive) target = CutRequested ? new Color(1f, 0.72f, 0.12f, 0.42f * pulse) : new Color(1f, 0.18f, 0.12f, 0.45f * pulse);
         else target = new Color(0.25f, 0.85f, 0.4f, 0.3f);
         discMaterial.color = target;
 

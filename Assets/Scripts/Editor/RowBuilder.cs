@@ -177,6 +177,7 @@ public static class RowBuilder
         if (own == null) return null;
         shared = new Material(own) { name = "BAY_HousePalette_Shared", enableInstancing = true };
         AssetDatabase.CreateAsset(shared, SharedMaterialPath);
+        LookBuilder.Dress(shared);
         return shared;
     }
 

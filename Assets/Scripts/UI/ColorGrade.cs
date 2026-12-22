@@ -21,8 +21,8 @@ public static class ColorGrade
 
     static readonly Look[] looks =
     {
-        // DEFAULT: the storm with its colour back: brighter, livelier, a little warmer than the grey storm light.
-        new Look { exposure = 0.3f, contrast = 18f, saturation = 22f, temperature = 8f, vignette = 0.25f, filter = new Color(1f, 0.975f, 0.94f) },
+        // DEFAULT: nearly neutral. The mood comes from the light looks (LightLook); this only adds a little depth.
+        new Look { exposure = 0.12f, contrast = 14f, saturation = 8f, temperature = 0f, vignette = 0.22f, filter = Color.white },
         // VIBRANT: bolder colour and contrast, for small screens and bright rooms.
         new Look { exposure = 0.35f, contrast = 26f, saturation = 45f, temperature = 6f, vignette = 0.2f, filter = new Color(1f, 0.985f, 0.96f) },
         // STORMY: the original grey, darker typhoon mood.
