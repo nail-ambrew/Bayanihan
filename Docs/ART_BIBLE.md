@@ -1,0 +1,122 @@
+# Art bible
+
+How Bayanihan looks, and the numbers a piece of work is checked against. Tasks and order: `VISUAL_OVERHAUL_PLAN.md`.
+Values marked **(target)** are goals; the measured ones are in `Screenshots/VisualOverhaul/`.
+
+## Pillars
+
+1. **A real barangay, simplified.** Mid-poly shapes with real proportions and real materials: hollow block, GI sheet, grilles. Detail is in the shape and the colour, not in big textures.
+2. **Everything is wet.** The storm shows on every surface: darker walls, shiny roofs, a mud line above the flood. Water always reads as water.
+3. **People are the brightest thing.** Residents, hazards and objectives own the saturated colours. The world stays muted.
+4. **Heavy sky, warm people.** Cool, soft storm light against warm skin, vests, lamps and UI.
+5. **Runs on a phone.** Every effect has a cheap version, and the cheap version is designed, not left over.
+
+## Palette
+
+| Use | Hex |
+|---|---|
+| Flood, shallow / deep / foam | `#7A6A4C` / `#3B3424` / `#CFC6B0` |
+| Storm sky, top / horizon / fog | `#56626B` / `#A3ADAF` / `#8A979C` |
+| Clear sky, top / horizon | `#3F7FB5` / `#C9DDE3` |
+| Hollow block / plaster / road | `#A9A498` / `#C9C2B2` / `#4A4B4C` |
+| GI roof, new / rusted / painted green / painted red | `#8C9194` / `#8A5136` / `#4F6B58` / `#8E4A3C` |
+| Painted walls | `#D8C7A3` `#9DB8A5` `#8FA9B8` `#D9A583` |
+| Leaves, dark / mid / light / straw | `#2F4A2C` / `#4E6B35` / `#7C8B45` / `#A8985E` |
+| **Reserved:** resident and rescuer orange | `#F09A47` |
+| **Reserved:** danger (live wire, fire) | `#BF1928` |
+| **Reserved:** objective | `#FFC21A` |
+| **Reserved:** safe, evacuation | `#8EE36A` |
+
+Reserved colours are never used at that strength on scenery. World colours stay under 60% saturation. UI colours are in `UiTheme.cs`.
+
+## Budgets by asset
+
+| Asset | Triangles | Texture |
+|---|---|---|
+| Landmark | 15,000 | 1024, one material |
+| Street house or shop | 6,000 | 1024, one material |
+| Row house (fills the map) | 800 | shared palette |
+| Resident, rescuer | 8,000 | flat materials or 512 |
+| Jeepney, tricycle, boat | 8,000 | flat materials or 1024 |
+| Tree / bush / grass patch | 1,500 / 300 / 150 | flat materials |
+| Street prop | 500 | flat materials |
+
+About 128 pixels a metre on what the player passes within 5 m, 64 beyond. ASTC on phones, with mipmaps.
+
+## Materials
+
+- World surfaces use `Bayanihan/Surface`, plants `Bayanihan/Foliage`, the flood `Bayanihan/FloodWater`, the sky `Bayanihan/Sky`. All four take the weather from shared global values, so a new map or mission is wet and lit without any setup.
+- The first two keep URP Lit's property names: a material can go back to Lit by changing its shader.
+- Dry smoothness: walls 0.1, road 0.2, painted metal 0.35, GI sheet 0.45. Rain adds the rest. Metallic only on bare metal.
+- No pure black or white: keep base colours between 0.04 and 0.85.
+- No real brand names on signs.
+
+## Light presets
+
+Assets in `Assets/Art/Looks`. `TyphoonWeather` blends from its calm look to its storm look.
+
+| Look | Sun | Sky | Fog | Used by |
+|---|---|---|---|---|
+| Clear | warm white, high | blue, few clouds | thin, pale | calm side of the storm |
+| Storm | cool, weak, soft | full dark cover | grey-blue | storm at its worst |
+| Flood | cool, weak, brighter horizon | broken grey cover | grey, slightly warm | the flood missions |
+| Dusk | low orange | purple top, orange horizon | warm | ready, not used yet |
+| Fire | orange, dim | brown smoke | brown | ready for the fire missions |
+| Earthquake | pale, dusty | hazy white | tan dust | ready for the earthquake missions |
+
+## Water
+
+- Colour from depth, murky within 1.4 m. The road shows faintly near the camera.
+- Reflects the sky everywhere, and the houses too on PC. Reflection is what stops it looking like sand.
+- Foam only where water meets something, and behind the boat. Rain rings follow the storm.
+- Waves stay low and simple: the boat's handling depends on them. **The wave maths is gameplay; art does not change it.**
+
+## Effects
+
+- Rain is thin and faint, denser far away than near. It never hides a resident within 40 m.
+- Splashes, mist and spray are soft and pale; smoke is grey-brown, dust is tan.
+- Lightning goes through `FlashLimiter`: at most three flashes a second, none with Reduce Motion.
+
+## Interface
+
+- Icons with one-word labels, as in the team's "Bayanihan UI" Figma file. Orange chips, cream cards, dark pills.
+- Text at least 4.5:1 against what is behind it. Colour is never the only sign: every state also has an icon or a word.
+
+## Readability, in every look
+
+1. A resident at 40 m is found in a still picture within two seconds: warm colour, marker, clear outline.
+2. A live wire shows its red water and its sparks from 25 m.
+3. The objective marker never sits on a background of its own colour.
+4. Fog hides distance, never the next thing to do.
+
+## Performance budgets
+
+Measured with the capture tool, 1920 x 1080. The Editor adds overhead, so the comparison with "before" matters more than the milliseconds.
+
+| | Triangles | Draw calls | Frame |
+|---|---|---|---|
+| PC, High | 2.0 M | 3,500 (target) | no slower than before, 16.7 ms in a build (target) |
+| Phone, Low | 200,000 | 600 | no slower than before, 33 ms on a phone (target) |
+
+Memory for textures on a phone: 300 MB (target).
+
+## What we learned from other games
+
+Looks were studied, nothing was copied. "Adopt" and "avoid" are our own judgement. Several pages say little about light or UI: gaps are named.
+
+| Game | What the source says | Adopt | Avoid |
+|---|---|---|---|
+| [Sea of Thieves](https://history.siggraph.org/wp-content/uploads/2022/09/2018-Talks-Ang_The-Technical-Art-of-Sea-of-Thieves.pdf) | Blends deep and scattered water colour by view and sun; foam where objects cut the surface, more in storms; clouds avoid ray marching | Two water colours, contact foam, storm-driven foam, cheap clouds | Simulated ocean: too heavy for phones |
+| [DREDGE](https://unity.com/resources/crafting-dredge-cozy-atmospheric-horror) | Low-poly with modelled edges; tiny shared gradient textures; steep waves were dropped because they threw the boat; custom fog | Shared palettes, simple waves, fog as mood | Steep waves, big textures close up |
+| [Sable](https://www.gamedeveloper.com/marketing/how-shedworks-refined-the-art-of-sable-in-pursuit-of-readability) | Shadows show where things stand; distance fog helped readability most, tuned by area | Fog and shadow as depth cues | Outlines and fully flat shading |
+| [Alba](https://ustwogames.co.uk/news/the-environment-art-of-alba-a-wildlife-adventure/) | Mobile open world: simple shapes, solid colours, gradients and decals to save texture space | Solid colour plus gradient | Texture-heavy props |
+| [Submerged: Hidden Depths](https://www.androidcentral.com/submerged-hidden-depths-stadia-review) | Reviewers praise the water's movement and distant shadows, and find light up close weaker; [some places look bland](https://www.gamespew.com/2022/03/submerged-hidden-depths-review/) | Landmarks above the water to steer by | Empty stretches between landmarks |
+| [RiME](https://80.lv/articles/how-to-build-stylized-water-shader-design-implementation-for-nimue) | Its water fakes the angle effect with a faint image instead of real reflection | Cheap sky reflection on phones | Opaque water, which here looks like sand |
+| [Flotsam](https://www.pcgamer.com/build-a-driftwood-city-in-the-beautiful-blue-world-of-flotsam) | Cel-shaded, bright colours in a flooded world | A hopeful mood in a disaster | Cel shading, cartoon people |
+| [Embr](https://blog.playstation.com/?p=354019) | Bright cartoon firefighting where fire spreads as the enemy | Hazards as the loudest colour | Comedy tone |
+
+**Barangay features** come first from the team's own reference photos and the maps in `Docs/Maps`. Public sources add:
+[sari-sari stores](https://en.wikipedia.org/wiki/Sari-sari_store) with a barred or screened window, goods in jars, a bench and a sign, usually part of the home;
+[tricycles](https://en.wikipedia.org/wiki/Motorized_tricycle_(Philippines)) with painted, locally built sidecars closed with plastic in the rain;
+[2009's Ondoy flood](https://en.wikipedia.org/wiki/Typhoon_Ketsana): waist-deep to over 3 m, mud everywhere, people on roofs, rubber boats, no power.
+No good written source was found for grilles, gates and hanging wires; the photos cover them.
