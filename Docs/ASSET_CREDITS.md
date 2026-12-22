@@ -23,6 +23,7 @@ Source and licence of everything in the game the team did not make by hand. Add 
 
 | Asset | Where | How |
 |---|---|---|
+| Menu and loadout still | `Assets/UI/Backgrounds/storm_team.png` | A frame of the game's own menu film |
 | Figma art, logo, icons | `Assets/UI/Figma`, `menu_background.png` | The team's "Bayanihan UI" file |
 | 13 landmarks, 180 houses, foliage, building kit | `Assets/3D Models` | Team models from Blender; sources in `../Source Assets` |
 | 155 street models and other output | `Assets/3D Models/From Output` | Blender scripts in the 3D Asset Creator. **Modelled from Google Street View screenshots**, which the project no longer allows (`DECISIONS.md`, 5) |

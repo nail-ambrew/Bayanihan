@@ -151,8 +151,14 @@ Shader "Bayanihan/FloodWater"
                             probe(from + dir * mid, uv, behind);
                             if (behind > 0.0) far = mid; else clear = mid;
                         }
-                        float2 rim = smoothstep(0.0, 0.12, uv) * smoothstep(0.0, 0.12, 1.0 - uv);
-                        return half4(SampleSceneColor(uv), rim.x * rim.y * (1.0 - s / 22.0));
+                        // A ray that only slipped behind something nearer is not a hit: it goes on.
+                        probe(from + dir * far, uv, behind);
+                        half touch = 1.0 - smoothstep(0.12, 0.3, behind);
+                        if (touch > 0.0)
+                        {
+                            float2 rim = smoothstep(0.0, 0.12, uv) * smoothstep(0.0, 0.12, 1.0 - uv);
+                            return half4(SampleSceneColor(uv), rim.x * rim.y * (1.0 - s / 22.0) * touch);
+                        }
                     }
                     clear = travelled;
                     travelled += len;
@@ -198,7 +204,9 @@ Shader "Bayanihan/FloodWater"
                 // foam: a broken line where it meets something
                 half froth = SAMPLE_TEXTURE2D(_NoiseMap, sampler_NoiseMap, xz * _FoamNoise * 0.13 + _BayanihanWind.xz * t * 0.02 + ripple * 0.15).a;
                 half edge = 1.0h - saturate(under / max(0.01, _FoamWidth));
-                half foam = saturate(edge * 1.5h - froth * 0.9h) * _BayanihanDepth;
+                // In patches: a shallow street is all "edge", and foam everywhere turns it into cobbles.
+                half patch = smoothstep(0.5h, 0.72h, SAMPLE_TEXTURE2D(_NoiseMap, sampler_NoiseMap, xz * 0.045 + _BayanihanWind.xz * t * 0.004).r);
+                half foam = saturate(edge * 1.5h - froth * 0.9h - 0.35h * (1.0h - patch)) * lerp(0.35h, 1.0h, patch) * _BayanihanDepth;
 
                 // what it mirrors: the sky, darker low down where a town would stand; on High, the houses themselves
                 float3 r = reflect(-v, n);

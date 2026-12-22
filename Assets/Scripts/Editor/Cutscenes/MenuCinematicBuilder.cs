@@ -43,7 +43,7 @@ public static class MenuCinematicBuilder
     // How far round the centre houses, trees and props are copied, and how far the flat layers (ground, roads, lot
     // tints) are cut out to: the storm's fog hides what lies past them. At real size a slice holds four times the
     // houses it did at twice real size, so it is smaller than the 85 m it was then.
-    const float Radius = 45f;
+    const float Radius = 51f;
     const float FlatRadius = 130f;
     const string SliceMeshes = Folder + "/Models/MapSlice_Meshes.asset";
     // Paths under the map's root (MapGroups). The landmarks without their floating name signs; the roads' surfaces
@@ -286,7 +286,8 @@ public static class MenuCinematicBuilder
         Add("Shot_01_RainOverRooftops", 0, 4, roofsFrom, Centre + new Vector3(-24f, 20f, -30f), roofsLook, 50f, false);
         var boatLook = CutsceneKit.Focus(focus, "F_BoatRun", Vector3.zero);
         boatLook.SetParent(boatRig, false); boatLook.localPosition = new Vector3(0f, 0.8f, 0.5f);
-        Add("Shot_02_BoatInFloodedStreet", 4, 8, p1 + right * 5.5f + heading * 3f + Vector3.up * 1.2f, p2 + right * 5f - heading * 1f + Vector3.up * 1.0f, boatLook, 45f);
+        // From the open water, with the houses behind the boat: on the other side the camera ran through them.
+        Add("Shot_02_BoatInFloodedStreet", 4, 8, p1 - right * 5.5f + heading * 3f + Vector3.up * 1.2f, p2 - right * 5f - heading * 1f + Vector3.up * 1.0f, boatLook, 45f);
         var rescueLook = CutsceneKit.Focus(focus, "F_Rescue", p2 - right * 1.2f + Vector3.up * 0.9f);
         Add("Shot_03_FlashlightRescue", 8, 12, p2 - right * 3.4f + heading * 2.6f + Vector3.up * 1.3f, p2 - right * 3.0f + heading * 1.9f + Vector3.up * 1.15f, rescueLook, 38f);
         var wireLook = CutsceneKit.Focus(focus, "F_Warning", warnAt + Vector3.up * 0.9f);

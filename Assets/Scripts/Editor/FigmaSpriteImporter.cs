@@ -10,11 +10,13 @@ public class FigmaSpriteImporter : AssetPostprocessor
 {
     const string HudFolder = "Assets/UI/Figma/HUD/";
     const string CategoryFolder = "Assets/UI/Figma/Category/";
+    const string BackgroundFolder = "Assets/UI/Backgrounds/";       // stills taken in the game itself (film_menu_17.6 of the visual captures)
 
     void OnPreprocessTexture()
     {
         bool hud = assetPath.StartsWith(HudFolder);
-        if (!hud && !assetPath.StartsWith(CategoryFolder)) return;
+        bool background = assetPath.StartsWith(BackgroundFolder);
+        if (!hud && !background && !assetPath.StartsWith(CategoryFolder)) return;
 
         var t = (TextureImporter)assetImporter;
         t.textureType = TextureImporterType.Sprite;
@@ -23,7 +25,7 @@ public class FigmaSpriteImporter : AssetPostprocessor
         t.alphaIsTransparency = true;
         t.textureCompression = TextureImporterCompression.CompressedHQ;
         // Icons are drawn at most ~64 px tall on a phone; the card pictures fill a third of the screen.
-        t.maxTextureSize = hud ? 512 : 1024;
+        t.maxTextureSize = hud ? 512 : background ? 2048 : 1024;
         // The Figma file exported these two white icons on a black square: their brightness is their shape.
         string name = System.IO.Path.GetFileNameWithoutExtension(assetPath);
         t.alphaSource = name == "icon_mask" || name == "icon_wrench"
@@ -40,6 +42,7 @@ public class FigmaSpriteImporter : AssetPostprocessor
         var assets = AssetDatabase.LoadAssetAtPath<UiAssets>("Assets/Resources/" + UiAssets.ResourcePath + ".asset");
         if (assets == null) { Debug.LogError("FigmaSpriteImporter: Assets/Resources/UI/UiAssets.asset is missing."); return; }
 
+        assets.background = Load(BackgroundFolder + "storm_team.png");
         assets.clockIcon = Load(HudFolder + "icon_clock.png");
         assets.shieldIcon = Load(HudFolder + "icon_shield.png");
         assets.boatIcon = Load(HudFolder + "icon_boat.png");

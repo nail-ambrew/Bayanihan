@@ -34,7 +34,7 @@ MonoBehaviour:
   pauseOpenSound: {fileID: 8300000, guid: b1522a7313fb6de4bbb239b34dd5a0dc, type: 3}
   pauseCloseSound: {fileID: 8300000, guid: 2282274a542767a4fa948bf9befc269e, type: 3}
   logo: {fileID: 21300000, guid: 33ed2ee0523584572860149272b3d921, type: 3}
-  background: {fileID: 21300000, guid: b5af7e5dc52364c6096ffef67610e1f1, type: 3}
+  background: {fileID: 21300000, guid: faa70c5c1c45d403c828dd943f900a48, type: 3}
   backArrow: {fileID: 0}
   itemIcons:
   - {fileID: 21300000, guid: 177d5d4a59eb949d8bac0ce489a1d012, type: 3}

@@ -29,3 +29,6 @@ Choices made without stopping to ask, newest last. Each says what, why, and how 
 | 21 | The danger zone is a deeper, fuller red, level with the water, with sparks at shorter intervals. Its size, damage and timing are unchanged. | The art bible: a live wire must show from 25 m. The old disc also covered the boat's floor. |
 | 22 | High graphics cuts off distant objects a little sooner (LOD bias 1 → 0.75), and PC uses 2 shadow cascades instead of 4 over its 40 m. `GameplayQualityTests` was updated to match. | About 15% fewer draw calls with no visible difference in the storm. |
 | 23 | Floating crates and drums use the weather shader. | They were the same orange as the rescuers. |
+| 24 | The menu film was rebuilt from today's map, and its boat shot is now filmed from the open water. | It showed old streets, and for three seconds the camera ran through the inside of a house. |
+| 25 | The still behind the loadout screen is a frame of the menu film, in place of the old Figma picture (`Assets/UI/Figma/Background.png`, kept). | The old one showed the previous sky and water. Undo: point `FigmaSpriteImporter.Assign` back and run Assign Figma Sprites. |
+| 26 | `Plume` (smoke and dust) exists, but no mission uses it yet. | The brief asks for effects the fire and earthquake missions can reuse, and forbids building those missions now. |

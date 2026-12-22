@@ -75,6 +75,7 @@ public class VisualCaptureTests
             Time.timeScale = 1f;
             yield return SceneManager.LoadSceneAsync(scene, LoadSceneMode.Single);
             yield return WaitSeconds(5f);
+            if (scene == "MainMenu") yield return MenuFilm();
             yield return WithUi(Path.Combine(Folder(), "screen_" + scene.ToLowerInvariant() + ".png"));
         }
         PlayerRescuer.StartAboardOverride = null;           // at the helm, as the game starts
@@ -88,6 +89,43 @@ public class VisualCaptureTests
         yield return WithUi(Path.Combine(Folder(), "screen_underway.png"));
         TouchInput.Stick = Vector2.zero;
         MabuhayTestHelpers.Restore();
+    }
+
+    /// <summary>The menu film without the menu: one picture from each shot, ending on the frame Reduce Motion holds.</summary>
+    static IEnumerator MenuFilm()
+    {
+        yield return WaitUntil(() => MenuCinematic.Current != null && MenuCinematic.Current.Started, 30f, "the menu film");
+        yield return Film("menu", MenuCinematic.Current.manager.Director, 1.5f, 6f, 10f, 14f, 17.6f);
+    }
+
+    [UnityTest, Timeout(600000)]
+    public IEnumerator Intro_film()
+    {
+        IntroFlow.Arm();
+        yield return MabuhayTestHelpers.LoadMabuhay();
+        yield return WaitUntil(() => IntroCutscene.Current != null && IntroCutscene.Current.Started, 30f, "the intro film");
+        yield return Film("intro", IntroCutscene.Current.manager.Director, 2f, 5f, 8f, 11f, 14f, 18f, 21f, 25f, 30f, 35f, 39f, 43f, 47f, 51f);
+        IntroFlow.Disarm();
+        CutsceneHold.Release();
+        FloodLevel.Set(0f);
+        ScreenFade.Clear();
+        MabuhayTestHelpers.Restore();
+    }
+
+    static IEnumerator Film(string film, UnityEngine.Playables.PlayableDirector director, params float[] times)
+    {
+        var rt = new RenderTexture(Width, Height, 24, RenderTextureFormat.ARGB32);
+        foreach (float at in times)
+        {
+            director.time = at;
+            yield return WaitSeconds(0.3f);
+            var cam = Camera.main;
+            cam.targetTexture = rt;
+            cam.Render();
+            Save(rt, Path.Combine(Folder(), "film_" + film + "_" + at.ToString("00.0") + ".png"));
+            cam.targetTexture = null;
+        }
+        rt.Release();
     }
 
     /// <summary>One picture with the interface in it: the overlay canvases are drawn through the camera for a moment.</summary>
