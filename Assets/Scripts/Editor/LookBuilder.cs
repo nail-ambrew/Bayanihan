@@ -84,6 +84,19 @@ public static class LookBuilder
         return true;
     }
 
+    /// <summary>A model file's own material as a project asset with the weather shader.</summary>
+    public static Material Wet(Material from, string folder)
+    {
+        PlaceholderBaker.EnsureFolder(folder);
+        string path = folder + "/" + System.IO.Path.GetFileNameWithoutExtension(AssetDatabase.GetAssetPath(from)) + "_" + from.name + ".mat";
+        var m = AssetDatabase.LoadAssetAtPath<Material>(path);
+        if (m == null) AssetDatabase.CreateAsset(m = new Material(from), path);
+        else { m.shader = from.shader; m.CopyPropertiesFromMaterial(from); }
+        Dress(m);
+        if (from.name.Contains("plant")) m.SetColor("_BaseColor", Muted(m.GetColor("_BaseColor")));
+        return m;
+    }
+
     static bool IsLeaf(string name)
     {
         if (name.StartsWith("Prop_")) return name.StartsWith("Prop_foliage") || name.StartsWith("Prop_frond");
@@ -106,7 +119,7 @@ public static class LookBuilder
         m.shader = Shader.Find("Bayanihan/FloodWater");
         m.shaderKeywords = Array.Empty<string>();
         m.SetTexture("_NoiseMap", AssetDatabase.LoadAssetAtPath<Texture2D>(NoisePath));
-        m.SetColor("_BaseColor", Hex("8A6A40", 0.7f));
+        m.SetColor("_BaseColor", Hex("745737", 0.78f));
         m.SetColor("_DeepColor", Hex("5A4226", 0.97f));
         m.SetColor("_FoamColor", Hex("CFC6B0", 0.85f));
         m.SetFloat("_DepthFade", 1.4f);
@@ -136,11 +149,21 @@ public static class LookBuilder
         var layout = AssetDatabase.LoadAssetAtPath<BarangayLayout>(BarangayLayoutBuilder.AssetPath);
         var root = GameObject.Find("BarangayMock");
         if (layout == null || root == null) return "no map in the open scene.";
-        int fronts = 0, flags = 0;
+        var streets = root.transform.Find(MapGroups.Roads);
+        int fronts = 0, flags = 0, wet = 0;
         foreach (var r in root.GetComponentsInChildren<MeshRenderer>(true))
         {
             var filter = r.GetComponent<MeshFilter>();
             if (filter == null || filter.sharedMesh == null) continue;
+            // Roads and vehicles come with their model file's own material, which knows nothing of the rain.
+            var own = r.sharedMaterials;
+            bool street = streets != null && r.transform.IsChildOf(streets);        // a street is one surface: no dry stretch beside a protected lot
+            if (own.Any(FromModel) && (street || OutputAssetImporter.ProtectedZone(layout, new Vector2(r.bounds.center.x, r.bounds.center.z)) == null))
+            {
+                r.sharedMaterials = own.Select(m => FromModel(m) ? Wet(m, "Assets/Art/Materials/Kit") : m).ToArray();
+                EditorUtility.SetDirty(r);
+                wet++;
+            }
             if (r.name.StartsWith("block_buildings_"))
             {
                 var at = filter.sharedMesh.vertices.Select(v => r.transform.TransformPoint(v));
@@ -174,7 +197,15 @@ public static class LookBuilder
         }
         UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(root.scene);
         AssetDatabase.SaveAssets();
-        return fronts + " shopfronts, " + flags + " flags.";
+        return fronts + " shopfronts, " + flags + " flags, " + wet + " road and vehicle parts.";
+    }
+
+    /// <summary>Still on a model file's own material. People keep theirs: they must stay brighter than the scenery.</summary>
+    static bool FromModel(Material m)
+    {
+        if (m == null || !m.shader.name.StartsWith("Shader Graphs/glTF")) return false;
+        string path = AssetDatabase.GetAssetPath(m);
+        return path.EndsWith(".glb") && !path.Contains("filipino-assembly");
     }
 
     static Material Shopfront(string hex)

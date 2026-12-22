@@ -178,7 +178,7 @@ Shader "Bayanihan/FloodWater"
                 float2 ripple = (a * 1.1h + b * 0.8h) * _RippleStrength * (0.25 + 0.75 * calm);
                 half rain = saturate(_BayanihanRain);
                 half near = saturate(1.0 - dist / 22.0);
-                [branch] if (rain * near > 0.01) ripple += rainRings(xz, t) * _RainRings * rain * near * 0.35;
+                [branch] if (rain * near > 0.01) ripple += rainRings(xz, t) * _RainRings * rain * near * 0.7;
                 float3 n = normalize(lerp(float3(0, 1, 0), normalize(i.normalWS), 0.55) + float3(ripple.x, 0, ripple.y));
 
                 // how deep the water is over whatever is under this pixel
@@ -208,6 +208,7 @@ Shader "Bayanihan/FloodWater"
                 {
                     mirrored = BayanihanSky(normalize(r), sun.direction, TEXTURE2D_ARGS(_NoiseMap, sampler_NoiseMap));
                     mirrored *= lerp(0.55h, 1.0h, smoothstep(0.02h, 0.22h, r.y));
+                    mirrored *= half3(1.02h, 0.88h, 0.68h);     // silt just under the surface browns the grey sky
                 }
                 else mirrored = SampleSH(r);
             #if defined(_BAYANIHAN_MIRROR)

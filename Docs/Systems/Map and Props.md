@@ -120,3 +120,9 @@ proportion. The Mabuhay flood uses its own murky, see-through material (`Water_M
 Keep in mind: the ground level is y −1 and the water y 0, but the ground rises and falls from that level
 (`MapHeightField.Sample`). On the mission route it is −1. Anything shorter than about 1.2 m on flooded ground is under
 water: put it on a roof or the levee, or make it debris. Tests: `MabuhayLevelTests`, `MabuhaySmokeTests`, `MabuhayPropTests`, `MabuhayGroundTests`, `MabuhayRowsTests`, `MabuhayLandmarkTests`, EditMode `RoadNetworkTests`.
+
+## Manila: merged for drawing
+
+Manila (`Gameplay.unity`) is some 21,700 loose parts. **Bayanihan > Look > Merge Manila Map** (`MapMerger`) joins them by
+material and area into `Assets/Art/Meshes/Manila_Merged.asset`; `MergedMap` hides the loose parts' renderers when the game
+starts. Their colliders stay. **Run the menu again after changing the Manila map**, or the change will not show in Play mode.

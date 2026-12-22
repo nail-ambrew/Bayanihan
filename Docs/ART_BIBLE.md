@@ -15,7 +15,7 @@ Values marked **(target)** are goals; the measured ones are in `Screenshots/Visu
 
 | Use | Hex |
 |---|---|
-| Flood, shallow / deep / foam | `#8A6A40` / `#5A4226` / `#CFC6B0` |
+| Flood, shallow / deep / foam | `#745737` / `#5A4226` / `#CFC6B0` |
 | Storm sky, top / horizon / fog | `#56626B` / `#A3ADAF` / `#8A979C` |
 | Clear sky, top / horizon | `#3F7FB5` / `#C9DDE3` |
 | Hollow block / plaster / road | `#A9A498` / `#C9C2B2` / `#4A4B4C` |

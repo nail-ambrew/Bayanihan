@@ -97,7 +97,7 @@ public static class ProceduralArt
     /// <summary>A plain lit material of one colour, for props.</summary>
     public static Material Lit(Color colour)
     {
-        var shader = Shader.Find("Universal Render Pipeline/Lit");
+        var shader = Shader.Find("Bayanihan/Surface");      // wet and muddy like the street around it
         var material = new Material(shader != null ? shader : Shader.Find("Standard")) { color = colour };
         material.SetFloat("_Smoothness", 0.15f);
         return material;

@@ -83,19 +83,19 @@ void BayanihanFragment(Varyings input, out half4 outColor : SV_Target0
     // The mud line: a ragged brown band the flood has left, darkest where the wall is still soaked.
     float high = p.y - _BayanihanFloodY;
     float ragged = sin(p.x * 1.7 + p.z * 1.1) * 0.10 + sin(p.x * 4.3 - p.z * 3.7) * 0.05;
-    half mud = (1.0h - smoothstep(0.05, 0.75 + ragged, high)) * _BayanihanWet;
+    half mud = (1.0h - smoothstep(0.25, 1.15 + ragged * 1.5, high)) * _BayanihanWet;
     half soaked = (1.0h - smoothstep(0.0, 0.22 + ragged * 0.5, high)) * _BayanihanWet;
 #if defined(BAYANIHAN_PLANT)
     mud *= 0.4h; soaked *= 0.4h;
 #endif
-    s.albedo = lerp(s.albedo, s.albedo * half3(0.62, 0.52, 0.38) + half3(0.022, 0.016, 0.008), mud * 0.75h);
+    s.albedo = lerp(s.albedo, s.albedo * half3(0.62, 0.52, 0.38) + half3(0.016, 0.011, 0.005), mud * 0.9h);
 
     // Rain: what soaks it up goes darker, what does not goes shiny. Tops more than sides.
     half porous = 1.0h - s.smoothness;
-    half wet = max(_BayanihanWet * lerp(0.55h, 1.0h, up), soaked);
-    s.albedo *= 1.0h - wet * porous * 0.34h;
+    half wet = max(_BayanihanWet * lerp(0.75h, 1.0h, up), soaked);
+    s.albedo *= 1.0h - wet * porous * 0.5h;
 #if defined(BAYANIHAN_PLANT)
-    s.smoothness = lerp(s.smoothness, 0.42h, wet);
+    s.smoothness = lerp(s.smoothness, 0.3h, wet);
 #else
     s.smoothness = lerp(s.smoothness, max(s.smoothness, lerp(0.42h, 0.78h, max(up, soaked))), wet);
 #endif

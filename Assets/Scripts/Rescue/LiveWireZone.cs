@@ -276,13 +276,13 @@ public class LiveWireZone : MonoBehaviour
         var water = WaterSurface.Instance;
         float surface = water != null ? water.GetHeight(transform.position) : transform.position.y;
 
-        // The disc rides just above the highest the waves get, so a crest never cuts a bite out of it.
-        disc.transform.position = new Vector3(transform.position.x, surface + 0.06f, transform.position.z);
+        // Level with the water, so it stays under the boat's floor. It is drawn after the water, so waves never cut into it.
+        disc.transform.position = new Vector3(transform.position.x, surface + 0.01f, transform.position.z);
 
         // Red and pulsing while live, amber once the power company has been called, a calm green once it is dead.
         float pulse = 0.82f + 0.18f * Mathf.Sin(Time.time * (CutRequested ? 6f : 3.5f));
         Color target;
-        if (IsLive) target = CutRequested ? new Color(1f, 0.72f, 0.12f, 0.42f * pulse) : new Color(1f, 0.18f, 0.12f, 0.45f * pulse);
+        if (IsLive) target = CutRequested ? new Color(1f, 0.72f, 0.12f, 0.42f * pulse) : new Color(0.75f, 0.06f, 0.1f, 0.66f * pulse);
         else target = new Color(0.25f, 0.85f, 0.4f, 0.3f);
         discMaterial.color = target;
 
@@ -290,8 +290,9 @@ public class LiveWireZone : MonoBehaviour
 
         if (IsLive && Time.time >= nextSparkAt)
         {
-            nextSparkAt = Time.time + Random.Range(0.25f, 1.1f);
-            Spark(new Vector3(transform.position.x, surface + 0.1f, transform.position.z), Random.Range(8, 18));
+            // Short gaps: the sparks must be there whenever somebody looks (Docs/ART_BIBLE.md, readability 2).
+            nextSparkAt = Time.time + Random.Range(0.12f, 0.4f);
+            Spark(new Vector3(transform.position.x, surface + 0.1f, transform.position.z), Random.Range(5, 16));
         }
 
         if (glow != null)

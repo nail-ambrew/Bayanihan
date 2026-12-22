@@ -16,10 +16,10 @@ public class BoatEffects : MonoBehaviour
 
     [Header("Wake and spray")]
     [Tooltip("Wake particles per second at top speed.")]
-    public float wakeRate = 110f;
+    public float wakeRate = 130f;
     [Tooltip("Bow spray particles per second at top speed. Spray only starts above half speed.")]
     public float sprayRate = 60f;
-    public Color foamColor = new Color(0.84f, 0.78f, 0.67f, 0.5f);
+    public Color foamColor = new Color(0.84f, 0.78f, 0.67f, 0.3f);
     [Tooltip("How far above the water surface the wake foam lies (metres). The waves are a few centimetres high.")]
     public float wakeHeight = 0.08f;
     [Tooltip("How far above the water surface the bow spray starts (metres).")]
@@ -53,8 +53,8 @@ public class BoatEffects : MonoBehaviour
         Vector3 centre = box != null ? box.center : Vector3.zero;
 
         // The wake is foam lying flat on the water behind the stern; the spray is thrown up and out at the bow.
-        wake = BuildFoam("Wake", centre - boat.LocalBow * halfLength, 2.6f, new Vector2(0.7f, 1.3f),
-                         new Vector2(0.15f, 0.45f), 0f, 0.3f, 0f, ParticleSystemRenderMode.HorizontalBillboard);
+        wake = BuildFoam("Wake", centre - boat.LocalBow * halfLength, 2.8f, new Vector2(1.1f, 2f),
+                         new Vector2(0.2f, 0.6f), 0f, 0.55f, 0f, ParticleSystemRenderMode.HorizontalBillboard);
         spray = BuildFoam("BowSpray", centre + boat.LocalBow * halfLength, 0.62f, new Vector2(0.18f, 0.34f),
                           sprayLift, 1f, 0.5f, 42f, ParticleSystemRenderMode.Billboard);
     }

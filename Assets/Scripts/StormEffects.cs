@@ -20,7 +20,7 @@ public class StormEffects : MonoBehaviour
         material = ProceduralArt.Unlit(Color.white, ProceduralArt.SoftDot(64));
         material.renderQueue = 3005;                        // after the water, or it is painted over
 
-        splashes = Make("Splashes", 500, new Color(0.86f, 0.9f, 0.92f, 0.55f), 0.16f, 0.30f, 0.02f, 0.05f);
+        splashes = Make("Splashes", 500, new Color(0.82f, 0.82f, 0.78f, 0.32f), 0.14f, 0.26f, 0.012f, 0.03f);
         var main = splashes.main;
         main.startSpeed = new ParticleSystem.MinMaxCurve(0.9f, 1.9f);
         main.gravityModifier = 1f;
