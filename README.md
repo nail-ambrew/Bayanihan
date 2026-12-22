@@ -23,8 +23,8 @@ The scenes are in Build Settings in this order: `Account`, `MainMenu`, `Loadout`
 1. **Main menu**: a looping storm over Mabuhay plays behind the menu.
 2. **Loadout**: pick the map and pack 4 of the 6 items (Floatie, First-Aid Kit, Flashlight, Rope, Radio, Raincoat)
    onto the rescuer's dry-bag. LAUNCH zips it up and plays a short READY.
-3. **Flood intro** (Mabuhay, can be turned off): 24 seconds of the rain, the river, the drains and the streets filling,
-   then the barangay's response. SKIP at any time.
+3. **Story intro** (Mabuhay, can be turned off): 55 seconds with the Dela Cruz family as the flood comes in, then the
+   barangay's response. SKIP at any time.
 4. **The mission**: the rescuer starts at the helm. Ten residents are in the water, on posts, on roofs or behind debris;
    triage tags show who is most urgent. Live wires, floating wreckage and rising water are the hazards.
 5. **The report**: who was saved, in what order, and the score.
@@ -64,7 +64,7 @@ it from the Unity menu:
 - **Bayanihan > Cutscenes > Build Audio / Build Intro / Build Menu Cinematic**: the cinematics.
 
 ## Tests
-Open **Window > General > Test Runner**: about 270 EditMode and 230 PlayMode tests cover the rescue rules, the map,
+Open **Window > General > Test Runner**: about 340 EditMode and 250 PlayMode tests cover the rescue rules, the map,
 the boat and swimmer, the UI and the cinematics. See [Running Tests](Docs/Workflows/Running%20Tests.md).
 
 ## Contributing
@@ -79,6 +79,7 @@ Work happens on a branch and reaches `main` by pull request. See
 - Joaquin Andrei Singayan: System Researcher, Mobile Implementation
 
 ## Credits
+The full list, with licences: [Docs/ASSET_CREDITS.md](Docs/ASSET_CREDITS.md).
 - Map data © OpenStreetMap contributors, under the Open Database License (ODbL).
 - Music: "To the Ends" and "Stay the Course" by Kevin MacLeod (incompetech.com), CC BY 4.0.
 - Interface sounds: "Interface Sounds" by Kenney (kenney.nl), CC0. Outboard engine: "River boat with outboard engine"

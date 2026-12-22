@@ -22,7 +22,7 @@ Not in the build: `Maps/MabuhayMock.unity` (the bare generated map) and `Maps/Ma
 - Hazards: a live wire across the street (radio for a power cut), floating wreckage, a debris jam, rising water.
 - The rescuer starts at the helm and can step off to swim: see [[Swim and Boat Cameras]]. The report at the end scores
   who was saved and how.
-- With *Play Intro* on, a 24 s flood intro plays first on Mabuhay (SKIP at any time): see [[Cinematics]].
+- With *Play Intro* on, a 55 s story film plays first on Mabuhay (SKIP at any time): see [[Cinematics]].
 
 ## Code layout (`Assets/Scripts`)
 | Folder | What |
@@ -93,11 +93,8 @@ walls about 200, the row houses about 150; triangles are spread over the terrain
 Halving the far clip again saves little (100 m: 377k triangles, 1,355 draw calls), so the far clip is not the limit.
 
 Still to do:
-- **No phone build yet.** The Android Build Support module is not installed in Unity 6000.3.9f1 (the Android SDK from
-  Android Studio is on the Mac, but Unity cannot target it without the module), nor is iOS. Install Android Build
-  Support from Unity Hub, make a development build, and check frame times on a real low-end phone (Low should be the
-  first thing to try). Editor numbers are counts, not frame times.
+- **No frame times from a phone.** Android and iOS build support are installed, and an Android build was made on 20 November 2026
+  (311 MB, before the street models), but nothing in the repo records how it ran. Make a development build and measure it on a real low-end
+  phone, on Low first. Editor numbers are counts, not frame times.
 - Low is above the 100–300 draw calls a very weak phone wants. The next levers are content work: merge the compound
   walls per block, give the boat and the residents fewer materials, and fewer plant kinds per tile.
-- Size: the project is about 4.2 GB on disk (`Assets` 322 MB, `Library` 3.7 GB, not in Git). The last Mac build
-  (15 Nov) was 247 MB; a phone build should be roughly 150–250 MB.

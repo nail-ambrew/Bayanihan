@@ -4,14 +4,14 @@ The open Editor is driven with the `unity` CLI (`unity cmd <command>`; `unity cm
 
 ## EditMode
 `unity cmd run_tests --mode editor --filter <Class> --format json` runs synchronously and returns the results.
-Leave out `--filter` for all of them (about 270, a few minutes).
+Leave out `--filter` for all of them (about 340, a few minutes).
 
 ## PlayMode
 Entering Play mode reloads the domain, so PlayMode tests only run asynchronously:
 1. Make sure the Editor is not in Play mode (`unity cmd editor_status`), and that no run is going
    (`unity cmd test_status` not *running*).
 2. `unity cmd run_tests --mode playmode --filter <Class> --async_tests true` (the filter is a partial name match; leave
-   it out for everything: about 230 tests, 40–60 minutes).
+   it out for everything: about 250 tests, 40–60 minutes).
 3. Wait until `test_status` reports *running* (otherwise you read the last run's results), then poll it until it
    doesn't. The finished status holds a summary and every result.
 - If `test_status` sticks on *running* while the Editor is stopped (a run broke, e.g. Play mode was stopped mid-run),
@@ -36,3 +36,6 @@ Entering Play mode reloads the domain, so PlayMode tests only run asynchronously
   long jobs as `Bayanihan` menu items (`unity cmd menu --path "Bayanihan/..."`).
 - Project settings changed from code (e.g. a new layer) may not be written to disk until forced; check
   `git diff ProjectSettings`.
+- In batch mode two tests fail that pass in the Editor: `GameUiTests.Pausing_frees_the_mouse…` and
+  `MabuhayGraphicsPresetTests.Low_draws_less…`. They were failing before December 2026.
+- In the background the Game view doesn't redraw: capture with `capture_game_view` or read a RenderTexture, not `ScreenCapture`.

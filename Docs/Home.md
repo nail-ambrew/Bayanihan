@@ -7,6 +7,12 @@ Obsidian vault; this is the game's part of it. For the folder layout see [[READM
 - [[Overview]] — what the game is, its scenes and maps, how a mission plays.
 - [[improvement-plan]] — the earlier handoff and improvement plan.
 
+## The look
+- [[ART_BIBLE]] — pillars, palette, budgets, materials, light, effects, UI. Read before any visual change.
+- [[VISUAL_OVERHAUL_PLAN]] — the December 2026 overhaul: tasks, order, checks, results.
+- [[ASSET_CREDITS]] — source and licence of everything not made by the team.
+- [[DECISIONS]] — choices made without asking, and why.
+
 ## Systems
 - [[Map and Props]] — how Barangay Mabuhay is generated: layout, houses, landmarks, foliage, props, levee.
 - [[Swim and Boat Cameras]] — first and third person, the head, the boat's chase camera.
@@ -18,7 +24,8 @@ Obsidian vault; this is the game's part of it. For the folder layout see [[READM
 ## Workflows
 - [[Rebuilding Mabuhay]] — the builders and the order they run in.
 - [[Running Tests]] — EditMode and PlayMode tests from the connected Editor.
-- [[Git and Version Control]] — branches, pull requests, teammates' uncommitted work.
+- [[Git and Version Control]] — branches, pull requests, uncommitted work.
+- [[Visual Captures]] — the fixed views for comparing the look before and after.
 
 ## Data
 - `Maps/` — the Mabuhay layout (GeoJSON, overrides, the fetch script, the printable SVG). See [[Maps/README|Maps]].

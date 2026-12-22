@@ -1,0 +1,35 @@
+# Asset credits
+
+Source and licence of everything in the game the team did not make by hand. Add a line whenever something is imported.
+**Unrecorded** means nobody wrote down where it came from: find out before the game is published.
+
+## Third party
+
+| Asset | Where | Source | Licence |
+|---|---|---|---|
+| Map data | `Docs/Maps`, the Mabuhay map | © OpenStreetMap contributors | ODbL: the credit must stay in the game |
+| Elevation | `Docs/Maps/mabuhay-elevation.json` | SRTM 30 m (NASA), through OpenTopoData | Public domain data |
+| "To the Ends", "Stay the Course" | `Assets/Audio/Music` | Kevin MacLeod, incompetech.com | CC BY 4.0, credited in game |
+| Interface sounds | `Assets/Audio/UI` | Kenney, kenney.nl | CC0 |
+| Outboard engine | `Assets/Audio/Boat` | nomadas, freesound.org | CC0 |
+| Lilita One | `Assets/UI/Fonts` | Google Fonts | OFL 1.1, text included |
+| Merge One | `Assets/UI/Fonts` | Google Fonts | OFL 1.1 there; **its licence text is not in the project** |
+| Liberation Sans, TextMesh Pro | `Assets/TextMesh Pro` | Unity package | OFL 1.1 / Unity Companion |
+| Cinemachine sample | `Assets/Samples` | Unity package | Unity Companion |
+| Resident voices | `Assets/Audio/Voices` | Generated with ElevenLabs | Depends on the plan they were made on: **check it allows publishing** |
+| Rain, wind, thunder | `Assets/Audio/Weather` | **Unrecorded** | **Unrecorded** |
+
+## Made by or for the team
+
+| Asset | Where | How |
+|---|---|---|
+| Figma art, logo, icons | `Assets/UI/Figma`, `menu_background.png` | The team's "Bayanihan UI" file |
+| 13 landmarks, 180 houses, foliage, building kit | `Assets/3D Models` | Team models from Blender; sources in `../Source Assets` |
+| 155 street models and other output | `Assets/3D Models/From Output` | Blender scripts in the 3D Asset Creator. **Modelled from Google Street View screenshots**, which the project no longer allows (`DECISIONS.md`, 5) |
+| Characters, rescuer, jeepneys, school, hall, market, Manila map, boat, RoadKit | `Assets/3D Models/*.glb`, `RoadKit` | Written by three.js's exporter, so generated from code; **who made each is not recorded** |
+| Roof sheets, buckets, blocks, vegetation (`.obj`) | `Assets/3D Models` | **Unrecorded** |
+| Cutscene sounds, loadout models | `Assets/Cutscenes` | Scripts in `../Source Assets`; placeholders, see `Assets/Cutscenes/REPORT.md` |
+
+## Visual overhaul, December 2026
+
+Everything added is made in this project (shaders, code, generated textures). Nothing was downloaded or bought.
