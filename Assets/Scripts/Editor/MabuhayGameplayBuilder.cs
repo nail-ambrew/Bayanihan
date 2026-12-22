@@ -101,6 +101,8 @@ public static class MabuhayGameplayBuilder
         // The houses and shops in continuous rows along every street, in place of one house per outline: before the
         // level, so the residents find their roofs on them.
         string rows = RowBuilder.Build(scene, settings);
+        // The asset creator's models that have spots of their own, before anything is laid out round them.
+        rows += " " + PlacedAssetBuilder.Build(scene, settings);
 
         var mission = MabuhayMissionBuilder.Build();
         var level = MabuhayLevelBuilder.Build(scene, settings, mission);
@@ -122,6 +124,7 @@ public static class MabuhayGameplayBuilder
         // The terrain makes some lanes too shallow for the boat: open the ways again on the finished ground.
         int reopenedOnTerrain = RowBuilder.KeepReach(scene, settings);
         terrain += " " + reopenedOnTerrain + " more row units taken out to keep the boat's ways open on the terrain. " + RowBuilder.Census(scene, settings);
+        terrain += " " + MabuhayLevelBuilder.KeepJamShut(scene, settings);
         // Sorted by category (Terrain, Roads, Residential, Commercial, Landmarks) and the NavMesh baked: nothing may be
         // built after this.
         terrain += "\n" + MapFinisher.Finish(scene, settings);

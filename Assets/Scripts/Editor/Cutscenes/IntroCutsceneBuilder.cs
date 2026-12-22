@@ -46,7 +46,7 @@ public static class IntroCutsceneBuilder
     struct Map
     {
         public Vector3 boat; public Quaternion boatRot; public Vector3 fwd;       // the start pose, and the way the bow points
-        public Vector3 hall; public float hallRoof; public Vector3 landing;
+        public Vector3 hall, siren; public Vector3 landing;
         public Vector3 tessaRoof, nenaRoof, benPost, joyWater;
         public float storm;
         public Vector3 home, toStreet;                                              // the street in front of the Dela Cruz house, and the way from the house to it
@@ -135,7 +135,7 @@ public static class IntroCutsceneBuilder
         dogGo.transform.SetParent(props, true);
         dogGo.transform.position = map.dog;
         dogGo.transform.rotation = Quaternion.LookRotation(Flat(map.home - map.dog));
-        var siren = CutsceneKit.Siren(props, new Vector3(map.hall.x + 6f, map.hallRoof, map.hall.z - 8f));
+        var siren = CutsceneKit.Siren(props, map.siren);
 
         // the neighbour's shanty, which gives way; the tricycle, which tips
         var up = Vector3.up;
@@ -334,10 +334,12 @@ public static class IntroCutsceneBuilder
         var marker = GameObject.Find(MabuhayLevelBuilder.SpawnName);
         if (marker == null) notes.Add("no " + MabuhayLevelBuilder.SpawnName + " marker: rebuild the map first");
         m.fwd = marker != null ? Flat(marker.transform.forward) : Flat(m.boatRot * Vector3.forward);
-        var hall = GameObject.Find("BarangayMock")?.GetComponentsInChildren<Transform>(true).FirstOrDefault(t => t.name.Contains("Hall_Barangay67"));
+        var hall = GameObject.Find("BarangayMock")?.GetComponentsInChildren<Transform>(true).FirstOrDefault(t => t.name.StartsWith("w620109194 ("));
         var hallR = hall != null ? hall.GetComponentInChildren<Renderer>() : null;
         m.hall = hallR != null ? hallR.bounds.center : new Vector3(0f, 9f, 2f);
-        m.hallRoof = Ground(m.hall + new Vector3(6f, 0f, -8f), 100f).y;
+        // On the hall's roof whatever its size: well inside its box, which is bigger than a hall that stands at an angle.
+        Vector3 half = hallR != null ? hallR.bounds.extents : new Vector3(17f, 0f, 17f);
+        m.siren = Ground(m.hall + new Vector3(Mathf.Min(6f, half.x * 0.35f), 0f, -Mathf.Min(8f, half.z * 0.35f)), 100f);
         var landing = GameObject.Find("EvaCen Landing");
         m.landing = landing != null ? landing.transform.position : m.hall + new Vector3(-2.4f, -m.hall.y - 0.25f, 6f);
         var weather = Object.FindFirstObjectByType<TyphoonWeather>();

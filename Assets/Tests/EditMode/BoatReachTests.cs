@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using NUnit.Framework;
 using UnityEngine;
 
@@ -54,6 +55,20 @@ public class BoatReachTests
         Assert.IsTrue(reach.Reached(Flat(30f, -20f)));
         Assert.AreEqual(25f, reach.DistanceFromStart(Flat(25f, 0f)), 3f);
         Assert.AreEqual(Mathf.Sqrt(2f) * 20f, reach.DistanceFromStart(Flat(20f, 20f)), 5f);
+    }
+
+    [Test]
+    public void A_way_that_costs_more_is_gone_round_and_every_cell_of_it_is_given()
+    {
+        var reach = Arena();
+        Physics.SyncTransforms();
+        reach.Cost = p => Mathf.Abs(p.x - Origin.x) < 5f && p.y - Origin.z < 15f ? 20f : 1f;
+        reach.Flood(At(-20f, 0f));
+        var way = reach.RouteTo(Flat(20f, 0f), 5f, true);
+
+        Assert.Greater(way.Count, 40);
+        Assert.IsFalse(way.Any(p => reach.Cost(p) > 1f), "it went straight through the dear water");
+        for (int i = 1; i < way.Count; i++) Assert.Less(Vector2.Distance(way[i - 1], way[i]), 1.5f, "a cell is missing");
     }
 
     [Test]

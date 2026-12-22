@@ -57,6 +57,8 @@ public class MockPlan
     public readonly List<string> notes = new List<string>();
     /// <summary>For every building in the region, what became of it: "two-storey", "block", "replaced by ...".</summary>
     public readonly Dictionary<string, string> fates = new Dictionary<string, string>();
+    /// <summary>For every ordinary building and every landmark drawn on a lot, by layout id: how wide the lot is along its street and how deep, in metres.</summary>
+    public readonly Dictionary<string, Vector2> lots = new Dictionary<string, Vector2>();
 
     public int Count(PlacementKind kind)
     {
@@ -257,6 +259,18 @@ public static class BarangayMockPlanner
                 return;
             }
 
+            // A building entered in the library by its own id has a model of its own, in place of its block or houses.
+            var lot = FaceStreet(s.rect, b.osmId);
+            plan.lots[b.osmId] = new Vector2(lot.frontage, lot.depth);
+            var own = lib.namedLandmarks.FirstOrDefault(n => n.name == b.osmId && n.model != null && n.model.prefab != null);
+            if (own != null)
+            {
+                LotScale(own.model, new LandmarkStyle { lotFill = own.lotFill, maxLotScale = own.maxLotScale }, lot, out float sx, out float sz);
+                AddModel(new MapLandmark { id = b.osmId, category = LandmarkCategory.Other }, own.model, s.rect.centre, lot.front, sx, sz);
+                plan.fates[b.osmId] = "own model: " + own.model.name;
+                return;
+            }
+
             // Shops and retail get a commercial house when the library has one; without one they stay plain blocks.
             bool shops = IsShop(s);
             bool shopHouses = shops && lib.houses.Any(h => h.use != HouseUse.Residential);
@@ -378,6 +392,7 @@ public static class BarangayMockPlanner
                 // Its own model, and an outline of its own (a mall, a hospital's grounds): the model fills the outline.
                 var lot = MapGeometry.MinimumRectangle(MapGeometry.CounterClockwise(l.footprint));
                 var lf = FaceStreet(lot, l.id);
+                plan.lots[l.id] = new Vector2(lf.frontage, lf.depth);
                 LotScale(style.model, style, lf, out float lx, out float lz);
                 AddModel(l, style.model, lot.centre, lf.front, lx, lz, true);
                 signHeight = GameHeight(style.model.size.y * Mathf.Clamp(Mathf.Sqrt(lx * lz), 0.7f, 1.25f));
@@ -461,6 +476,8 @@ public static class BarangayMockPlanner
         /// </summary>
         float PlaceOn(MapLandmark l, LandmarkStyle style, Color colour, IList<Vector2> outline, MapGeometry.OrientedRect rect, float area, Color? blockColour = null)
         {
+            var lot = FaceStreet(rect, l.id);
+            plan.lots[l.id] = new Vector2(lot.frontage, lot.depth);
             switch (style.placement)
             {
                 case LandmarkPlacement.Court:
@@ -699,6 +716,8 @@ public static class BarangayMockPlanner
         {
             { "r10749238", "Purificacion Street" },     // Iglesia Ni Cristo: its entrance on the main road, across a forecourt
             { "n10230935465", "Hebron Street" },        // The Feast Carmona: on Hebron Street, by Mabuhay Elementary School
+            { "x-barangay-outpost", "Hebron Street" },  // The barangay outpost: next to The Feast
+            { "x-mlhuillier-pawnshop", "J. M. Loyola Street" },     // M Lhuillier: at Hebron's corner, its shopfront on Loyola
         };
 
         /// <summary>Kept for old callers: no landmark's front is set by angle any more.</summary>
@@ -723,6 +742,13 @@ public static class BarangayMockPlanner
                 toStreet = closest - rect.centre;
                 f.onStreet = true;
                 f.road = road;
+            }
+            // The lot is measured from the road the landmark will be turned to, or its width and depth are swapped.
+            if (FrontRoads.TryGetValue(id ?? "", out string named) && NearestRoad(rect.centre, named, out closest, out _, out MapRoad front))
+            {
+                toStreet = closest - rect.centre;
+                f.onStreet = true;
+                f.road = front.roadClass;
             }
             if (toStreet.sqrMagnitude > 0.25f)
             {
@@ -828,6 +854,8 @@ public static class BarangayMockPlanner
                 foreach (var r in layout.roads)
                 {
                     if (r == road || r.points.Count < 2 || r.roadClass == RoadClass.Footway || r.name == named) continue;
+                    // The lot's own driveway is no street to stand clear of.
+                    if (r.roadClass == RoadClass.Service && l.footprint != null && l.footprint.Count >= 3 && r.points.Any(q => MapGeometry.Contains(l.footprint, q))) continue;
                     float reach = lib.roadWidths.For(r.roadClass) * 0.5f + 0.5f;
                     for (int i = 0; i + 1 < r.points.Count; i++)
                     {

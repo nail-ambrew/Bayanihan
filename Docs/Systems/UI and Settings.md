@@ -3,6 +3,11 @@
 - Every screen is built in code with `UiKit` (boards, buttons, choices, sliders) and `UiTheme` (colours, sizes, radii),
   following the Figma file. Sprites exported from Figma are in `Assets/UI/Figma` (`UiAssets`).
 - `SafeArea` fits the design to phones and tablets; landscape only.
+- **Motion** (`UiMotion`): buttons grow to 1.04 under a hovering pointer and shrink to 0.95 while pressed, on every
+  `UiKit` button, the menu lines and the back arrows. The main menu's lines spring in one after another, its pages
+  and the pause menu slide or grow in, and the dims and dialogs fade in. It runs on unscaled time, so it moves while the
+  game is paused. With Reduce Motion on, nothing scales or slides: colour changes stay and everything appears at once.
+  Pages still close at once (no exit animation yet).
 - **Settings** (`MenuPages.Settings`, on the main menu and the pause menu), saved in PlayerPrefs by `GameSettings`:
   volume, graphics, colour grade, look speed, swim view, touch controls (auto/on/off), joystick side. Rows must fit
   the card without scrolling — `UiButtonTests` clicks every button at its centre.

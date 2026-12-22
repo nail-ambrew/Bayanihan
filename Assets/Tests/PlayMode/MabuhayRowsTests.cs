@@ -1,5 +1,6 @@
 using System.Collections;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using NUnit.Framework;
 using UnityEngine;
@@ -67,6 +68,24 @@ public class MabuhayRowsTests
         Assert.That(p1, Is.InRange(0.70f, 0.80f), "one-storey share, " + mix);
         Assert.That(p2, Is.InRange(0.15f, 0.20f), "two-storey share, " + mix);
         Assert.That(p3, Is.InRange(0.01f, 0.10f), "three-storey share, " + mix);
+        yield return null;
+    }
+
+    [System.Serializable] class StreetPlan { public List<Spot> spots; }
+    [System.Serializable] class Spot { public string model, street, status; public float x, y; }
+
+    [UnityTest]
+    public IEnumerator The_buildings_of_the_street_photos_stand_where_they_were_seen()
+    {
+        string path = Path.Combine(Application.dataPath, "../Docs/Maps/mabuhay-street-plan.json");
+        if (!File.Exists(path)) Assert.Ignore("the street plan is only in the project, not in a build");
+        var spots = JsonUtility.FromJson<StreetPlan>(File.ReadAllText(path)).spots.Where(s => s.status == "on the map").ToList();
+        Assert.Greater(spots.Count, 100);
+        string Letters(string s) => new string(s.Where(char.IsLetterOrDigit).ToArray());
+        var at = units.Select(u => (name: Letters(u.name), xz: new Vector2(u.position.x, u.position.z))).ToList();
+        // Within 15 m of the front seen: moved along at most 10 m to find room, and measured to the house's middle.
+        var gone = spots.Where(s => !at.Any(u => u.name.EndsWith("Out" + Letters(s.model)) && Vector2.Distance(u.xz, new Vector2(s.x, s.y)) < 15f)).ToList();
+        Assert.Less(gone.Count, spots.Count * 0.2f, "not near their spots: " + string.Join(", ", gone.Select(s => s.model + " on " + s.street)));
         yield return null;
     }
 

@@ -317,6 +317,8 @@ public static class UiKit
         b.colors = c;
         b.onClick.AddListener(() => UiSound.Play(press));
         if (onClick != null) b.onClick.AddListener(onClick);
+        // Grows under a hovering pointer and shrinks while pressed, in every style (Link included).
+        UiMotion.Of(img.gameObject);
 
         label = Label("Label", img.transform, text, fontSize, ink, style == ButtonStyle.Link ? TextAnchor.MiddleLeft : TextAnchor.MiddleCenter,
                       heading: style != ButtonStyle.Link);
@@ -454,12 +456,12 @@ public static class UiKit
 
     /// <summary>
     /// A press the finger can see on a control that has no fill of its own (the back arrow, the item cards): it shrinks
-    /// a little while held, the way the orange buttons darken.
+    /// a little while held, the way the orange buttons darken, and grows under a hovering pointer.
     /// </summary>
     public static void PressFeedback(Selectable s)
     {
         s.transition = Selectable.Transition.None;
-        if (s.GetComponent<PressScale>() == null) s.gameObject.AddComponent<PressScale>();
+        UiMotion.Of(s.gameObject);
     }
 
     // ------------------------------------------------------------------ fields
@@ -605,6 +607,7 @@ public static class UiKit
         var scrim = Image("Dialog", root, UiTheme.Scrim);
         Stretch(scrim.rectTransform);
         scrim.raycastTarget = true;
+        UiMotion.Of(scrim.gameObject).Enter(from: 1f);
 
         var q = Label("Question", scrim.transform, question, UiTheme.MenuSize, UiTheme.White, TextAnchor.MiddleCenter, heading: true);
         Place(q.rectTransform, Center, new Vector2(0, 26), new Vector2(420, 40));
@@ -641,6 +644,7 @@ public static class UiKit
         var scrim = Image("Choices", root, UiTheme.Scrim);
         Stretch(scrim.rectTransform);
         scrim.raycastTarget = true;
+        UiMotion.Of(scrim.gameObject).Enter(from: 1f);
         var column = Rect("Column", scrim.transform);
         Place(column, Center, Vector2.zero, new Vector2(186, choices.Length * 30f));
         var v = column.gameObject.AddComponent<VerticalLayoutGroup>();
@@ -670,8 +674,10 @@ public static class UiKit
         var scrim = Image("Notice", root, UiTheme.Scrim);
         Stretch(scrim.rectTransform);
         scrim.raycastTarget = true;
+        UiMotion.Of(scrim.gameObject).Enter(from: 1f);
         var card = Panel("Card", scrim.transform, UiTheme.Paper, UiTheme.RadiusBoard);
         card.gameObject.AddComponent<Shadow>().effectColor = new Color(0, 0, 0, 0.25f);
+        UiMotion.Of(card.gameObject).Enter();
         Place(card.rectTransform, Center, Vector2.zero, new Vector2(250, 150));
         var t = Label("Title", card.transform, title, UiTheme.TitleSize - 8, UiTheme.Ink, TextAnchor.MiddleCenter, heading: true);
         Place(t.rectTransform, Top, new Vector2(0, -10), new Vector2(230, 24));
@@ -893,32 +899,6 @@ public static class UiKit
 
 /// <summary>Keeps its RectTransform inside Screen.safeArea, clear of a phone's notch and rounded corners.</summary>
 [RequireComponent(typeof(RectTransform))]
-/// <summary>Shrinks a control a little while a finger is on it, so a press on a card or arrow can be seen.</summary>
-public class PressScale : MonoBehaviour, IPointerDownHandler, IPointerUpHandler, IPointerExitHandler
-{
-    const float Pressed = 0.95f;
-    Vector3 rest = Vector3.one;
-    bool down;
-
-    void Awake() => rest = transform.localScale;
-    public void OnPointerDown(PointerEventData e)
-    {
-        var s = GetComponent<Selectable>();
-        if (s != null && !s.IsInteractable()) return;
-        down = true;
-        transform.localScale = rest * Pressed;
-    }
-    public void OnPointerUp(PointerEventData e) => Release();
-    public void OnPointerExit(PointerEventData e) => Release();
-    void OnDisable() => Release();
-    void Release()
-    {
-        if (!down) return;
-        down = false;
-        transform.localScale = rest;
-    }
-}
-
 public class SafeArea : MonoBehaviour
 {
     /// <summary>How much taller than the Figma frame a menu may grow before it is centred instead (tablets, 16:9).</summary>
@@ -1020,6 +1000,8 @@ public class UiMenuItem : MonoBehaviour, IPointerEnterHandler, IPointerExitHandl
         button.transition = Selectable.Transition.None;
         button.onClick.AddListener(() => { UiSound.Play(UiSoundKind.Open); Highlighted = this; Refresh(); });
         if (onClick != null) button.onClick.AddListener(onClick);
+        // The whole line grows under the pointer and shrinks while pressed, like the orange buttons.
+        UiMotion.Of(gameObject);
         Refresh();
     }
 

@@ -339,6 +339,13 @@ public static class FoliageBuilder
                         var verts = f.sharedMesh.vertices;
                         for (int v = 0; v < verts.Length; v += 96) Add(f.transform.TransformPoint(verts[v]), 2.5f);
                     }
+            var placed = map.transform.Find(PlacedAssetBuilder.GroupName);
+            if (placed != null)
+                foreach (Transform t in placed)
+                {
+                    var size = PlaceholderLibrary.Measure(t.gameObject);
+                    Add(t.position, Mathf.Max(size.x, size.z) * 0.5f + 1f);
+                }
             var street = map.transform.Find(RoadBuilder.FurnitureName);
             if (street != null)
                 foreach (Transform holder in street)

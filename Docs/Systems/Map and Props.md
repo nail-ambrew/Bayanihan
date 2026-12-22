@@ -22,11 +22,17 @@ Barangay Mabuhay is generated from real map data; nothing on it is placed by han
    boat could not otherwise reach a resident or a compound's open ground. The layout has no residential subdivisions
    inside the map's region, so none are walled.
 5b. **Rows of houses and shops**: `RowBuilder` (`Assets/Scripts/Editor/RowBuilder.cs`) runs right after the map, before
-   the level, so the residents find their roofs on the rows. It replaces the one-house-per-outline houses with continuous
-   rows built only from the commercial (`BAY_F_*`) and residential (`BAY_I_*`) packs in the placeholder library.
+   the level, so the residents find their roofs on the rows (two storeys at most, or the throw is too steep). It replaces the one-house-per-outline houses with continuous
+   rows built only from the commercial (`BAY_F_*`) and residential (`BAY_I_*`) models in the placeholder library: the two
+   packs, and the 3D Asset Creator's 155 street models (`BAY_F_Out_*`, `BAY_I_Out_*`).
+   - **Buildings from the street photos go first:** `Docs/Maps/mabuhay-street-plan.json` says which model was seen where
+     (J. M. Loyola, Hebron, Bernardo Hebron and A. Mapalad Streets mostly). Each stands at its spot, or up to 10 m along its
+     street where there is no room, and is never swapped for another model. The rows fill in round them.
    - **Street fronts:** both sides of every street, 0.2–0.5 m off its edge, unit after unit wall to wall.
    - **Inner blocks:** back-to-back rows with 1.2 m alleys behind them, then a pass that packs the remaining holes.
-   - **Which pack:** main-road fronts take the commercial pack; everywhere else takes the residential pack.
+   - **Which model:** main-road fronts take commercial models; everywhere else takes residential ones. Street fronts try the
+     street models first (the ones the plan lists for a street twice as often) and the packs where none fits. The rows
+     behind the fronts keep to the packs, which share one material.
    - **Storeys, by measured height:**
      - up to 4 m is one storey, up to 6.5 m two, anything taller three;
      - the four-storey Tower is left out;
@@ -40,11 +46,15 @@ Barangay Mabuhay is generated from real map data; nothing on it is placed by han
      - WalterMart and Macaria Business Center, plus 5 m.
    - **Keeping the boat's ways open:** after the level is placed and again on the finished terrain, `RowBuilder.KeepReach`
      takes out the units that cut the boat off from a resident (a thrown line within 9.5 m, in plain view), from the
-     hall, or from a compound's open ground. It never takes out a unit a resident stands on, and it removes the props
+     hall, or from a compound's open ground. It looks for the boat's way there that goes through the fewest houses
+     (`BoatReach.Cost`) and takes out only those. It never takes out a unit a resident stands on, and it removes the props
      on any unit it takes out.
-   - **Report:** `Source Assets/Houses/Rows_Report.md`.
+   - **Report:** `Source Assets/Houses/Rows_Report.md`, with the photographed buildings that found no room.
 
    The building kit's infill (`InfillBuilder`, `Source Assets/Buildings`) is no longer part of the build.
+5c. **Models from the asset output**: `OutputAssetImporter` brings in the 3D Asset Creator's models, `PlacedAssetBuilder`
+   stands those with spots of their own, right after the rows, and `MapSheet` writes what is on the map to
+   `Source Assets/Map Layout`. See [[Rebuilding Mabuhay]].
 6. **Foliage** — `FoliagePlanner`/`FoliageBuilder`: the Carmona Roadside Flora pack plus five low-poly trees, by
    habitat (yards, roadsides, banks, open lots), planted out to the levee. A grassland pass leaves no bare ground: tall
    cogon/talahib stands (now and then a bush or a tree) wherever nothing grows, and low grass over all open ground.
@@ -88,7 +98,10 @@ Barangay Mabuhay is generated from real map data; nothing on it is placed by han
      walkable, so it covers only the dry land (about 29 ha). Nothing walks on it yet.
 
 **Performance.** All the houses of both packs share one material (`Assets/Materials/BAY_HousePalette_Shared.mat`): the
-180 models each carried an identical copy. Static batching therefore merges the rows. Each row unit has a cull-only
+180 models each carried an identical copy. Static batching therefore merges the rows. The 155 street models have a material
+and three small textures each (colour 512, bumps and gloss 256), so they stand on street fronts only; on 23 December 2026 they
+added about 70 MB of textures in the editor and left 5–8 % fewer objects and about as many triangles in view.
+Each row unit has a cull-only
 `LODGroup` (`RowBuilder.CullBelowScreenHeight`, 1.5 % of the screen's height), so far houses are not drawn. From the
 boat's start, meshes in view go from 3.8M triangles and 6,175 renderers to 1.1M and 1,471 (19 Nov 2026, counted in the
 editor, with the boat then starting 46 m along Bagumbayan Street). The crew now starts beside the Barangay Hall, in the denser middle

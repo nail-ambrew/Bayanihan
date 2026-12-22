@@ -69,7 +69,7 @@ public static class TerrainBuilder
         Physics.SyncTransforms();
         var d = new Drape(field, root.transform);
         foreach (var name in new[] { "Areas", "Water", "Roads", "Buildings", "Landmarks", "Signs", "Street Furniture",
-                                     "Compound Walls", "Infill Buildings", "Foliage", "Props" })
+                                     "Compound Walls", "Infill Buildings", "Foliage", "Props", PlacedAssetBuilder.GroupName })
         {
             var group = root.transform.Find(name);
             if (group != null) d.Collect(group, IsBuildingGroup(name));

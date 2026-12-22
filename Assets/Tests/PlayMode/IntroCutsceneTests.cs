@@ -87,6 +87,7 @@ public class IntroCutsceneTests
     public IEnumerator Skipping_hands_the_mission_over_at_once()
     {
         yield return LaunchWithIntro();
+        Assert.IsEmpty(Object.FindObjectsByType<DebrisField>(FindObjectsSortMode.None), "no wreckage in the street before the flood");
         var weather = Object.FindFirstObjectByType<TyphoonWeather>();
         yield return WaitSeconds(2f);
         float clock = RescueManager.Instance.TimeLeft;
@@ -97,6 +98,7 @@ public class IntroCutsceneTests
         Assert.Less(Time.unscaledTime - at, 0.5f, "live within half a second of SKIP");
 
         Assert.AreEqual(0f, FloodLevel.Offset, 0.0001f, "the flood is at mission level");
+        Assert.IsNotEmpty(Object.FindObjectsByType<DebrisField>(FindObjectsSortMode.None), "the mission's wreckage is back");
         Assert.IsTrue(weather.autoLightning, "the mission's own lightning is back");
         Assert.AreEqual(1f, weather.rainRateScale, 0.0001f, "the mission's own rain");
         Assert.IsFalse(InputHelper.GameplayLocked, "controls work");

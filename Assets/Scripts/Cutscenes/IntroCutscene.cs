@@ -68,6 +68,7 @@ public class IntroCutscene : MonoBehaviour
     float stormBefore, rainScaleBefore;
     bool lightningBefore;
     readonly List<(Rigidbody body, bool kinematic, Vector3 pos, Quaternion rot)> held = new List<(Rigidbody, bool, Vector3, Quaternion)>();
+    readonly List<DebrisField> drifting = new List<DebrisField>();
     SimpleBoat boat;
     Vector3 boatPos;
     Quaternion boatRot;
@@ -157,7 +158,10 @@ public class IntroCutscene : MonoBehaviour
     /// <summary>The camera the mission will be seen through when the intro hands over.</summary>
     public CinemachineCamera GameplayCamera => gameplayCamera;
 
-    /// <summary>The boat and the residents keep their starting places while the water comes up under them.</summary>
+    /// <summary>
+    /// The boat and the residents keep their starting places while the water comes up under them, and the mission's floating
+    /// wreckage is put away: the film starts before the flood, on the street it would be lying in.
+    /// </summary>
     void Hold()
     {
         foreach (var body in FindObjectsByType<Rigidbody>(FindObjectsSortMode.None))
@@ -168,6 +172,12 @@ public class IntroCutscene : MonoBehaviour
             if (!mission) continue;
             held.Add((body, body.isKinematic, body.position, body.rotation));
             body.isKinematic = true;
+        }
+        foreach (var field in FindObjectsByType<DebrisField>(FindObjectsSortMode.None))
+        {
+            if (field.gameObject.scene == gameObject.scene) continue;
+            drifting.Add(field);
+            field.gameObject.SetActive(false);
         }
         if (boat != null) { boatPos = boat.transform.position; boatRot = boat.transform.rotation; }
         if (weather != null)
@@ -378,6 +388,7 @@ public class IntroCutscene : MonoBehaviour
             if (!h.kinematic) { h.body.linearVelocity = Vector3.zero; h.body.angularVelocity = Vector3.zero; }
         }
         if (boat != null) boat.transform.SetPositionAndRotation(boatPos, boatRot);
+        foreach (var field in drifting) if (field != null) field.gameObject.SetActive(true);
         if (debris != null) debris.Clear();
         if (siren != null) siren.SetOn(false);
         RestoreLights();
@@ -414,6 +425,7 @@ public class IntroCutscene : MonoBehaviour
             InstancedFoliage.DistanceScale = 1f;
             // Unloaded mid-way (a test, the editor): never leave the mission held.
             FloodLevel.Set(0f);
+            foreach (var field in drifting) if (field != null) field.gameObject.SetActive(true);
             CutsceneHold.Release();
         }
     }

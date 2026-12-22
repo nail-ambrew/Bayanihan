@@ -72,20 +72,20 @@
       "name": "M Lhuillier pawnshop",
       "category": "pawnshop",
       "evacuation": "none",
-      "lat": null,
-      "lon": null,
-      "source": "Requested for the level by the team.",
-      "note": "Not in OpenStreetMap inside Mabuhay, so its position is unknown. Add lat and lon here once the branch is located, or place it by hand in the level."
+      "lat": 14.3107419,
+      "lon": 121.0498874,
+      "source": "Position worked out from the coordinates in the project owner's Street View photos and confirmed by the owner on 23 Dec 2026.",
+      "note": "Layout (-3, -99): on J. M. Loyola Street at the corner with Hebron Street, its shopfront facing Loyola. Not in OpenStreetMap."
     },
     {
       "id": "x-barangay-outpost",
       "name": "Barangay outpost",
       "category": "barangay_outpost",
       "evacuation": "none",
-      "lat": null,
-      "lon": null,
-      "source": "Requested for the level by the team.",
-      "note": "Not in OpenStreetMap, so its position is unknown. Ask the barangay hall where the outpost is. Until then it can be placed beside the hall in the level."
+      "lat": 14.3103262,
+      "lon": 121.0497419,
+      "source": "Position worked out from the coordinates in the project owner's Street View photos and confirmed by the owner on 23 Dec 2026.",
+      "note": "Layout (-18.7, -145): on Hebron Street, just south of The Feast Carmona. Not in OpenStreetMap."
     }
   ]
 }

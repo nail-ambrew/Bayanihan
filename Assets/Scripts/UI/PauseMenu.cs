@@ -71,6 +71,8 @@ public class PauseMenu : MonoBehaviour
         gameObject.SetActive(true);
         transform.SetAsLastSibling();
         GamePause.Pause();
+        // The menu grows in from a little smaller, on unscaled time, so it moves while the game is held.
+        UiMotion.Of(safe.gameObject).Enter(from: 0.95f);
     }
 
     public void Close()
@@ -95,6 +97,7 @@ public class PauseMenu : MonoBehaviour
     {
         if (page != null) Destroy(page);
         page = MenuPages.Settings(safe, ClosePage, null, 245f);
+        UiMotion.Of(page).Enter(slideFrom: new Vector2(60f, 0f));
     }
 
     /// <summary>The settings page's back arrow: back to the pause menu, nothing lit.</summary>

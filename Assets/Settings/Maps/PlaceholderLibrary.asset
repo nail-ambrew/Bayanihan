@@ -1993,6 +1993,1711 @@ MonoBehaviour:
     type: 3
     storeys: 1
     use: 1
+  - name: BAY_I_Out_Street_House_01_Red_Roof_Bungalow
+    prefab: {fileID: 6751758780649423008, guid: be221daa0bbd2403c89b7838957427fd, type: 3}
+    size: {x: 7.4, y: 3.9700005, z: 7.0900006}
+    sourceModel: {fileID: 0}
+    sourcePath: 
+    sourceFrontYaw: 0
+    strip: []
+    bodyPattern: 
+    type: 0
+    storeys: 1
+    use: 1
+  - name: BAY_I_Out_Street_House_02_Green_Canopy_House
+    prefab: {fileID: 3592707164803298997, guid: 2f43e8c0b60f544a197c2aabc70bb918, type: 3}
+    size: {x: 7.04, y: 3.7200005, z: 7.6000004}
+    sourceModel: {fileID: 0}
+    sourcePath: 
+    sourceFrontYaw: 0
+    strip: []
+    bodyPattern: 
+    type: 0
+    storeys: 1
+    use: 1
+  - name: BAY_I_Out_Street_House_03_Orange_Slat_Gate_House
+    prefab: {fileID: 8882228928702820941, guid: 2ef1c390de39148ab840268935c62ba7, type: 3}
+    size: {x: 6.9, y: 3.9200006, z: 7.7500005}
+    sourceModel: {fileID: 0}
+    sourcePath: 
+    sourceFrontYaw: 0
+    strip: []
+    bodyPattern: 
+    type: 0
+    storeys: 1
+    use: 1
+  - name: BAY_I_Out_Street_House_04_White_Arches_House
+    prefab: {fileID: 4651751835237773328, guid: 8a0b22b67730b4463afe8953f0c071d9, type: 3}
+    size: {x: 7.2, y: 3.8900006, z: 7.8400006}
+    sourceModel: {fileID: 0}
+    sourcePath: 
+    sourceFrontYaw: 0
+    strip: []
+    bodyPattern: 
+    type: 0
+    storeys: 1
+    use: 1
+  - name: BAY_I_Out_Street_House_05_Rusty_Tin_House
+    prefab: {fileID: 7383897686315552491, guid: e7fb12b93b67f44cc884d90b5d3ceb70, type: 3}
+    size: {x: 6.1, y: 6.0700006, z: 6.8500004}
+    sourceModel: {fileID: 0}
+    sourcePath: 
+    sourceFrontYaw: 0
+    strip: []
+    bodyPattern: 
+    type: 1
+    storeys: 2
+    use: 1
+  - name: BAY_I_Out_Street_House_06_Blue_Gate_House
+    prefab: {fileID: 5164223635884366062, guid: 8ce93ab234261407fa3d95be15a1197b, type: 3}
+    size: {x: 7.2, y: 3.8700006, z: 7.9558964}
+    sourceModel: {fileID: 0}
+    sourcePath: 
+    sourceFrontYaw: 0
+    strip: []
+    bodyPattern: 
+    type: 0
+    storeys: 1
+    use: 1
+  - name: BAY_I_Out_Street_House_07_Covered_Terrace_House
+    prefab: {fileID: 5238706022265078749, guid: 91d20c4f6e4764b72a56cffd01d9121e, type: 3}
+    size: {x: 7.1, y: 6.3700004, z: 7.2500005}
+    sourceModel: {fileID: 0}
+    sourcePath: 
+    sourceFrontYaw: 0
+    strip: []
+    bodyPattern: 
+    type: 1
+    storeys: 2
+    use: 1
+  - name: BAY_I_Out_Street_House_08_Modern_Grey_House
+    prefab: {fileID: 2334438472126227217, guid: 10f7392c8035e41f29df70af3105b5ba, type: 3}
+    size: {x: 6.95, y: 6.0500007, z: 7.5400004}
+    sourceModel: {fileID: 0}
+    sourcePath: 
+    sourceFrontYaw: 0
+    strip: []
+    bodyPattern: 
+    type: 1
+    storeys: 2
+    use: 1
+  - name: BAY_I_Out_Street_House_09_Brick_Panel_Townhouse
+    prefab: {fileID: 8881289366452400032, guid: 53af7721d11814651a33709c5ed4e932, type: 3}
+    size: {x: 7, y: 6.4100003, z: 7.6000004}
+    sourceModel: {fileID: 0}
+    sourcePath: 
+    sourceFrontYaw: 0
+    strip: []
+    bodyPattern: 
+    type: 1
+    storeys: 2
+    use: 1
+  - name: BAY_I_Out_Street_House_10_Pink_Gable_House
+    prefab: {fileID: 3373257431932151186, guid: 5432645bbfba74f13a7c7e1e6ec10479, type: 3}
+    size: {x: 7.5, y: 3.9000006, z: 7.4247494}
+    sourceModel: {fileID: 0}
+    sourcePath: 
+    sourceFrontYaw: 0
+    strip: []
+    bodyPattern: 
+    type: 0
+    storeys: 1
+    use: 1
+  - name: BAY_I_Out_Street_House_11_Red_Awning_House
+    prefab: {fileID: 1630182409944917165, guid: c28bb82617dcd4dcdbf49b8990775b10, type: 3}
+    size: {x: 7.3, y: 3.7200005, z: 7.2800007}
+    sourceModel: {fileID: 0}
+    sourcePath: 
+    sourceFrontYaw: 0
+    strip: []
+    bodyPattern: 
+    type: 0
+    storeys: 1
+    use: 1
+  - name: BAY_I_Out_Street_House_12_Orange_Tin_House
+    prefab: {fileID: 2080599288249006820, guid: b88481ae4be92426f8615f227d6f02c8, type: 3}
+    size: {x: 6.3, y: 3.4500005, z: 6.0200005}
+    sourceModel: {fileID: 0}
+    sourcePath: 
+    sourceFrontYaw: 0
+    strip: []
+    bodyPattern: 
+    type: 0
+    storeys: 1
+    use: 1
+  - name: BAY_I_Out_Street_House_13_Hollow_Block_House
+    prefab: {fileID: 5189504249209337169, guid: d8e392c463e4346c4a1a5e8ba7a5cf63, type: 3}
+    size: {x: 7, y: 3.6700006, z: 6.8900003}
+    sourceModel: {fileID: 0}
+    sourcePath: 
+    sourceFrontYaw: 0
+    strip: []
+    bodyPattern: 
+    type: 0
+    storeys: 1
+    use: 1
+  - name: BAY_I_Out_Street_House_14_Timber_Garden_House
+    prefab: {fileID: 7508463509843900728, guid: 3db97c51446634f4fa0510a773412688, type: 3}
+    size: {x: 7, y: 6.3200006, z: 7.803759}
+    sourceModel: {fileID: 0}
+    sourcePath: 
+    sourceFrontYaw: 0
+    strip: []
+    bodyPattern: 
+    type: 1
+    storeys: 2
+    use: 1
+  - name: BAY_I_Out_Street_House_15_Small_Awnings_House
+    prefab: {fileID: 5147648339145501962, guid: 3287d45e5a509474abb5d49ad2c6b77d, type: 3}
+    size: {x: 6.7, y: 5.8700004, z: 7.3025723}
+    sourceModel: {fileID: 0}
+    sourcePath: 
+    sourceFrontYaw: 0
+    strip: []
+    bodyPattern: 
+    type: 1
+    storeys: 2
+    use: 1
+  - name: BAY_I_Out_Street_House_16_Green_Box_House
+    prefab: {fileID: 1676226206215995292, guid: 8d5ce39da95f04276a4cbcd69922ff17, type: 3}
+    size: {x: 6.2, y: 6.1500006, z: 7.5100007}
+    sourceModel: {fileID: 0}
+    sourcePath: 
+    sourceFrontYaw: 0
+    strip: []
+    bodyPattern: 
+    type: 1
+    storeys: 2
+    use: 1
+  - name: BAY_I_Out_Street_House_17_Red_Terraces_House
+    prefab: {fileID: 6528834643894762287, guid: ccaf8087800db47aa901a5e0b5954747, type: 3}
+    size: {x: 6.42, y: 9.580001, z: 8.372493}
+    sourceModel: {fileID: 0}
+    sourcePath: 
+    sourceFrontYaw: 0
+    strip: []
+    bodyPattern: 
+    type: 2
+    storeys: 3
+    use: 1
+  - name: BAY_I_Out_Street_House_18_Cream_Carport_House
+    prefab: {fileID: 717115228816372962, guid: 21668dd5e4f244285ad84478ddaa0952, type: 3}
+    size: {x: 7.4128833, y: 3.6600006, z: 7.3657885}
+    sourceModel: {fileID: 0}
+    sourcePath: 
+    sourceFrontYaw: 0
+    strip: []
+    bodyPattern: 
+    type: 0
+    storeys: 1
+    use: 1
+  - name: BAY_I_Out_Street_House_19_Striped_Tarp_Shanty
+    prefab: {fileID: 5888305356170878175, guid: 223067c77b16c4918b58dbb1ed14ad25, type: 3}
+    size: {x: 6.15, y: 3.2000005, z: 6.0500007}
+    sourceModel: {fileID: 0}
+    sourcePath: 
+    sourceFrontYaw: 0
+    strip: []
+    bodyPattern: 
+    type: 0
+    storeys: 1
+    use: 1
+  - name: BAY_I_Out_Street_House_20_Breeze_Block_Fence_House
+    prefab: {fileID: 8923396724550084294, guid: 0e16d4a11abdd491a98f860e3e706033, type: 3}
+    size: {x: 7.4, y: 3.8700004, z: 7.1700006}
+    sourceModel: {fileID: 0}
+    sourcePath: 
+    sourceFrontYaw: 0
+    strip: []
+    bodyPattern: 
+    type: 0
+    storeys: 1
+    use: 1
+  - name: BAY_I_Out_Street_House_21_Mesh_Gate_Carport_House
+    prefab: {fileID: 8839907301052981936, guid: 64fca9e271827471386ace8b4e6dc438, type: 3}
+    size: {x: 7.3, y: 3.8200004, z: 7.4200006}
+    sourceModel: {fileID: 0}
+    sourcePath: 
+    sourceFrontYaw: 0
+    strip: []
+    bodyPattern: 
+    type: 0
+    storeys: 1
+    use: 1
+  - name: BAY_I_Out_Street_House_22_Yellow_Gate_House
+    prefab: {fileID: 5287046877532086737, guid: ff7f020575abd41728d51f80d6986766, type: 3}
+    size: {x: 7.2, y: 3.8600004, z: 7.5625553}
+    sourceModel: {fileID: 0}
+    sourcePath: 
+    sourceFrontYaw: 0
+    strip: []
+    bodyPattern: 
+    type: 0
+    storeys: 1
+    use: 1
+  - name: BAY_I_Out_Street_House_23_Roof_Garden_House
+    prefab: {fileID: 8490897072260552041, guid: ec81d3f2727114122b7253ea10e21875, type: 3}
+    size: {x: 8.5, y: 3.7750006, z: 6.1500006}
+    sourceModel: {fileID: 0}
+    sourcePath: 
+    sourceFrontYaw: 0
+    strip: []
+    bodyPattern: 
+    type: 0
+    storeys: 1
+    use: 1
+  - name: BAY_I_Out_Street_House_24_Grey_Block_Front_House
+    prefab: {fileID: 5830139604435051811, guid: 64873fbbdadb84813b8843ff2d114f6f, type: 3}
+    size: {x: 6.189047, y: 5.7600007, z: 7.403829}
+    sourceModel: {fileID: 0}
+    sourcePath: 
+    sourceFrontYaw: 0
+    strip: []
+    bodyPattern: 
+    type: 1
+    storeys: 2
+    use: 1
+  - name: BAY_I_Out_Street_House_25_Green_Rail_House
+    prefab: {fileID: 1780280971534541549, guid: b6bb0e442283b434297fa22bfcc78b46, type: 3}
+    size: {x: 8, y: 6.0700006, z: 7.9000006}
+    sourceModel: {fileID: 0}
+    sourcePath: 
+    sourceFrontYaw: 0
+    strip: []
+    bodyPattern: 
+    type: 1
+    storeys: 2
+    use: 1
+  - name: BAY_I_Out_Street_House_26_Pink_Arch_Window_House
+    prefab: {fileID: 843034746606631834, guid: 0663ad89d1aa243beb0ed41e93682fb4, type: 3}
+    size: {x: 8.1, y: 5.9200006, z: 6.9426327}
+    sourceModel: {fileID: 0}
+    sourcePath: 
+    sourceFrontYaw: 0
+    strip: []
+    bodyPattern: 
+    type: 1
+    storeys: 2
+    use: 1
+  - name: BAY_I_Out_Street_House_27_White_Picket_House
+    prefab: {fileID: 1181994046368051506, guid: bc36002d48cb3464595094b54591872b, type: 3}
+    size: {x: 7.9, y: 5.7600007, z: 7.3900003}
+    sourceModel: {fileID: 0}
+    sourcePath: 
+    sourceFrontYaw: 0
+    strip: []
+    bodyPattern: 
+    type: 1
+    storeys: 2
+    use: 1
+  - name: BAY_I_Out_Street_House_28_Dark_Timber_House
+    prefab: {fileID: 8805391556574990023, guid: 73da3b16a2afe4f76a6525345bc7c946, type: 3}
+    size: {x: 7.7, y: 6.2200003, z: 7.5759325}
+    sourceModel: {fileID: 0}
+    sourcePath: 
+    sourceFrontYaw: 0
+    strip: []
+    bodyPattern: 
+    type: 1
+    storeys: 2
+    use: 1
+  - name: BAY_I_Out_Street_House_29_Leaning_Grille_House
+    prefab: {fileID: 1958239720529129875, guid: 6fea7af75f35248eeb77ddcfe010c0df, type: 3}
+    size: {x: 7.2, y: 3.6558657, z: 6.4500003}
+    sourceModel: {fileID: 0}
+    sourcePath: 
+    sourceFrontYaw: 0
+    strip: []
+    bodyPattern: 
+    type: 0
+    storeys: 1
+    use: 1
+  - name: BAY_I_Out_Street_House_30_Blue_Post_Cottage
+    prefab: {fileID: 1888835921481530332, guid: 39f4a9dc15d7f4a69ac1e2f94042c706, type: 3}
+    size: {x: 6.9, y: 3.5700004, z: 7.4900002}
+    sourceModel: {fileID: 0}
+    sourcePath: 
+    sourceFrontYaw: 0
+    strip: []
+    bodyPattern: 
+    type: 0
+    storeys: 1
+    use: 1
+  - name: BAY_I_Out_Street_House_31_Long_Brown_Roof_House
+    prefab: {fileID: 8542571568403047496, guid: 0f980d04de217402dbeeeee9a1092aed, type: 3}
+    size: {x: 8.9, y: 3.4600005, z: 7.3424788}
+    sourceModel: {fileID: 0}
+    sourcePath: 
+    sourceFrontYaw: 0
+    strip: []
+    bodyPattern: 
+    type: 0
+    storeys: 1
+    use: 1
+  - name: BAY_I_Out_Street_House_32_Brick_Arch_Gate_House
+    prefab: {fileID: 3441210095238810207, guid: bea2b1680e4f7425085b17b26210e434, type: 3}
+    size: {x: 7.1, y: 6.1700006, z: 8.703882}
+    sourceModel: {fileID: 0}
+    sourcePath: 
+    sourceFrontYaw: 0
+    strip: []
+    bodyPattern: 
+    type: 1
+    storeys: 2
+    use: 1
+  - name: BAY_I_Out_Street_House_33_Stone_Gable_House
+    prefab: {fileID: 4455837493612389989, guid: 7b3cbcd951a3e410592aa58b911411f1, type: 3}
+    size: {x: 7.2, y: 6.3700004, z: 6.9000006}
+    sourceModel: {fileID: 0}
+    sourcePath: 
+    sourceFrontYaw: 0
+    strip: []
+    bodyPattern: 
+    type: 1
+    storeys: 2
+    use: 1
+  - name: BAY_I_Out_Street_House_34_Cream_Arch_Gate_House
+    prefab: {fileID: 6385687064875837947, guid: 225ada70d3cf54153b8c830695ff662d, type: 3}
+    size: {x: 7.1, y: 6.1200004, z: 7.2000003}
+    sourceModel: {fileID: 0}
+    sourcePath: 
+    sourceFrontYaw: 0
+    strip: []
+    bodyPattern: 
+    type: 1
+    storeys: 2
+    use: 1
+  - name: BAY_I_Out_Street_House_35_Blue_Window_Apartments
+    prefab: {fileID: 7916050054012597459, guid: 4458ec56e810b49e594936efa07e3e60, type: 3}
+    size: {x: 7.7, y: 8.310001, z: 7.4500003}
+    sourceModel: {fileID: 0}
+    sourcePath: 
+    sourceFrontYaw: 0
+    strip: []
+    bodyPattern: 
+    type: 2
+    storeys: 3
+    use: 1
+  - name: BAY_I_Out_Street_House_36_Shade_Net_Tile_House
+    prefab: {fileID: 5270102800620254606, guid: dec6aad46698e4e13a10305fe9245db8, type: 3}
+    size: {x: 8.5, y: 3.8200006, z: 8.020446}
+    sourceModel: {fileID: 0}
+    sourcePath: 
+    sourceFrontYaw: 0
+    strip: []
+    bodyPattern: 
+    type: 0
+    storeys: 1
+    use: 1
+  - name: BAY_I_Out_Street_House_37_Chequered_Post_House
+    prefab: {fileID: 6826862542384683538, guid: 81c8f63be670c41d7a7b4787ee5e38bb, type: 3}
+    size: {x: 7.3, y: 6.1200004, z: 8.25}
+    sourceModel: {fileID: 0}
+    sourcePath: 
+    sourceFrontYaw: 0
+    strip: []
+    bodyPattern: 
+    type: 1
+    storeys: 2
+    use: 1
+  - name: BAY_I_Out_Street_House_38_Concrete_Apartments
+    prefab: {fileID: 7404673493918156414, guid: 9726c1c4f47bf470b9a4d4049a34a892, type: 3}
+    size: {x: 7.0842595, y: 8.150001, z: 7.7243915}
+    sourceModel: {fileID: 0}
+    sourcePath: 
+    sourceFrontYaw: 0
+    strip: []
+    bodyPattern: 
+    type: 2
+    storeys: 3
+    use: 1
+  - name: BAY_I_Out_Street_House_39_Yellow_Fence_Garden_House
+    prefab: {fileID: 2418792177483728656, guid: 4ed91335b8ca34a40bc4621274a64e7f, type: 3}
+    size: {x: 7.5, y: 3.1600006, z: 7.4900002}
+    sourceModel: {fileID: 0}
+    sourcePath: 
+    sourceFrontYaw: 0
+    strip: []
+    bodyPattern: 
+    type: 0
+    storeys: 1
+    use: 1
+  - name: BAY_I_Out_Street_House_40_Plant_Balcony_House
+    prefab: {fileID: 8519099167386794305, guid: cb4b3f24fb8494fe7a57f28d3514ad96, type: 3}
+    size: {x: 5.9, y: 8.9800005, z: 7.8450346}
+    sourceModel: {fileID: 0}
+    sourcePath: 
+    sourceFrontYaw: 0
+    strip: []
+    bodyPattern: 
+    type: 2
+    storeys: 3
+    use: 1
+  - name: BAY_I_Out_Street_House_41_Round_Grille_Brick_House
+    prefab: {fileID: 3661215782427575735, guid: d90907acf78ee43f1bb56304f539d76b, type: 3}
+    size: {x: 6.3, y: 5.7600007, z: 7.1500006}
+    sourceModel: {fileID: 0}
+    sourcePath: 
+    sourceFrontYaw: 0
+    strip: []
+    bodyPattern: 
+    type: 1
+    storeys: 2
+    use: 1
+  - name: BAY_I_Out_Street_House_42_Rustic_Dish_House
+    prefab: {fileID: 2483793956849757074, guid: 3b836a2227af54ee3ba73f15399a3c1c, type: 3}
+    size: {x: 7.4, y: 5.7600007, z: 7.8000007}
+    sourceModel: {fileID: 0}
+    sourcePath: 
+    sourceFrontYaw: 0
+    strip: []
+    bodyPattern: 
+    type: 1
+    storeys: 2
+    use: 1
+  - name: BAY_I_Out_Street_House_43_Grey_Panel_House
+    prefab: {fileID: 8806673536325184404, guid: e20a47f7a703546ef9b5c831485647a8, type: 3}
+    size: {x: 8.1, y: 5.9000006, z: 7.4021616}
+    sourceModel: {fileID: 0}
+    sourcePath: 
+    sourceFrontYaw: 0
+    strip: []
+    bodyPattern: 
+    type: 1
+    storeys: 2
+    use: 1
+  - name: BAY_I_Out_Street_House_44_Blue_House_With_Red_Eave
+    prefab: {fileID: 6127256753923678027, guid: 1ea0724f773f94abbb695b1850290628, type: 3}
+    size: {x: 7.4, y: 5.8700004, z: 6.7127175}
+    sourceModel: {fileID: 0}
+    sourcePath: 
+    sourceFrontYaw: 0
+    strip: []
+    bodyPattern: 
+    type: 1
+    storeys: 2
+    use: 1
+  - name: BAY_I_Out_Street_House_45_Flat_Concrete_House
+    prefab: {fileID: 7380427084740603093, guid: a010e46d007494894a7f86e09083ff3f, type: 3}
+    size: {x: 6.7, y: 3.3600004, z: 7.0751657}
+    sourceModel: {fileID: 0}
+    sourcePath: 
+    sourceFrontYaw: 0
+    strip: []
+    bodyPattern: 
+    type: 0
+    storeys: 1
+    use: 1
+  - name: BAY_I_Out_Street_House_46_White_Parapet_Box
+    prefab: {fileID: 5104312801875396734, guid: ed9743057cef74066ad60e0049266757, type: 3}
+    size: {x: 7.0171695, y: 3.6000004, z: 6.514582}
+    sourceModel: {fileID: 0}
+    sourcePath: 
+    sourceFrontYaw: 0
+    strip: []
+    bodyPattern: 
+    type: 0
+    storeys: 1
+    use: 1
+  - name: BAY_I_Out_Street_House_47_Stair_Tower_House
+    prefab: {fileID: 2604362876015115167, guid: 1b2ed71e015214b408b652661d6c559f, type: 3}
+    size: {x: 7.2, y: 6.0200005, z: 8.103491}
+    sourceModel: {fileID: 0}
+    sourcePath: 
+    sourceFrontYaw: 0
+    strip: []
+    bodyPattern: 
+    type: 1
+    storeys: 2
+    use: 1
+  - name: BAY_I_Out_Street_House_48_Window_Canopies_House
+    prefab: {fileID: 8174929428721015057, guid: dec06a860f89f4473b325c4af7f64431, type: 3}
+    size: {x: 8.3, y: 5.5000005, z: 7.4300003}
+    sourceModel: {fileID: 0}
+    sourcePath: 
+    sourceFrontYaw: 0
+    strip: []
+    bodyPattern: 
+    type: 1
+    storeys: 2
+    use: 1
+  - name: BAY_I_Out_Street_House_49_Brown_Slat_Gate_House
+    prefab: {fileID: 4404535203941706942, guid: 13a73c5c9ea0f4507875f2978ed31f78, type: 3}
+    size: {x: 8.1, y: 3.0600004, z: 7.3}
+    sourceModel: {fileID: 0}
+    sourcePath: 
+    sourceFrontYaw: 0
+    strip: []
+    bodyPattern: 
+    type: 0
+    storeys: 1
+    use: 1
+  - name: BAY_I_Out_Street_House_50_White_Grid_Carport_House
+    prefab: {fileID: 8835876256233629911, guid: df24a41add27b40bfaa1128aa651b7fb, type: 3}
+    size: {x: 7.5, y: 3.3100007, z: 8.50037}
+    sourceModel: {fileID: 0}
+    sourcePath: 
+    sourceFrontYaw: 0
+    strip: []
+    bodyPattern: 
+    type: 0
+    storeys: 1
+    use: 1
+  - name: BAY_I_Out_Street_House_51_White_Box_House
+    prefab: {fileID: 18618217956482168, guid: e7dc499c1d7b84dc6bb69d230f7a1d9a, type: 3}
+    size: {x: 7.7, y: 5.7000003, z: 7.687901}
+    sourceModel: {fileID: 0}
+    sourcePath: 
+    sourceFrontYaw: 0
+    strip: []
+    bodyPattern: 
+    type: 1
+    storeys: 2
+    use: 1
+  - name: BAY_I_Out_Street_House_52_Green_Eave_Plant_House
+    prefab: {fileID: 1611279607368195653, guid: e2245610a580d4b4f8e99ecce615884e, type: 3}
+    size: {x: 8.5, y: 3.3100004, z: 6.528862}
+    sourceModel: {fileID: 0}
+    sourcePath: 
+    sourceFrontYaw: 0
+    strip: []
+    bodyPattern: 
+    type: 0
+    storeys: 1
+    use: 1
+  - name: BAY_I_Out_Street_House_53_Tile_Roof_Garden_House
+    prefab: {fileID: 3830133014322558069, guid: 06c9e541fea0b48edb5e230904858f16, type: 3}
+    size: {x: 8.8, y: 3.7200005, z: 6.868955}
+    sourceModel: {fileID: 0}
+    sourcePath: 
+    sourceFrontYaw: 0
+    strip: []
+    bodyPattern: 
+    type: 0
+    storeys: 1
+    use: 1
+  - name: BAY_I_Out_Street_House_54_Tan_Roof_Shack
+    prefab: {fileID: 742122418308144132, guid: ed829e36a73684bcbb9691f94d502304, type: 3}
+    size: {x: 7.11, y: 3.6700006, z: 5.9000006}
+    sourceModel: {fileID: 0}
+    sourcePath: 
+    sourceFrontYaw: 0
+    strip: []
+    bodyPattern: 
+    type: 0
+    storeys: 1
+    use: 1
+  - name: BAY_I_Out_Street_House_55_Red_Steel_Gate_House
+    prefab: {fileID: 5115935840246881780, guid: d01be763834e04f2aafa1ec9704111bd, type: 3}
+    size: {x: 7.5, y: 5.6100006, z: 7.6000004}
+    sourceModel: {fileID: 0}
+    sourcePath: 
+    sourceFrontYaw: 0
+    strip: []
+    bodyPattern: 
+    type: 1
+    storeys: 2
+    use: 1
+  - name: BAY_I_Out_Street_House_56_Yellow_Timber_House
+    prefab: {fileID: 2162765861020974925, guid: a76f249b3b8284ad59ed359945cde83e, type: 3}
+    size: {x: 7.7, y: 3.6200004, z: 6.346641}
+    sourceModel: {fileID: 0}
+    sourcePath: 
+    sourceFrontYaw: 0
+    strip: []
+    bodyPattern: 
+    type: 0
+    storeys: 1
+    use: 1
+  - name: BAY_I_Out_Street_House_57_Grey_Shed_House
+    prefab: {fileID: 6431460349384055956, guid: 10fbb30ac604e481eab4e2c5a371b303, type: 3}
+    size: {x: 8, y: 3.7200005, z: 6.7000003}
+    sourceModel: {fileID: 0}
+    sourcePath: 
+    sourceFrontYaw: 0
+    strip: []
+    bodyPattern: 
+    type: 0
+    storeys: 1
+    use: 1
+  - name: BAY_I_Out_Street_House_58_Yellow_And_Green_House
+    prefab: {fileID: 1452699154471874048, guid: dcbacf3f3347849f39e75f6016739dd9, type: 3}
+    size: {x: 7.3, y: 8.260001, z: 7.7000003}
+    sourceModel: {fileID: 0}
+    sourcePath: 
+    sourceFrontYaw: 0
+    strip: []
+    bodyPattern: 
+    type: 2
+    storeys: 3
+    use: 1
+  - name: BAY_I_Out_Street_House_59_Unfinished_Block_House
+    prefab: {fileID: 6923600220446997816, guid: 9166133d452574685b68befc316ab5a8, type: 3}
+    size: {x: 7.5, y: 6.101456, z: 6.8300004}
+    sourceModel: {fileID: 0}
+    sourcePath: 
+    sourceFrontYaw: 0
+    strip: []
+    bodyPattern: 
+    type: 1
+    storeys: 2
+    use: 1
+  - name: BAY_I_Out_Street_House_60_White_Corner_Cottage
+    prefab: {fileID: 1403624938183396975, guid: a43b3835760d241a5a105bd710f4cdc2, type: 3}
+    size: {x: 7.1, y: 3.6200004, z: 6.4000006}
+    sourceModel: {fileID: 0}
+    sourcePath: 
+    sourceFrontYaw: 0
+    strip: []
+    bodyPattern: 
+    type: 0
+    storeys: 1
+    use: 1
+  - name: BAY_I_Out_Street_House_61_Rusty_Fence_Yard
+    prefab: {fileID: 8975395504978837418, guid: 6ca39ce0807384c8587324712dddab50, type: 3}
+    size: {x: 7.2, y: 3.4100006, z: 6.6000004}
+    sourceModel: {fileID: 0}
+    sourcePath: 
+    sourceFrontYaw: 0
+    strip: []
+    bodyPattern: 
+    type: 0
+    storeys: 1
+    use: 1
+  - name: BAY_I_Out_Street_House_62_Bougainvillea_Fence_House
+    prefab: {fileID: 5371534859845930565, guid: 5dba2c164762d4e608e3b9e5d956575c, type: 3}
+    size: {x: 7.5, y: 3.6200006, z: 8.013518}
+    sourceModel: {fileID: 0}
+    sourcePath: 
+    sourceFrontYaw: 0
+    strip: []
+    bodyPattern: 
+    type: 0
+    storeys: 1
+    use: 1
+  - name: BAY_I_Out_Street_House_63_Blue_Canopy_House
+    prefab: {fileID: 853846119755088020, guid: b3771f7e04a6a4f1eaead83cd28bcfab, type: 3}
+    size: {x: 8.1, y: 3.3100004, z: 7.6500006}
+    sourceModel: {fileID: 0}
+    sourcePath: 
+    sourceFrontYaw: 0
+    strip: []
+    bodyPattern: 
+    type: 0
+    storeys: 1
+    use: 1
+  - name: BAY_I_Out_Street_House_64_Caged_Balcony_House
+    prefab: {fileID: 1498587580028692759, guid: bdffc3c3698014c158d759acd8ea539d, type: 3}
+    size: {x: 7.1, y: 5.7100005, z: 7.3500004}
+    sourceModel: {fileID: 0}
+    sourcePath: 
+    sourceFrontYaw: 0
+    strip: []
+    bodyPattern: 
+    type: 1
+    storeys: 2
+    use: 1
+  - name: BAY_I_Out_Street_House_65_White_Stone_Modern_House
+    prefab: {fileID: 5686034055647088139, guid: bc908963d31da427180d9b592a7beead, type: 3}
+    size: {x: 7.48, y: 5.7000003, z: 7.2900004}
+    sourceModel: {fileID: 0}
+    sourcePath: 
+    sourceFrontYaw: 0
+    strip: []
+    bodyPattern: 
+    type: 1
+    storeys: 2
+    use: 1
+  - name: BAY_I_Out_Street_House_66_Fern_Garden_House
+    prefab: {fileID: 3191707718464118029, guid: 896135356f95e4ec283cbfc2e361aff4, type: 3}
+    size: {x: 8.4, y: 3.7700005, z: 7.558346}
+    sourceModel: {fileID: 0}
+    sourcePath: 
+    sourceFrontYaw: 0
+    strip: []
+    bodyPattern: 
+    type: 0
+    storeys: 1
+    use: 1
+  - name: BAY_I_Out_Street_House_67_Mint_Tin_House
+    prefab: {fileID: 1035352799961079624, guid: 527ee933b51ea400a80e96d184d1dd8d, type: 3}
+    size: {x: 7.5, y: 5.7600007, z: 7.3900003}
+    sourceModel: {fileID: 0}
+    sourcePath: 
+    sourceFrontYaw: 0
+    strip: []
+    bodyPattern: 
+    type: 1
+    storeys: 2
+    use: 1
+  - name: BAY_I_Out_Street_House_68_Net_Pattern_Wall_House
+    prefab: {fileID: 1672329139368783227, guid: f500ee0f2bc1c4efe8bd475659412a3d, type: 3}
+    size: {x: 8.9, y: 3.2600005, z: 6.0277457}
+    sourceModel: {fileID: 0}
+    sourcePath: 
+    sourceFrontYaw: 0
+    strip: []
+    bodyPattern: 
+    type: 0
+    storeys: 1
+    use: 1
+  - name: BAY_I_Out_Street_House_69_Blue_Tarp_Roof_Room_House
+    prefab: {fileID: 8449926004584906374, guid: c8380c3547f0842c9b5bbb9ebb34a9e9, type: 3}
+    size: {x: 7.2, y: 5.4100003, z: 6.9000006}
+    sourceModel: {fileID: 0}
+    sourcePath: 
+    sourceFrontYaw: 0
+    strip: []
+    bodyPattern: 
+    type: 1
+    storeys: 2
+    use: 1
+  - name: BAY_I_Out_Street_House_70_Brown_Arch_Window_House
+    prefab: {fileID: 4667172402336999938, guid: e03c075e2d38e4fe6aea281b048386b6, type: 3}
+    size: {x: 8.2, y: 6.0700006, z: 8.29}
+    sourceModel: {fileID: 0}
+    sourcePath: 
+    sourceFrontYaw: 0
+    strip: []
+    bodyPattern: 
+    type: 1
+    storeys: 2
+    use: 1
+  - name: BAY_I_Out_Street_House_71_Orange_Blank_Wall_House
+    prefab: {fileID: 6719540847300341621, guid: 431ea7f51246c4d0a95f33d6addf7a98, type: 3}
+    size: {x: 8.1, y: 3.3600004, z: 6.4940004}
+    sourceModel: {fileID: 0}
+    sourcePath: 
+    sourceFrontYaw: 0
+    strip: []
+    bodyPattern: 
+    type: 0
+    storeys: 1
+    use: 1
+  - name: BAY_I_Out_Street_House_72_Laundry_Yard_House
+    prefab: {fileID: 3606236119880736774, guid: 2ed6c1029694241d28f3403997be97a1, type: 3}
+    size: {x: 6.7, y: 5.4500003, z: 7.4300003}
+    sourceModel: {fileID: 0}
+    sourcePath: 
+    sourceFrontYaw: 0
+    strip: []
+    bodyPattern: 
+    type: 1
+    storeys: 2
+    use: 1
+  - name: BAY_I_Out_Street_House_73_White_Spear_Porch_House
+    prefab: {fileID: 8945899878707172962, guid: bed752366b0f8470ba8f3afee0df865e, type: 3}
+    size: {x: 7.76, y: 3.7200005, z: 7.6000004}
+    sourceModel: {fileID: 0}
+    sourcePath: 
+    sourceFrontYaw: 0
+    strip: []
+    bodyPattern: 
+    type: 0
+    storeys: 1
+    use: 1
+  - name: BAY_I_Out_Street_House_74_Stacked_Stone_House
+    prefab: {fileID: 6740098705014229284, guid: 41437c503d84643d0923dbdd6022eee4, type: 3}
+    size: {x: 6.5, y: 5.4500003, z: 7.6300006}
+    sourceModel: {fileID: 0}
+    sourcePath: 
+    sourceFrontYaw: 0
+    strip: []
+    bodyPattern: 
+    type: 1
+    storeys: 2
+    use: 1
+  - name: BAY_I_Out_Street_House_75_Plank_Wall_House
+    prefab: {fileID: 8726920341234404098, guid: a12c105be1b77443daa33ee014eb611c, type: 3}
+    size: {x: 8.6, y: 3.5700004, z: 6.25717}
+    sourceModel: {fileID: 0}
+    sourcePath: 
+    sourceFrontYaw: 0
+    strip: []
+    bodyPattern: 
+    type: 0
+    storeys: 1
+    use: 1
+  - name: BAY_I_Out_Street_House_76_White_Portal_House
+    prefab: {fileID: 2198658709715529622, guid: 151139d23d89c4c25b0af62b73d0ce64, type: 3}
+    size: {x: 7.9, y: 3.6200006, z: 8.165053}
+    sourceModel: {fileID: 0}
+    sourcePath: 
+    sourceFrontYaw: 0
+    strip: []
+    bodyPattern: 
+    type: 0
+    storeys: 1
+    use: 1
+  - name: BAY_I_Out_Street_House_77_Pink_Wall_House
+    prefab: {fileID: 576326798701939059, guid: 65dfea1325e1046b189394b6487a8b0b, type: 3}
+    size: {x: 8.9, y: 3.3100004, z: 6.3000007}
+    sourceModel: {fileID: 0}
+    sourcePath: 
+    sourceFrontYaw: 0
+    strip: []
+    bodyPattern: 
+    type: 0
+    storeys: 1
+    use: 1
+  - name: BAY_I_Out_Street_House_78_Rose_Wall_House
+    prefab: {fileID: 7179000332998378554, guid: cf79d97bf8fab425e9fdbe522b18ae36, type: 3}
+    size: {x: 8.1, y: 3.6200004, z: 6.9900002}
+    sourceModel: {fileID: 0}
+    sourcePath: 
+    sourceFrontYaw: 0
+    strip: []
+    bodyPattern: 
+    type: 0
+    storeys: 1
+    use: 1
+  - name: BAY_I_Out_Street_House_79_Brown_Frame_Gable_House
+    prefab: {fileID: 5335875281240843353, guid: c3d8a2effeb7542f1915b0ba351c537e, type: 3}
+    size: {x: 7.7, y: 6.1200004, z: 7.7000003}
+    sourceModel: {fileID: 0}
+    sourcePath: 
+    sourceFrontYaw: 0
+    strip: []
+    bodyPattern: 
+    type: 1
+    storeys: 2
+    use: 1
+  - name: BAY_I_Out_Street_House_80_Grey_Picket_Wall_House
+    prefab: {fileID: 4658649354024012375, guid: c6ffb0fd56df4476898d3439264a7af3, type: 3}
+    size: {x: 8.5, y: 3.4000006, z: 6.6900005}
+    sourceModel: {fileID: 0}
+    sourcePath: 
+    sourceFrontYaw: 0
+    strip: []
+    bodyPattern: 
+    type: 0
+    storeys: 1
+    use: 1
+  - name: BAY_I_Out_Street_House_81_Stepped_Cornice_House
+    prefab: {fileID: 3216339658320687801, guid: f3c200be4fc41406fbb899ee2a90085d, type: 3}
+    size: {x: 8.54, y: 3.7200005, z: 6.7900004}
+    sourceModel: {fileID: 0}
+    sourcePath: 
+    sourceFrontYaw: 0
+    strip: []
+    bodyPattern: 
+    type: 0
+    storeys: 1
+    use: 1
+  - name: BAY_I_Out_Street_House_82_Brown_Scroll_Gate_House
+    prefab: {fileID: 3220995697624974748, guid: 73e516cb2557e4229b3bcc63647085b1, type: 3}
+    size: {x: 8.1, y: 3.3000004, z: 7.5500007}
+    sourceModel: {fileID: 0}
+    sourcePath: 
+    sourceFrontYaw: 0
+    strip: []
+    bodyPattern: 
+    type: 0
+    storeys: 1
+    use: 1
+  - name: BAY_I_Out_Street_House_83_Purple_Gate_House
+    prefab: {fileID: 3230746564415542726, guid: c9a649773c99240799b46232ef0c12d9, type: 3}
+    size: {x: 7, y: 3.5000005, z: 6.6000004}
+    sourceModel: {fileID: 0}
+    sourcePath: 
+    sourceFrontYaw: 0
+    strip: []
+    bodyPattern: 
+    type: 0
+    storeys: 1
+    use: 1
+  - name: BAY_I_Out_Street_House_84_Slipper_Fence_House
+    prefab: {fileID: 967049505724084628, guid: 4095e7b260e1d4a72950e9fe93df669f, type: 3}
+    size: {x: 7.9, y: 3.5100005, z: 7.6630526}
+    sourceModel: {fileID: 0}
+    sourcePath: 
+    sourceFrontYaw: 0
+    strip: []
+    bodyPattern: 
+    type: 0
+    storeys: 1
+    use: 1
+  - name: BAY_I_Out_Street_House_85_Blue_Grey_Shutter_House
+    prefab: {fileID: 518271028704483394, guid: ed3190347acbe44d28421e708ed94579, type: 3}
+    size: {x: 7.2, y: 3.8750005, z: 6.362943}
+    sourceModel: {fileID: 0}
+    sourcePath: 
+    sourceFrontYaw: 0
+    strip: []
+    bodyPattern: 
+    type: 0
+    storeys: 1
+    use: 1
+  - name: BAY_F_Out_Street_Shop_01_Corner_Store_With_Balcony
+    prefab: {fileID: 4209307978261511864, guid: 6b0dcc348466e45bc833977cd9977c94, type: 3}
+    size: {x: 7.5, y: 6.3100004, z: 7.9500003}
+    sourceModel: {fileID: 0}
+    sourcePath: 
+    sourceFrontYaw: 0
+    strip: []
+    bodyPattern: 
+    type: 1
+    storeys: 2
+    use: 2
+  - name: BAY_F_Out_Street_Shop_02_Paint_Center
+    prefab: {fileID: 7540525778698007336, guid: fd38be8736c75406c8f0e594c2db2121, type: 3}
+    size: {x: 7.5, y: 3.9500005, z: 7.3500004}
+    sourceModel: {fileID: 0}
+    sourcePath: 
+    sourceFrontYaw: 0
+    strip: []
+    bodyPattern: 
+    type: 0
+    storeys: 1
+    use: 2
+  - name: BAY_F_Out_Street_Shop_03_Blue_Frame_Building
+    prefab: {fileID: 6498704969000873291, guid: 6a2ef0c29f6e74941bf06958b26ca407, type: 3}
+    size: {x: 6.8, y: 9.060001, z: 7.9000006}
+    sourceModel: {fileID: 0}
+    sourcePath: 
+    sourceFrontYaw: 0
+    strip: []
+    bodyPattern: 
+    type: 2
+    storeys: 3
+    use: 2
+  - name: BAY_F_Out_Street_Shop_04_Orange_Slat_Shophouse
+    prefab: {fileID: 2977916967040354720, guid: d182eda6fbb0d4cf1a47772a36c53502, type: 3}
+    size: {x: 7.4, y: 6.4100003, z: 7.4000006}
+    sourceModel: {fileID: 0}
+    sourcePath: 
+    sourceFrontYaw: 0
+    strip: []
+    bodyPattern: 
+    type: 1
+    storeys: 2
+    use: 2
+  - name: BAY_F_Out_Street_Shop_05_Carinderia
+    prefab: {fileID: 3489592520654912951, guid: fddfcb236b5a94d3296b906dce581b86, type: 3}
+    size: {x: 6.6, y: 3.4100006, z: 7.1600003}
+    sourceModel: {fileID: 0}
+    sourcePath: 
+    sourceFrontYaw: 0
+    strip: []
+    bodyPattern: 
+    type: 0
+    storeys: 1
+    use: 2
+  - name: BAY_F_Out_Street_Shop_06_Green_Sari_Sari_Store
+    prefab: {fileID: 6081693520845029349, guid: 893baf5a448c14da6bd0fb5660bc003d, type: 3}
+    size: {x: 6.8, y: 3.6700006, z: 6.4000006}
+    sourceModel: {fileID: 0}
+    sourcePath: 
+    sourceFrontYaw: 0
+    strip: []
+    bodyPattern: 
+    type: 0
+    storeys: 1
+    use: 2
+  - name: BAY_F_Out_Street_Shop_07_Pawnshop
+    prefab: {fileID: 3644485599593589168, guid: 2f91e3c36f671442f98025de23b9a85e, type: 3}
+    size: {x: 5.2, y: 3.9500005, z: 6.3500004}
+    sourceModel: {fileID: 0}
+    sourcePath: 
+    sourceFrontYaw: 0
+    strip: []
+    bodyPattern: 
+    type: 0
+    storeys: 1
+    use: 2
+  - name: BAY_F_Out_Street_Shop_08_Orange_Corner_Shop
+    prefab: {fileID: 8952885721895561146, guid: de72ec915eaa84c089200c5a4d484951, type: 3}
+    size: {x: 6.4, y: 6.4500003, z: 6.9000006}
+    sourceModel: {fileID: 0}
+    sourcePath: 
+    sourceFrontYaw: 0
+    strip: []
+    bodyPattern: 
+    type: 1
+    storeys: 2
+    use: 2
+  - name: BAY_F_Out_Street_Shop_09_Cafe
+    prefab: {fileID: 4879310552017638640, guid: 749c4895f4f6c4aff962dafec406cf47, type: 3}
+    size: {x: 7.1, y: 3.9800005, z: 7.009097}
+    sourceModel: {fileID: 0}
+    sourcePath: 
+    sourceFrontYaw: 0
+    strip: []
+    bodyPattern: 
+    type: 0
+    storeys: 1
+    use: 2
+  - name: BAY_F_Out_Street_Shop_10_Blue_Tile_Eatery
+    prefab: {fileID: 8401259698805379483, guid: 2e4ed12b7805444cfa68e183479c71c4, type: 3}
+    size: {x: 5.5, y: 3.8000004, z: 7.0100007}
+    sourceModel: {fileID: 0}
+    sourcePath: 
+    sourceFrontYaw: 0
+    strip: []
+    bodyPattern: 
+    type: 0
+    storeys: 1
+    use: 2
+  - name: BAY_F_Out_Street_Shop_11_Roof_Deck_Shophouse
+    prefab: {fileID: 8384381062856287476, guid: 7db8b8af09edb4759b144feb1721c6d2, type: 3}
+    size: {x: 6.44, y: 6.4450006, z: 7.8500004}
+    sourceModel: {fileID: 0}
+    sourcePath: 
+    sourceFrontYaw: 0
+    strip: []
+    bodyPattern: 
+    type: 1
+    storeys: 2
+    use: 2
+  - name: BAY_F_Out_Street_Shop_12_Salmon_Apartment_Shop
+    prefab: {fileID: 8132981155175856808, guid: c3391cd856f9d4a188c50a519fb15aed, type: 3}
+    size: {x: 6.9, y: 8.910001, z: 7.8500004}
+    sourceModel: {fileID: 0}
+    sourcePath: 
+    sourceFrontYaw: 0
+    strip: []
+    bodyPattern: 
+    type: 2
+    storeys: 3
+    use: 2
+  - name: BAY_F_Out_Street_Shop_13_Burger_House
+    prefab: {fileID: 2503505556514930881, guid: a5b0dc2e425944b80b6b9bbbbbfae235, type: 3}
+    size: {x: 7.3, y: 6.3200006, z: 7.8500004}
+    sourceModel: {fileID: 0}
+    sourcePath: 
+    sourceFrontYaw: 0
+    strip: []
+    bodyPattern: 
+    type: 1
+    storeys: 2
+    use: 2
+  - name: BAY_F_Out_Street_Shop_14_Bakery
+    prefab: {fileID: 120603114267099940, guid: f29d4b7b72a7b43a48081bc98d36d9d4, type: 3}
+    size: {x: 7.6, y: 3.7500005, z: 7.3800006}
+    sourceModel: {fileID: 0}
+    sourcePath: 
+    sourceFrontYaw: 0
+    strip: []
+    bodyPattern: 
+    type: 0
+    storeys: 1
+    use: 2
+  - name: BAY_F_Out_Street_Shop_15_Wavy_Parapet_House
+    prefab: {fileID: 5169824598361867958, guid: 29babc657ec344fb186299d08b9d7a07, type: 3}
+    size: {x: 6.95, y: 6.4200006, z: 7.7500005}
+    sourceModel: {fileID: 0}
+    sourcePath: 
+    sourceFrontYaw: 0
+    strip: []
+    bodyPattern: 
+    type: 1
+    storeys: 2
+    use: 2
+  - name: BAY_F_Out_Street_Shop_16_Variety_Store
+    prefab: {fileID: 1785227755088496045, guid: f20154926a1d046f089bd35eac555c05, type: 3}
+    size: {x: 6.3, y: 3.7600005, z: 7.1500006}
+    sourceModel: {fileID: 0}
+    sourcePath: 
+    sourceFrontYaw: 0
+    strip: []
+    bodyPattern: 
+    type: 0
+    storeys: 1
+    use: 2
+  - name: BAY_F_Out_Street_Shop_17_Mini_Mart
+    prefab: {fileID: 3675117560129443880, guid: bd0312b46d559420bb38c7d08bd86dd6, type: 3}
+    size: {x: 8.2, y: 3.9700007, z: 8.32}
+    sourceModel: {fileID: 0}
+    sourcePath: 
+    sourceFrontYaw: 0
+    strip: []
+    bodyPattern: 
+    type: 0
+    storeys: 1
+    use: 2
+  - name: BAY_F_Out_Street_Shop_18_Laundry_Shop
+    prefab: {fileID: 6974576882334949854, guid: f1c4e1563a7b04bb3a98e5c7ebd0328c, type: 3}
+    size: {x: 6.226127, y: 3.9800005, z: 6.7300005}
+    sourceModel: {fileID: 0}
+    sourcePath: 
+    sourceFrontYaw: 0
+    strip: []
+    bodyPattern: 
+    type: 0
+    storeys: 1
+    use: 2
+  - name: BAY_F_Out_Street_Shop_19_Water_Station
+    prefab: {fileID: 5126398213165270075, guid: 1710975d3bbb140aa9d9f823e4b25621, type: 3}
+    size: {x: 6.4, y: 6.4400005, z: 7.8500004}
+    sourceModel: {fileID: 0}
+    sourcePath: 
+    sourceFrontYaw: 0
+    strip: []
+    bodyPattern: 
+    type: 1
+    storeys: 2
+    use: 2
+  - name: BAY_F_Out_Street_Shop_20_Hardware_Store
+    prefab: {fileID: 8250129532476123355, guid: f8079e09981134b0f9b4caedd52965d7, type: 3}
+    size: {x: 7.3, y: 6.3600006, z: 7.7500005}
+    sourceModel: {fileID: 0}
+    sourcePath: 
+    sourceFrontYaw: 0
+    strip: []
+    bodyPattern: 
+    type: 1
+    storeys: 2
+    use: 2
+  - name: BAY_F_Out_Street_Shop_21_Turquoise_Building
+    prefab: {fileID: 2744566335195007669, guid: e6c842b9594354c4085eecd349afa959, type: 3}
+    size: {x: 7, y: 9.910001, z: 7.450001}
+    sourceModel: {fileID: 0}
+    sourcePath: 
+    sourceFrontYaw: 0
+    strip: []
+    bodyPattern: 
+    type: 2
+    storeys: 3
+    use: 2
+  - name: BAY_F_Out_Street_Shop_22_Motor_Parts_Shop
+    prefab: {fileID: 7666199668237951653, guid: cace228a7b61f4537bbbda343f19dbbe, type: 3}
+    size: {x: 6.4, y: 3.9300005, z: 6.9000006}
+    sourceModel: {fileID: 0}
+    sourcePath: 
+    sourceFrontYaw: 0
+    strip: []
+    bodyPattern: 
+    type: 0
+    storeys: 1
+    use: 2
+  - name: BAY_F_Out_Street_Shop_23_Barber_Stall
+    prefab: {fileID: 8922635057464462880, guid: 55419cbbf95464ce08594522afeba5f2, type: 3}
+    size: {x: 4.1, y: 3.3700004, z: 5.1000004}
+    sourceModel: {fileID: 0}
+    sourcePath: 
+    sourceFrontYaw: 0
+    strip: []
+    bodyPattern: 
+    type: 0
+    storeys: 1
+    use: 2
+  - name: BAY_F_Out_Street_Shop_24_Eatery_With_Orange_Sign
+    prefab: {fileID: 8449828265809597772, guid: 4bb9880d8463d4aecafb332da7e6af6c, type: 3}
+    size: {x: 6.7, y: 3.6500006, z: 6.9000006}
+    sourceModel: {fileID: 0}
+    sourcePath: 
+    sourceFrontYaw: 0
+    strip: []
+    bodyPattern: 
+    type: 0
+    storeys: 1
+    use: 2
+  - name: BAY_F_Out_Street_Shop_25_Grey_Shutter_Store
+    prefab: {fileID: 4621822065674747460, guid: 58f6c5001ae4d487794180c70593c5fb, type: 3}
+    size: {x: 6.4, y: 3.3000004, z: 6.483981}
+    sourceModel: {fileID: 0}
+    sourcePath: 
+    sourceFrontYaw: 0
+    strip: []
+    bodyPattern: 
+    type: 0
+    storeys: 1
+    use: 2
+  - name: BAY_F_Out_Street_Shop_26_Snack_Window
+    prefab: {fileID: 2448771830498910598, guid: e4e7cdb637979487491c6277226f6680, type: 3}
+    size: {x: 5.9, y: 3.3100004, z: 5.5000005}
+    sourceModel: {fileID: 0}
+    sourcePath: 
+    sourceFrontYaw: 0
+    strip: []
+    bodyPattern: 
+    type: 0
+    storeys: 1
+    use: 2
+  - name: BAY_F_Out_Street_Shop_27_Mustard_Tin_Yard_Shop
+    prefab: {fileID: 2599507343171794212, guid: d8db14156a7a64495880c8bf34d1d9a3, type: 3}
+    size: {x: 8.5, y: 3.3600004, z: 6.0000005}
+    sourceModel: {fileID: 0}
+    sourcePath: 
+    sourceFrontYaw: 0
+    strip: []
+    bodyPattern: 
+    type: 0
+    storeys: 1
+    use: 2
+  - name: BAY_F_Out_Street_Shop_28_Orange_Striped_Stall
+    prefab: {fileID: 2145312358737991988, guid: 5dfd04fae95024409bdc64c8b227db2c, type: 3}
+    size: {x: 3.9, y: 2.8700001, z: 4.39}
+    sourceModel: {fileID: 0}
+    sourcePath: 
+    sourceFrontYaw: 0
+    strip: []
+    bodyPattern: 
+    type: 0
+    storeys: 1
+    use: 2
+  - name: BAY_F_Out_Street_Shop_29_Blue_Sheet_Building
+    prefab: {fileID: 6219568724479920995, guid: ed2956a100a01406c93a3d74a0b8c7dc, type: 3}
+    size: {x: 7.1, y: 8.783626, z: 8.100001}
+    sourceModel: {fileID: 0}
+    sourcePath: 
+    sourceFrontYaw: 0
+    strip: []
+    bodyPattern: 
+    type: 2
+    storeys: 3
+    use: 2
+  - name: BAY_F_Out_Street_Shop_30_Tile_Canopy_Shophouse
+    prefab: {fileID: 6305604639431559381, guid: 6af61fae2a2c446cdaa1bc6aad52c2bb, type: 3}
+    size: {x: 7.7, y: 6.2200003, z: 7.6900005}
+    sourceModel: {fileID: 0}
+    sourcePath: 
+    sourceFrontYaw: 0
+    strip: []
+    bodyPattern: 
+    type: 1
+    storeys: 2
+    use: 2
+  - name: BAY_F_Out_Street_Shop_31_Arched_Gate_Shophouse
+    prefab: {fileID: 3137273271061801637, guid: 19583ade39da04b90b1a5f183860bc5b, type: 3}
+    size: {x: 8.3, y: 5.7000003, z: 7.2200003}
+    sourceModel: {fileID: 0}
+    sourcePath: 
+    sourceFrontYaw: 0
+    strip: []
+    bodyPattern: 
+    type: 1
+    storeys: 2
+    use: 2
+  - name: BAY_F_Out_Street_Shop_32_Grey_Sari_Sari_House
+    prefab: {fileID: 3115443569528466920, guid: 007b595281a534de293653762e8e5980, type: 3}
+    size: {x: 5.3, y: 5.8000007, z: 7.1000004}
+    sourceModel: {fileID: 0}
+    sourcePath: 
+    sourceFrontYaw: 0
+    strip: []
+    bodyPattern: 
+    type: 1
+    storeys: 2
+    use: 2
+  - name: BAY_F_Out_Street_Shop_33_Burger_Stand
+    prefab: {fileID: 922915989020791533, guid: 3e0e8e3f381b64da2b304bd84497ccad, type: 3}
+    size: {x: 4.6420026, y: 3.5500004, z: 5.278579}
+    sourceModel: {fileID: 0}
+    sourcePath: 
+    sourceFrontYaw: 0
+    strip: []
+    bodyPattern: 
+    type: 0
+    storeys: 1
+    use: 2
+  - name: BAY_F_Out_Street_Shop_34_Pancit_House
+    prefab: {fileID: 829400875161528667, guid: 3bb3cd59638544e739bddcd668a7267c, type: 3}
+    size: {x: 5, y: 3.8250005, z: 5.922436}
+    sourceModel: {fileID: 0}
+    sourcePath: 
+    sourceFrontYaw: 0
+    strip: []
+    bodyPattern: 
+    type: 0
+    storeys: 1
+    use: 2
+  - name: BAY_F_Out_Street_Shop_35_Motorcycle_Repair_Corner
+    prefab: {fileID: 8909919950355096189, guid: 1988aa0421f4b43faad4d66844a9eb5d, type: 3}
+    size: {x: 7.1, y: 3.5200005, z: 7.3000007}
+    sourceModel: {fileID: 0}
+    sourcePath: 
+    sourceFrontYaw: 0
+    strip: []
+    bodyPattern: 
+    type: 0
+    storeys: 1
+    use: 2
+  - name: BAY_F_Out_Street_Shop_36_Pink_Balcony_Clothes_Shop
+    prefab: {fileID: 2762733352286934190, guid: e99cbf5ac907445e5ad1afdfa6fb2478, type: 3}
+    size: {x: 6.1, y: 5.7600007, z: 7.5500007}
+    sourceModel: {fileID: 0}
+    sourcePath: 
+    sourceFrontYaw: 0
+    strip: []
+    bodyPattern: 
+    type: 1
+    storeys: 2
+    use: 2
+  - name: BAY_F_Out_Street_Shop_37_Grill_Stall
+    prefab: {fileID: 8033270387539042594, guid: 84bc7b0b0f00a46e693c4c8b00b837f6, type: 3}
+    size: {x: 5.1, y: 3.5700004, z: 5.9000006}
+    sourceModel: {fileID: 0}
+    sourcePath: 
+    sourceFrontYaw: 0
+    strip: []
+    bodyPattern: 
+    type: 0
+    storeys: 1
+    use: 2
+  - name: BAY_F_Out_Street_Shop_38_White_Gable_Snack_Shop
+    prefab: {fileID: 6266623779219933451, guid: 514e96d98373642ca8a07a480b7b3a74, type: 3}
+    size: {x: 5.7, y: 3.5700004, z: 6.6000004}
+    sourceModel: {fileID: 0}
+    sourcePath: 
+    sourceFrontYaw: 0
+    strip: []
+    bodyPattern: 
+    type: 0
+    storeys: 1
+    use: 2
+  - name: BAY_F_Out_Street_Shop_39_Green_And_White_Shutters
+    prefab: {fileID: 3585745073821629191, guid: 4b0ae06b7721a4993aaf8ac2cd11e088, type: 3}
+    size: {x: 7.1, y: 3.4100006, z: 6.142479}
+    sourceModel: {fileID: 0}
+    sourcePath: 
+    sourceFrontYaw: 0
+    strip: []
+    bodyPattern: 
+    type: 0
+    storeys: 1
+    use: 2
+  - name: BAY_F_Out_Street_Shop_40_Open_Dining_Eatery
+    prefab: {fileID: 379952702684673059, guid: 7760afdf20a5840cbbc3961823fe6667, type: 3}
+    size: {x: 6.5123363, y: 5.6500006, z: 7.0000005}
+    sourceModel: {fileID: 0}
+    sourcePath: 
+    sourceFrontYaw: 0
+    strip: []
+    bodyPattern: 
+    type: 1
+    storeys: 2
+    use: 2
+  - name: BAY_F_Out_Street_Shop_41_Maroon_Shutter_Market_Store
+    prefab: {fileID: 8547582856119172859, guid: c5a2209c13712485199d5366f612d822, type: 3}
+    size: {x: 7.5, y: 3.5700004, z: 6.7000003}
+    sourceModel: {fileID: 0}
+    sourcePath: 
+    sourceFrontYaw: 0
+    strip: []
+    bodyPattern: 
+    type: 0
+    storeys: 1
+    use: 2
+  - name: BAY_F_Out_Street_Shop_42_Cash_In_Corner_Shop
+    prefab: {fileID: 1603204827055950687, guid: cda267c3ee4f3408e961ee4af4b3b4b5, type: 3}
+    size: {x: 7.3, y: 3.7700005, z: 5.9202275}
+    sourceModel: {fileID: 0}
+    sourcePath: 
+    sourceFrontYaw: 0
+    strip: []
+    bodyPattern: 
+    type: 0
+    storeys: 1
+    use: 2
+  - name: BAY_F_Out_Street_Shop_43_Pharmacy
+    prefab: {fileID: 1122657158510862869, guid: f4f8e7bf2c9fe40efaebb5a4fb795c17, type: 3}
+    size: {x: 7, y: 5.7000003, z: 7.6300006}
+    sourceModel: {fileID: 0}
+    sourcePath: 
+    sourceFrontYaw: 0
+    strip: []
+    bodyPattern: 
+    type: 1
+    storeys: 2
+    use: 2
+  - name: BAY_F_Out_Street_Shop_44_Lime_Counter_Eatery
+    prefab: {fileID: 4523048920496407910, guid: c97a9ef65e65a41d89ad0bfff2a844ed, type: 3}
+    size: {x: 5.5, y: 3.5700004, z: 6.3000007}
+    sourceModel: {fileID: 0}
+    sourcePath: 
+    sourceFrontYaw: 0
+    strip: []
+    bodyPattern: 
+    type: 0
+    storeys: 1
+    use: 2
+  - name: BAY_F_Out_Street_Shop_45_Water_Refilling_Station
+    prefab: {fileID: 1970102325542960303, guid: 0e91f93e221a141c6ba30a461dfbdf52, type: 3}
+    size: {x: 5.5, y: 3.9000006, z: 6.3200006}
+    sourceModel: {fileID: 0}
+    sourcePath: 
+    sourceFrontYaw: 0
+    strip: []
+    bodyPattern: 
+    type: 0
+    storeys: 1
+    use: 2
+  - name: BAY_F_Out_Street_Shop_46_Red_Frame_Mini_Mart
+    prefab: {fileID: 7315950720775117837, guid: fe65a70694a5043efb964d9c81429d13, type: 3}
+    size: {x: 6.1, y: 8.150001, z: 7.5800004}
+    sourceModel: {fileID: 0}
+    sourcePath: 
+    sourceFrontYaw: 0
+    strip: []
+    bodyPattern: 
+    type: 2
+    storeys: 3
+    use: 2
+  - name: BAY_F_Out_Street_Shop_47_Dental_Clinic
+    prefab: {fileID: 7401465554434889960, guid: 6b4e7d1b8b26543cabfd17a0a99cf106, type: 3}
+    size: {x: 6.6570272, y: 3.2200005, z: 6.4000006}
+    sourceModel: {fileID: 0}
+    sourcePath: 
+    sourceFrontYaw: 0
+    strip: []
+    bodyPattern: 
+    type: 0
+    storeys: 1
+    use: 2
+  - name: BAY_F_Out_Street_Shop_48_Clothes_Shop_Under_Apartments
+    prefab: {fileID: 9206811414577929097, guid: 74560e919f176447db43ebb9b137002c, type: 3}
+    size: {x: 7.2, y: 8.100001, z: 7.9300003}
+    sourceModel: {fileID: 0}
+    sourcePath: 
+    sourceFrontYaw: 0
+    strip: []
+    bodyPattern: 
+    type: 2
+    storeys: 3
+    use: 2
+  - name: BAY_F_Out_Street_Shop_49_Shade_Net_Eatery
+    prefab: {fileID: 74113073163246868, guid: 200cf18f92a024bce878072f4b418254, type: 3}
+    size: {x: 6.5, y: 3.5000005, z: 6.0700006}
+    sourceModel: {fileID: 0}
+    sourcePath: 
+    sourceFrontYaw: 0
+    strip: []
+    bodyPattern: 
+    type: 0
+    storeys: 1
+    use: 2
+  - name: BAY_F_Out_Street_Shop_50_White_Shutter_Row
+    prefab: {fileID: 4396131726435727572, guid: f480d29e9769a4997876043e57de9110, type: 3}
+    size: {x: 8.2, y: 6.3200006, z: 6.8000007}
+    sourceModel: {fileID: 0}
+    sourcePath: 
+    sourceFrontYaw: 0
+    strip: []
+    bodyPattern: 
+    type: 1
+    storeys: 2
+    use: 2
+  - name: BAY_F_Out_Street_Shop_51_Timber_Bakery_House
+    prefab: {fileID: 6233475385434018651, guid: 18d6807e5131540338221c6a417f4283, type: 3}
+    size: {x: 7.5, y: 5.7600007, z: 7.494851}
+    sourceModel: {fileID: 0}
+    sourcePath: 
+    sourceFrontYaw: 0
+    strip: []
+    bodyPattern: 
+    type: 1
+    storeys: 2
+    use: 2
+  - name: BAY_F_Out_Street_Shop_52_Barrel_Awning_Shop
+    prefab: {fileID: 6366049545122780393, guid: 3204aeb82ec904298921d4e7ccb7e5df, type: 3}
+    size: {x: 7.2375164, y: 3.6000004, z: 6.438479}
+    sourceModel: {fileID: 0}
+    sourcePath: 
+    sourceFrontYaw: 0
+    strip: []
+    bodyPattern: 
+    type: 0
+    storeys: 1
+    use: 2
+  - name: BAY_F_Out_Street_Shop_53_Cream_Shutter_Shop
+    prefab: {fileID: 4637244522747589759, guid: 378be5ad485b2466c97a9db12c5a9d49, type: 3}
+    size: {x: 5.9, y: 6.2200003, z: 7.0500007}
+    sourceModel: {fileID: 0}
+    sourcePath: 
+    sourceFrontYaw: 0
+    strip: []
+    bodyPattern: 
+    type: 1
+    storeys: 2
+    use: 2
+  - name: BAY_F_Out_Street_Shop_54_Orange_Breeze_Block_Store
+    prefab: {fileID: 3585525393858105578, guid: af0a0dcd91f2540f6afc221370e52db6, type: 3}
+    size: {x: 6.7, y: 5.6000004, z: 7.2000003}
+    sourceModel: {fileID: 0}
+    sourcePath: 
+    sourceFrontYaw: 0
+    strip: []
+    bodyPattern: 
+    type: 1
+    storeys: 2
+    use: 2
+  - name: BAY_F_Out_Street_Shop_55_Teal_Balcony_Shop
+    prefab: {fileID: 4915419080247457092, guid: 67169fb2ad44b4ddfafee4fed37d8c16, type: 3}
+    size: {x: 7.5, y: 6.0200005, z: 7.6000004}
+    sourceModel: {fileID: 0}
+    sourcePath: 
+    sourceFrontYaw: 0
+    strip: []
+    bodyPattern: 
+    type: 1
+    storeys: 2
+    use: 2
+  - name: BAY_F_Out_Street_Shop_56_Shawarma_Carport
+    prefab: {fileID: 7486989707741408637, guid: 815b2ffccf87f4ec9b2d1967c09df407, type: 3}
+    size: {x: 8.1, y: 3.8021111, z: 6.7300005}
+    sourceModel: {fileID: 0}
+    sourcePath: 
+    sourceFrontYaw: 0
+    strip: []
+    bodyPattern: 
+    type: 0
+    storeys: 1
+    use: 2
+  - name: BAY_F_Out_Street_Shop_57_Computer_Shop
+    prefab: {fileID: 1048587788250030985, guid: fce4d98bc358e4a7c9723abd24d6c3eb, type: 3}
+    size: {x: 7.7, y: 3.9863544, z: 6.2000003}
+    sourceModel: {fileID: 0}
+    sourcePath: 
+    sourceFrontYaw: 0
+    strip: []
+    bodyPattern: 
+    type: 0
+    storeys: 1
+    use: 2
+  - name: BAY_F_Out_Street_Shop_58_Pet_Shop_With_Balcony
+    prefab: {fileID: 5264486351868341711, guid: 3e798c4b955d845808ec683c24f3b42d, type: 3}
+    size: {x: 6.7, y: 5.7600007, z: 7.437529}
+    sourceModel: {fileID: 0}
+    sourcePath: 
+    sourceFrontYaw: 0
+    strip: []
+    bodyPattern: 
+    type: 1
+    storeys: 2
+    use: 2
+  - name: BAY_F_Out_Street_Shop_59_Bank_Branch
+    prefab: {fileID: 6034758369014086090, guid: 70a4269c4462140cb9479c0d15f2ca34, type: 3}
+    size: {x: 8.9, y: 3.5000005, z: 6.5530915}
+    sourceModel: {fileID: 0}
+    sourcePath: 
+    sourceFrontYaw: 0
+    strip: []
+    bodyPattern: 
+    type: 0
+    storeys: 1
+    use: 2
+  - name: BAY_F_Out_Street_Shop_60_Red_Bay_Building
+    prefab: {fileID: 3788753413419871713, guid: 861c03b9f2aab4dd9bbba05f51c93ac2, type: 3}
+    size: {x: 8.8, y: 5.9100003, z: 7.7500005}
+    sourceModel: {fileID: 0}
+    sourcePath: 
+    sourceFrontYaw: 0
+    strip: []
+    bodyPattern: 
+    type: 1
+    storeys: 2
+    use: 2
+  - name: BAY_F_Out_Street_Shop_61_Coffee_Shop
+    prefab: {fileID: 7134753848933765725, guid: 7e6687249c7904a9192f5896b2c578d0, type: 3}
+    size: {x: 5.5, y: 3.7200005, z: 6.2200003}
+    sourceModel: {fileID: 0}
+    sourcePath: 
+    sourceFrontYaw: 0
+    strip: []
+    bodyPattern: 
+    type: 0
+    storeys: 1
+    use: 2
+  - name: BAY_F_Out_Street_Shop_62_Fruit_Stand
+    prefab: {fileID: 1210855613448667694, guid: f83c327fdb5d64ade8832e22d5c95e5f, type: 3}
+    size: {x: 4.7, y: 3.3200004, z: 5.8020005}
+    sourceModel: {fileID: 0}
+    sourcePath: 
+    sourceFrontYaw: 0
+    strip: []
+    bodyPattern: 
+    type: 0
+    storeys: 1
+    use: 2
+  - name: BAY_F_Out_Street_Shop_63_Lumber_And_Cement_Shed
+    prefab: {fileID: 6986576742131007417, guid: e00e9820e3a1443e39b769e80b38b950, type: 3}
+    size: {x: 7.5, y: 3.0100005, z: 6.5}
+    sourceModel: {fileID: 0}
+    sourcePath: 
+    sourceFrontYaw: 0
+    strip: []
+    bodyPattern: 
+    type: 0
+    storeys: 1
+    use: 2
+  - name: BAY_F_Out_Street_Shop_64_Glass_Band_Building
+    prefab: {fileID: 2892120805326528335, guid: 4284a49aff3e24ea38ba4046240f5db3, type: 3}
+    size: {x: 7.5, y: 9.2300005, z: 7.4800005}
+    sourceModel: {fileID: 0}
+    sourcePath: 
+    sourceFrontYaw: 0
+    strip: []
+    bodyPattern: 
+    type: 2
+    storeys: 3
+    use: 2
+  - name: BAY_F_Out_Street_Shop_65_Vulcanizing_Shop
+    prefab: {fileID: 1404040447488054999, guid: d0620974cd51c4eb7bde2d0dfb2d5b68, type: 3}
+    size: {x: 7.5, y: 3.1600006, z: 6.5000005}
+    sourceModel: {fileID: 0}
+    sourcePath: 
+    sourceFrontYaw: 0
+    strip: []
+    bodyPattern: 
+    type: 0
+    storeys: 1
+    use: 2
+  - name: BAY_F_Out_Street_Shop_66_Parcel_Shop
+    prefab: {fileID: 7226106723107256087, guid: 6e5b28421714b4b36a2d919b65d1cdfe, type: 3}
+    size: {x: 7.1, y: 3.3100004, z: 6.4500003}
+    sourceModel: {fileID: 0}
+    sourcePath: 
+    sourceFrontYaw: 0
+    strip: []
+    bodyPattern: 
+    type: 0
+    storeys: 1
+    use: 2
+  - name: BAY_F_Out_Street_Shop_67_Bamboo_Screen_Tailor
+    prefab: {fileID: 4111402975220688244, guid: ac348ae89ea074ab99c0e8c7bce9b0f9, type: 3}
+    size: {x: 8.5, y: 5.8600006, z: 7.031933}
+    sourceModel: {fileID: 0}
+    sourcePath: 
+    sourceFrontYaw: 0
+    strip: []
+    bodyPattern: 
+    type: 1
+    storeys: 2
+    use: 2
+  - name: BAY_F_Out_Street_Shop_68_Blue_Tarp_Eatery
+    prefab: {fileID: 7290530607664344391, guid: 4d30097726f074dcf95c50e5b6ca971b, type: 3}
+    size: {x: 6.1, y: 3.8000004, z: 6.3000007}
+    sourceModel: {fileID: 0}
+    sourcePath: 
+    sourceFrontYaw: 0
+    strip: []
+    bodyPattern: 
+    type: 0
+    storeys: 1
+    use: 2
+  - name: BAY_F_Out_Street_Shop_69_Vet_Clinic
+    prefab: {fileID: 506466500240872991, guid: 91b02ac65c7a9414baf1d8a34c26a7de, type: 3}
+    size: {x: 7.1, y: 5.7600007, z: 8.6}
+    sourceModel: {fileID: 0}
+    sourcePath: 
+    sourceFrontYaw: 0
+    strip: []
+    bodyPattern: 
+    type: 1
+    storeys: 2
+    use: 2
+  - name: BAY_F_Out_Street_Shop_70_Yellow_Shutter_Shop
+    prefab: {fileID: 8639633544720771942, guid: 5c258681ea2284ea6838c4960ed07a8b, type: 3}
+    size: {x: 5.5719624, y: 3.6812506, z: 6.3000007}
+    sourceModel: {fileID: 0}
+    sourcePath: 
+    sourceFrontYaw: 0
+    strip: []
+    bodyPattern: 
+    type: 0
+    storeys: 1
+    use: 2
   landmarks:
   - category: 0
     placement: 0
@@ -2470,6 +4175,188 @@ MonoBehaviour:
     colour: {r: 0, g: 0, b: 0, a: 0}
     sign: 
   namedLandmarks:
+  - name: 
+    osmTag: man_made=water_tower
+    model:
+      name: LM_WaterTank
+      prefab: {fileID: 127056285996293261, guid: 8a1b04fe8bd0a4d0fafc0c3ad301d1c9, type: 3}
+      size: {x: 5.701362, y: 16.4, z: 5.701362}
+      sourceModel: {fileID: 0}
+      sourcePath: 
+      sourceFrontYaw: 0
+      strip: []
+      bodyPattern: 
+    fitToLot: 1
+    lotFill: 0.85
+    maxLotScale: 5
+  - name: WalterMart
+    osmTag: 
+    model:
+      name: LM_WalterMart
+      prefab: {fileID: 9096094948366032105, guid: 971c6dc6c7cd247269f6aa7f5dda15d1, type: 3}
+      size: {x: 187.9, y: 13.2, z: 156.6}
+      sourceModel: {fileID: 0}
+      sourcePath: 
+      sourceFrontYaw: 0
+      strip: []
+      bodyPattern: 
+    fitToLot: 1
+    lotFill: 0.85
+    maxLotScale: 5
+  - name: Metrobank
+    osmTag: 
+    model:
+      name: LM_Metrobank
+      prefab: {fileID: 2451761764401074356, guid: 9a4544faf25ef4c09b65bf062e53c584, type: 3}
+      size: {x: 39.93, y: 13.2, z: 19.95}
+      sourceModel: {fileID: 0}
+      sourcePath: 
+      sourceFrontYaw: 0
+      strip: []
+      bodyPattern: 
+    fitToLot: 1
+    lotFill: 0.85
+    maxLotScale: 5
+  - name: LTO Carmona District Office
+    osmTag: 
+    model:
+      name: LM_LTOCarmona
+      prefab: {fileID: 239693413872357439, guid: 443e2a4372812479482c87f02c394ba0, type: 3}
+      size: {x: 34.8, y: 12.15, z: 23.6}
+      sourceModel: {fileID: 0}
+      sourcePath: 
+      sourceFrontYaw: 0
+      strip: []
+      bodyPattern: 
+    fitToLot: 1
+    lotFill: 0.85
+    maxLotScale: 5
+  - name: Dali
+    osmTag: 
+    model:
+      name: LM_Dali
+      prefab: {fileID: 5022981740664703635, guid: 05095b55fe2b3424b967df32998dcb33, type: 3}
+      size: {x: 19.2, y: 8.61, z: 13.01}
+      sourceModel: {fileID: 0}
+      sourcePath: 
+      sourceFrontYaw: 0
+      strip: []
+      bodyPattern: 
+    fitToLot: 1
+    lotFill: 0.85
+    maxLotScale: 5
+  - name: Carmona Hospital and Medical Center
+    osmTag: 
+    model:
+      name: LM_CarmonaHospital
+      prefab: {fileID: 8743242251613278051, guid: ff83bbdd8c8494538a53de7d422c661f, type: 3}
+      size: {x: 48, y: 30.704, z: 65.979996}
+      sourceModel: {fileID: 0}
+      sourcePath: 
+      sourceFrontYaw: 0
+      strip: []
+      bodyPattern: 
+    fitToLot: 1
+    lotFill: 0.85
+    maxLotScale: 5
+  - name: M Lhuillier pawnshop
+    osmTag: 
+    model:
+      name: LM_M_Lhuillier_Pawnshop
+      prefab: {fileID: 6528370332297790356, guid: 71e815748fcc94a81bb4bc6f4c3ce0bc, type: 3}
+      size: {x: 8.67, y: 11.4, z: 7.67}
+      sourceModel: {fileID: 0}
+      sourcePath: 
+      sourceFrontYaw: 0
+      strip: []
+      bodyPattern: 
+    fitToLot: 1
+    lotFill: 0.85
+    maxLotScale: 5
+  - name: Barangay outpost
+    osmTag: 
+    model:
+      name: LM_Barangay_Outpost
+      prefab: {fileID: 8015683449188576693, guid: c5807cf4e291d47d8992671af9ce7e49, type: 3}
+      size: {x: 6.14, y: 6.95, z: 7.7}
+      sourceModel: {fileID: 0}
+      sourcePath: 
+      sourceFrontYaw: 0
+      strip: []
+      bodyPattern: 
+    fitToLot: 1
+    lotFill: 0.85
+    maxLotScale: 5
+  - name: The Feast Carmona
+    osmTag: 
+    model:
+      name: LM_FeastCarmonaChurch
+      prefab: {fileID: 2277453055129611358, guid: ba42626d978634d199828f21e1fe1627, type: 3}
+      size: {x: 10.92, y: 7.93, z: 12.68}
+      sourceModel: {fileID: 0}
+      sourcePath: 
+      sourceFrontYaw: 0
+      strip: []
+      bodyPattern: 
+    fitToLot: 1
+    lotFill: 0.85
+    maxLotScale: 5
+  - name: Mabuhay Elementary School
+    osmTag: 
+    model:
+      name: LM_MabuhayElementary
+      prefab: {fileID: 6068783545589334679, guid: f4389ef6f944a4ba4b3ff0d6daa46321, type: 3}
+      size: {x: 65.28, y: 9.7, z: 53.96}
+      sourceModel: {fileID: 0}
+      sourcePath: 
+      sourceFrontYaw: 0
+      strip: []
+      bodyPattern: 
+    fitToLot: 1
+    lotFill: 0.85
+    maxLotScale: 5
+  - name: Mabuhay Barangay Hall
+    osmTag: 
+    model:
+      name: LM_Mabuhay_Barangay_Hall
+      prefab: {fileID: 4149380940531632183, guid: a697fb155802b439aa986501a5c98c0d, type: 3}
+      size: {x: 15.65, y: 7.87, z: 9.8}
+      sourceModel: {fileID: 0}
+      sourcePath: 
+      sourceFrontYaw: 0
+      strip: []
+      bodyPattern: 
+    fitToLot: 1
+    lotFill: 0.85
+    maxLotScale: 5
+  - name: Iglesia Ni Cristo
+    osmTag: 
+    model:
+      name: LM_IglesiaNiCristo
+      prefab: {fileID: 507976728063802145, guid: 8eb8709a8fbf6402d85c3fcaed4ba8ba, type: 3}
+      size: {x: 36.4, y: 31.5, z: 56.550003}
+      sourceModel: {fileID: 0}
+      sourcePath: 
+      sourceFrontYaw: 0
+      strip: []
+      bodyPattern: 
+    fitToLot: 1
+    lotFill: 0.85
+    maxLotScale: 5
+  - name: Barangay 3 Hall
+    osmTag: 
+    model:
+      name: LM_Barangay3Hall
+      prefab: {fileID: 4736964899310198289, guid: e5d08a1a0152d4186b05049b46faf810, type: 3}
+      size: {x: 5.62, y: 14.3, z: 10.360001}
+      sourceModel: {fileID: 0}
+      sourcePath: 
+      sourceFrontYaw: 0
+      strip: []
+      bodyPattern: 
+    fitToLot: 1
+    lotFill: 0.85
+    maxLotScale: 5
   - name: Barangay 3 Hall
     osmTag: 
     model:

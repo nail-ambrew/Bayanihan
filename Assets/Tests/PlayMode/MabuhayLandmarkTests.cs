@@ -69,6 +69,28 @@ public class MabuhayLandmarkTests
     }
 
     [UnityTest]
+    public IEnumerator The_outpost_and_M_Lhuillier_face_their_streets_clear_of_The_Feast()
+    {
+        Transform Of(string id) => landmarks.Cast<Transform>().FirstOrDefault(t => t.name.StartsWith(id + " (LM_"));
+        foreach (var (id, street, spot) in new[] { ("x-barangay-outpost", "Hebron Street", new Vector2(-18.7f, -145f)),
+                                                   ("x-mlhuillier-pawnshop", "J. M. Loyola Street", new Vector2(-3f, -99f)) })
+        {
+            var t = Of(id);
+            Assert.IsNotNull(t, id + " is on the map");
+            var at = new Vector2(t.position.x, t.position.z);
+            Assert.Less(Vector2.Distance(at, spot), 12f, id + " is near the spot confirmed for it");
+            float now = Road(street, at, out var along), ahead = Road(street, at + Front(t) * 3f, out _);
+            Assert.Less(Mathf.Abs(Vector2.Dot(Front(t), along)), Mathf.Sin(5f * Mathf.Deg2Rad), id + " is square to " + street);
+            Assert.Less(ahead, now, id + " faces " + street);
+        }
+        Transform outpost = Of("x-barangay-outpost"), feast = Model("LM_FeastCarmonaChurch");
+        var side = new Vector2(outpost.right.x, outpost.right.z).normalized;
+        var apart = outpost.position - feast.position;
+        Assert.Greater(Mathf.Abs(Vector2.Dot(new Vector2(apart.x, apart.z), side)), (6.1f + 10.9f) / 2f, "the outpost stands beside The Feast, not in it");
+        yield return null;
+    }
+
+    [UnityTest]
     public IEnumerator The_Iglesia_ni_Cristo_faces_Purificacion_Street_across_its_forecourt()
     {
         var inc = Model("LM_IglesiaNiCristo");

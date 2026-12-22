@@ -386,9 +386,10 @@ public static class MabuhayLevelBuilder
         AddAnchor(s, "lito", W(bag.At(LitoS, LitoSide)), 90f);
 
         // ---- the two on roofs: Nena by the corner, near the start; Tessa nearer the hall. The roof heights are world metres
-        //      above the flooded ground: low enough for a thrown line from the boat, whatever the map's scale.
-        AddRoofer(s, "nena", new Vector2(-88f, -34f), bag.At(StartS - 2f, -6f), 4.5f, 10f);
-        AddRoofer(s, "tessa", hall.centre + new Vector2(-26f, -14f), bag.At(104f, -2f), 4.5f, 10f);
+        //      above the flooded ground, two storeys at most: from the boat a third storey is too steep to look up at, and no
+        //      throw is offered.
+        AddRoofer(s, "nena", new Vector2(-88f, -34f), bag.At(StartS - 2f, -6f), 4.5f, RowBuilder.TwoStoreyMax);
+        AddRoofer(s, "tessa", hall.centre + new Vector2(-26f, -14f), bag.At(104f, -2f), 4.5f, RowBuilder.TwoStoreyMax);
 
         // ---- the Santos, behind the jam in A. Mapalad Street
         AddJam(s, mapalad);
@@ -581,6 +582,25 @@ public static class MabuhayLevelBuilder
         CutOff(s, jam, trapped);
     }
 
+    /// <summary>
+    /// Checks the jam again once houses have been taken out for the boat (<see cref="RowBuilder.KeepReach"/>): one gone near
+    /// the lane can open a way round it. Returns what was done, or nothing.
+    /// </summary>
+    public static string KeepJamShut(Scene scene, BarangayMockSettings settings)
+    {
+        var jam = UnityEngine.Object.FindObjectsByType<DebrisBarrier>(FindObjectsSortMode.None).FirstOrDefault(b => b.name == JamName);
+        var anchors = scene.GetRootGameObjects().FirstOrDefault(g => g.name == AnchorsName);
+        var boat = UnityEngine.Object.FindFirstObjectByType<SimpleBoat>();
+        if (jam == null || anchors == null || boat == null) return "";
+        mapScale = Mathf.Max(0.05f, settings.scale);
+        var s = new Scenery { scene = scene, settings = settings, layout = settings.Layout, boat = boat, hazards = jam.transform.parent, result = new Result() };
+        CutOff(s, jam, anchors.transform.Cast<Transform>().Where(a => a.name == "Anchor_rosa" || a.name == "Anchor_migo").Select(a => a.position).ToList());
+        foreach (var trouble in s.result.problems) Debug.LogWarning("MabuhayLevelBuilder: " + trouble);
+        return string.Join(" ", s.result.notes.Concat(s.result.problems));
+    }
+
+    const string JamName = "Debris jam (A. Mapalad Street)";
+
     static DebrisBarrier AddJamAcrossLane(Scenery s, Street mapalad, out List<Vector3> trapped)
     {
         float along = mapalad.Project(new Vector2(JamX, -40f), out _);
@@ -595,7 +615,7 @@ public static class MabuhayLevelBuilder
         Vector2 middle = new Vector2(middleWorld.x, middleWorld.z);         // world (x, z) from here on
         float width = toLeft + toRight;
 
-        var go = new GameObject("Debris jam (A. Mapalad Street)");
+        var go = new GameObject(JamName);
         go.transform.SetParent(s.hazards, false);
         go.transform.position = new Vector3(middle.x, 0f, middle.y);
         go.transform.rotation = Quaternion.LookRotation(D(tangent), Vector3.up);       // its x runs across the lane
@@ -632,8 +652,9 @@ public static class MabuhayLevelBuilder
     {
         var area = Scaled(s.settings.Region(s.layout), mapScale);
         area = Rect.MinMaxRect(area.xMin - 20f, area.yMin - 20f, area.xMax + 20f, area.yMax + 20f);
-        var stands = new List<GameObject> { StandIn(jam) };
-        int added = 0;
+        var piles = UnityEngine.Object.FindObjectsByType<DebrisBarrier>(FindObjectsSortMode.None);
+        var stands = piles.Select(StandIn).ToList();
+        int added = 0, before = piles.Length - 1;
         try
         {
             for (int round = 0; round < 10; round++)
@@ -654,12 +675,12 @@ public static class MabuhayLevelBuilder
                 }
                 if (!open) break;
 
-                if (!Choke(reach.RouteTo(person, PickUpReach), trapped, jam, out Vector2 at, out Vector2 along, out float width))
+                if (!Choke(reach.RouteTo(person, PickUpReach), trapped, jam, s.boat.transform.position, out Vector2 at, out Vector2 along, out float width))
                 {
                     s.result.problems.Add("the boat can get round the jam to " + person + " and no gap on its way could be closed.");
                     break;
                 }
-                var extra = AddBarrier(s, "Debris jam (alley " + (++added) + ")", at, along, width, 40 + added);
+                var extra = AddBarrier(s, "Debris jam (alley " + (before + ++added) + ")", at, along, width, 40 + before + added);
                 stands.Add(StandIn(extra));
             }
         }
@@ -672,9 +693,9 @@ public static class MabuhayLevelBuilder
 
     /// <summary>
     /// The narrowest gap between two walls on the last stretch of a route, the end nearest the person: where wreckage closes it
-    /// with the least. Not on top of the people behind the jam, and not where the jam already is.
+    /// with the least. Not on top of the people behind the jam, not where the jam already is, and not at the boat's start, where it would be penned in.
     /// </summary>
-    static bool Choke(List<Vector2> route, List<Vector3> trapped, DebrisBarrier jam, out Vector2 at, out Vector2 along, out float width)
+    static bool Choke(List<Vector2> route, List<Vector3> trapped, DebrisBarrier jam, Vector3 start, out Vector2 at, out Vector2 along, out float width)
     {
         at = along = default;
         width = float.PositiveInfinity;
@@ -692,7 +713,7 @@ public static class MabuhayLevelBuilder
             for (float d = 0f; d < length && walked + d < lookBack; d += 1f)
             {
                 Vector2 p = a - dir * d;
-                if (trapped.Any(t => Vector2.Distance(p, new Vector2(t.x, t.z)) < 8f) || Vector2.Distance(p, jamXZ) < 10f) continue;
+                if (trapped.Any(t => Vector2.Distance(p, new Vector2(t.x, t.z)) < 8f) || Vector2.Distance(p, jamXZ) < 10f || Vector2.Distance(p, new Vector2(start.x, start.z)) < 25f) continue;
                 var from = new Vector3(p.x, 0.6f, p.y);
                 float left = Wall(from, D(side), maxSide), right = Wall(from, D(-side), maxSide);
                 if (left >= maxSide || right >= maxSide) continue;      // open water on a side: not a gap
