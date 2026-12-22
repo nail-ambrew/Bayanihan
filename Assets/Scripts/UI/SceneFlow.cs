@@ -96,6 +96,11 @@ public class LoadingScreen : MonoBehaviour
         UiKit.Logo(safe, UiKit.TopLeft, new Vector2(14, -10));
         UiKit.Version(safe);
 
+        // White words over a pale street: a dark card behind the tip, the bar and the percentage.
+        var shade = UiKit.Panel("Shade", safe, UiTheme.Fade(UiTheme.Ink, 0.75f), UiTheme.RadiusCard);
+        shade.raycastTarget = false;
+        UiKit.Place(shade.rectTransform, UiKit.Bottom, new Vector2(0, 24), new Vector2(684, 72));
+
         var tipText = UiKit.Label("Tip", safe, tip, UiTheme.BodySize + 1, UiTheme.White, TextAnchor.LowerCenter, heading: true);
         UiKit.Place(tipText.rectTransform, UiKit.Bottom, new Vector2(0, 62), new Vector2(620, 28));
         tipText.TextShadow(new Color(0, 0, 0, 0.6f));

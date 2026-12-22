@@ -276,8 +276,12 @@ public class AccountScreen : MonoBehaviour
         tap.onClick.AddListener(LeaveLanding);
         UiKit.Logo(landingRoot.transform, UiKit.TopLeft, new Vector2(14, -10));
         UiKit.Version(landingRoot.transform);
+        // Low on the water, clear of the crew's faces.
+        var promptCard = UiKit.Panel("PromptCard", landingRoot.transform, UiTheme.Fade(UiTheme.Ink, 0.75f), UiTheme.RadiusCard);
+        promptCard.raycastTarget = false;
+        UiKit.Place(promptCard.rectTransform, UiKit.Bottom, new Vector2(0, 22), new Vector2(230, 28));
         landingPrompt = UiKit.Label("Prompt", landingRoot.transform, "", UiTheme.BodySize + 2, UiTheme.White, TextAnchor.MiddleCenter, heading: true);
-        UiKit.Place(landingPrompt.rectTransform, UiKit.Bottom, new Vector2(0, 92), new Vector2(400, 20));
+        UiKit.Place(landingPrompt.rectTransform, UiKit.Bottom, new Vector2(0, 26), new Vector2(220, 20));
         landingPrompt.TextShadow(new Color(0, 0, 0, 0.6f));
         landingPrompt.gameObject.AddComponent<Pulse>();
         landing = landingRoot.gameObject;

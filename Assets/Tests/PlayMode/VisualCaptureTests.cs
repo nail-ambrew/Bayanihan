@@ -91,6 +91,47 @@ public class VisualCaptureTests
         MabuhayTestHelpers.Restore();
     }
 
+    /// <summary>The menu's pages, the swimmer's view, the pause menu and the end screen.</summary>
+    [UnityTest, Timeout(600000)]
+    public IEnumerator Pages()
+    {
+        // Not the Account scene: opening it signs in as whoever used the game last on this computer.
+        foreach (string page in new[] { "HOW TO PLAY", "SETTINGS", "CREDITS", "PLAY" })
+        {
+            yield return SceneManager.LoadSceneAsync("MainMenu", LoadSceneMode.Single);
+            yield return WaitSeconds(3f);
+            Press(page);
+            yield return new WaitForSecondsRealtime(1f);
+            yield return WithUi(Shot("page_" + page.ToLowerInvariant().Replace(' ', '_')));
+        }
+
+        var view = GameSettings.SwimView;
+        yield return MabuhayTestHelpers.LoadMabuhay();      // in the water, beside the boat
+        foreach (PlayerRescuer.PovMode mode in System.Enum.GetValues(typeof(PlayerRescuer.PovMode)))
+        {
+            GameSettings.SwimView = mode;
+            yield return WaitSeconds(1.5f);
+            yield return WithUi(Shot("page_swim_" + mode.ToString().ToLowerInvariant()));
+        }
+        GameSettings.SwimView = view;
+
+        var pause = Object.FindFirstObjectByType<PauseMenu>(FindObjectsInactive.Include);
+        pause.Open();
+        yield return new WaitForSecondsRealtime(1f);
+        yield return WithUi(Shot("page_pause"));
+        pause.Close();
+        SetTimeLeft(0.05f);
+        yield return WaitUntil(() => RescueManager.Instance.ReportVisible, 15f, "the end screen");
+        yield return new WaitForSecondsRealtime(2f);
+        yield return WithUi(Shot("page_report"));
+        MabuhayTestHelpers.Restore();
+    }
+
+    static string Shot(string name) => Path.Combine(Folder(), name + Phone + ".png");
+
+    static void Press(string label) => Object.FindObjectsByType<UnityEngine.UI.Button>(FindObjectsSortMode.None)
+        .First(b => b.GetComponentsInChildren<TMPro.TMP_Text>().Any(x => x.text == label)).onClick.Invoke();
+
     /// <summary>The menu film without the menu: one picture from each shot, ending on the frame Reduce Motion holds.</summary>
     static IEnumerator MenuFilm()
     {
@@ -131,6 +172,7 @@ public class VisualCaptureTests
     /// <summary>One picture with the interface in it: the overlay canvases are drawn through the camera for a moment.</summary>
     static IEnumerator WithUi(string path)
     {
+        if (Phone != "") GameplayQuality.Apply(GameplayQuality.For(1));     // a phone starts on Medium; the Editor on High
         var cam = Camera.main;
         var canvases = Object.FindObjectsByType<Canvas>(FindObjectsSortMode.None)
                              .Where(c => c.isRootCanvas && c.renderMode == RenderMode.ScreenSpaceOverlay).ToList();
@@ -145,7 +187,7 @@ public class VisualCaptureTests
         rt.Release();
     }
 
-    /// <summary>Marks the screens of a run on the phones' quality level, which plays on the phones' own default setting.</summary>
+    /// <summary>Marks the screens of a run on the phones' quality level, taken on Medium, where phones start.</summary>
     static string Phone => QualitySettings.names[QualitySettings.GetQualityLevel()] == "PC" ? "" : "_phone";
 
     static string Folder()
@@ -176,10 +218,10 @@ public class VisualCaptureTests
         all.AddRange(views.Where(v => !float.IsNaN(v.at.x)));
 
         int setting = GameSettings.Quality;
-        foreach (int preset in new[] { 2, 0 })          // High for the pictures, Low for what a weak phone gets
+        foreach (int preset in new[] { 2, 1, 0 })       // High for the pictures, Medium where phones start, Low for a weak one
         {
             // High is what a PC shows and Low what a weak phone does. The Editor only offers the level of the platform it is
-            // switched to, so each run takes one of the two: -buildTarget OSXUniversal for High, Android for Low.
+            // switched to, so each run takes one of the two: -buildTarget OSXUniversal for High, Android for the others.
             if (QualitySettings.names[QualitySettings.GetQualityLevel()] != (preset == 2 ? "PC" : "Mobile")) continue;
             GameplayQuality.Apply(GameplayQuality.For(preset));
             foreach (var v in all)
@@ -204,11 +246,11 @@ public class VisualCaptureTests
                     times.Add(clock.Elapsed.TotalMilliseconds);
                 }
                 times.Sort();
-                csv.AppendLine(string.Join(",", v.name, preset == 2 ? "High" : "Low", tris.LastValue, draws.LastValue, batches.LastValue,
+                csv.AppendLine(string.Join(",", v.name, new[] { "Low", "Medium", "High" }[preset], tris.LastValue, draws.LastValue, batches.LastValue,
                                            passes.LastValue, times[times.Count / 2].ToString("0.00")));
                 tris.Dispose(); draws.Dispose(); batches.Dispose(); passes.Dispose();
 
-                Save(rt, Path.Combine(dir, set + "_" + v.name + (preset == 2 ? "" : "_low") + ".png"));
+                if (preset != 1) Save(rt, Path.Combine(dir, set + "_" + v.name + (preset == 2 ? "" : "_low") + ".png"));
             }
         }
         GameplayQuality.Apply(GameplayQuality.For(setting));

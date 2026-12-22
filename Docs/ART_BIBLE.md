@@ -94,11 +94,12 @@ Assets in `Assets/Art/Resources/Looks`. `TyphoonWeather` blends from its calm lo
 
 ## Performance budgets
 
-Measured with the capture tool, 1920 x 1080. The Editor adds overhead, so the comparison with "before" matters more than the milliseconds.
+Measured with the capture tool, 1600 x 900. The Editor adds overhead, so the comparison with "before" matters more than the milliseconds.
 
 | | Triangles | Draw calls | Frame |
 |---|---|---|---|
 | PC, High | 2.0 M | 3,500 (target) | no slower than before, 16.7 ms in a build (target) |
+| Phone, Medium (where phones start) | 800,000 | 2,300 | no slower than before; measure on a real phone |
 | Phone, Low | 200,000 | 600 | no slower than before, 33 ms on a phone (target) |
 
 Memory for textures on a phone: 300 MB (target).
