@@ -108,7 +108,8 @@ editor, with the boat then starting 46 m along Bagumbayan Street). The crew now 
 of the map: measured the same way in the editor (Game view stats, High, shadows and grass included), the new start draws about
 2.7M triangles and 5.6k batches against 2.4M and 5.0k at the old one, about 12 % more. High's LOD bias was then lowered from the PC
 level's 2 to 1 (`GameplayQuality.High`), which measured about 16 % fewer triangles at the hall start (2.17M to 1.83M in one session)
-with no visible change in the start view, so the hall start now costs less than the old start did. The editor's frame statistics
+with no visible change in the start view, so the hall start now costs less than the old start did. On 23 December 2026 it went to
+0.65 (decision 22). The editor's frame statistics
 are noisy in the background, so treat these as rough. That does not count the instanced grass and plants, or the shadow passes. The last build step then cuts
 the whole-map meshes (roads, lot tints, streams, plinths) into 64 m tiles (`MeshTiler`), so only the tiles in view are
 drawn. On phones the GRAPHICS setting shortens the view, thins the grass and drops the houses nearer

@@ -2,6 +2,9 @@
 
 - Every screen is built in code with `UiKit` (boards, buttons, choices, sliders) and `UiTheme` (colours, sizes, radii),
   following the Figma file. Sprites exported from Figma are in `Assets/UI/Figma` (`UiAssets`).
+- **Contrast**: words and icons take their colour from `UiTheme.On(fill)`, ink or white, whichever reads better: ink on every
+  orange (at least 5.1:1; white is under 3.1:1), white on the reds and dark pills. Orange words on cream, paper or white are
+  `OrangeBurnt` (at least 5.2:1). `HudLookTests` holds every pair at 4.5:1.
 - `SafeArea` fits the design to phones and tablets; landscape only.
 - **Motion** (`UiMotion`): buttons grow to 1.04 under a hovering pointer and shrink to 0.95 while pressed, on every
   `UiKit` button, the menu lines and the back arrows. The main menu's lines spring in one after another, its pages
@@ -14,11 +17,13 @@
 - Touch: `TouchControls` (joystick measured from its centre, one finger owns it) and the action buttons; `InputHelper`
   merges touch and keys.
 - **HUD** (`GameHud`, laid out as the Figma HUD frame, `Assets/UI/Figma/Reference/hud.png`; less text than Figma):
-  - top left: four orange chips, icon and number only (clock, shield, boat, trophy); under them a north-up minimap
-    (`minimapRange` 60 m: player arrow, red "!" per resident found, red triangle per live wire, green for the hall; drawn
-    from positions, no second camera); under it the nearest live wire as a pill ("Wire 26m", "Off 12s"); beside the
+  - top left: four orange chips, each an icon, one word (TIME, SAFE, BOAT, SCORE) and a number; in the last minute TIME
+    beats between two reds. Under them a north-up minimap (`minimapRange` 60 m: player arrow, red "!" per resident found,
+    red triangle per live wire, green for the hall) over a still map of the streets, creeks and buildings. `MinimapArt`
+    draws that once, when the HUD is built, one texel a metre (no second camera), from the scene's `BarangayLayout` and the
+    houses as they stand; a map without a layout (Manila) keeps the plain ground. Under it the nearest live wire as a pill ("Wire 26m", "Off 12s"); beside the
     map the roster, folded.
-  - top right: pause. Right middle: the packed radio and flashlight as outlined round icons. Bottom: joystick (white ring,
+  - top right: pause. Right middle: the packed radio and flashlight as dark round buttons, RADIO and LIGHT. Bottom: joystick (white ring,
     orange thumb), RESCUE (handshake), THROW (rope), CUT (lightning, only near a live wire), one word each.
   - on the target: yellow brackets, a ring, chevrons and a "THROW" pill with the rope.
   - over each resident in sight (`GameHud` "Resident cards"): a see-through card (`cardOpacity` 0.6) with a red pin,
@@ -26,7 +31,7 @@
     in the water, house = roof, post, planks = debris; a red "!" when critical), the items they need (red and crossed
     when not packed) and their condition bar; the triage colour runs down its edge. Only within `cardMaxDistance`
     (45 m); from `cardFadeStart` (30 m) they fade, and they shrink to `cardFarScale` (0.7). They never sit on the
-    throw reticle or on each other: blocked, a card moves up, or sideways when there is no room under the chips.
+    throw reticle, a resident's voice subtitle or each other: blocked, a card moves up, or sideways when there is no room under the chips.
   - with a keyboard the joystick and drag-to-look area hide; the buttons stay as clickable icons with their key on a
     badge (E, T, C, Q, F). Clicks reach them while the cursor is free (at the helm); swimming locks it for mouse look.
   - bottom middle, between the joystick and the buttons: what to do now, as an icon and a word ("Throw 10m", "Slow",
@@ -36,6 +41,8 @@
   - `GameHud.ClassicLayout` (static, off) brings back the HUD from before the redesign, as a backup.
   - Sprites: `Assets/UI/Figma/HUD`, assigned by **Bayanihan > UI > Assign Figma Sprites**; placeholders listed in
     `Assets/UI/Figma/README.md`.
+- **Loadout** (`LoadoutScreen`): the Dispatch box holds the whole briefing; the objectives scroll under it, and a fade with
+  an arrow at its foot shows there is more until the end is reached.
 - **PLAY** (`PlaySelection`, from the Figma Game Mode, Category and Missions frames): Game Mode (Offline /
   Multiplayer) → Category (Flood, Earthquake, Fire) → Mission (two each). Tap a card to pick it (green rim and glow),
   NEXT to go on; BACK, Esc or Android's Back go one step back, and from Game Mode back to the menu. One word per card,
@@ -50,4 +57,4 @@
   (`StageWire`), or open PLAY's screens on the main menu (`Menu("mode" | "category" | "mission" | "blank")`); capture with `unity cmd capture_game_view --source screen`. Shots go in `Screenshots/HUDReview/`.
 
 Tests: `UiButtonTests`, `GameUiTests`, `MapChoiceFlowTests`, `UiMotionTests` (easing and Reduce Motion), `PlaySelectionTests`,
-`HudShortPromptTests`.
+`HudShortPromptTests`, `HudLookTests` (contrast and the minimap's drawing).

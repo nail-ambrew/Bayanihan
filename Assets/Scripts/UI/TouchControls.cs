@@ -85,13 +85,13 @@ public class TouchControls : MonoBehaviour
         else
         {
             // The Figma HUD: a big RESCUE (handshake) and THROW (rope) with a soft glow, a small red CUT (lightning), and
-            // the packed radio and flashlight as outlined round icons at the side. One word each; icons carry the meaning.
+            // the packed radio and flashlight as dark round buttons with a white rim at the side. An icon and one word each.
             var art = UiAssets.Current;
             rescue = TouchButton.Create(buttonsRoot, "RESCUE", TouchAction.Interact, 84f, UiTheme.HudOrange, art.handshakeIcon, "E", art.buttonGlow);
             throwButton = TouchButton.Create(buttonsRoot, "THROW", TouchAction.Throw, 62f, UiTheme.HudOrange, art.FlatItemIcon(RescueItemId.Rope), "T", art.buttonGlow);
             powerCut = TouchButton.Create(buttonsRoot, "CUT", TouchAction.PowerCut, 46f, UiTheme.Danger, Bolt(), "C");
-            light = TouchButton.Create(rt, null, TouchAction.Flashlight, 44f, UiTheme.Fade(UiTheme.BrownDark, 0.55f), art.FlatItemIcon(RescueItemId.Flashlight), "F");
-            radio = TouchButton.Create(rt, null, TouchAction.Radio, 44f, UiTheme.Fade(UiTheme.BrownDark, 0.55f), art.FlatItemIcon(RescueItemId.Radio), "Q");
+            light = TouchButton.Create(rt, "LIGHT", TouchAction.Flashlight, 44f, UiTheme.HudPill, art.FlatItemIcon(RescueItemId.Flashlight), "F");
+            radio = TouchButton.Create(rt, "RADIO", TouchAction.Radio, 44f, UiTheme.HudPill, art.FlatItemIcon(RescueItemId.Radio), "Q");
         }
 
         Layout();
@@ -228,14 +228,14 @@ public class TouchButton : MonoBehaviour, IPointerDownHandler, IPointerUpHandler
     CanvasGroup group;
 
     /// <summary>
-    /// The new layout's button: an icon, and under it one word (or no word for the item buttons), a white rim, an optional
+    /// The new layout's button: an icon, and under it one word, a white rim, an optional
     /// glow, and a badge with the key for a keyboard.
     /// </summary>
     public static TouchButton Create(Transform parent, string text, TouchAction action, float size, Color colour,
                                      Sprite icon, string key, Sprite glow = null)
     {
-        if (icon == null) return Create(parent, text ?? action.ToString().ToUpperInvariant(), action, size, colour);
-        var b = Create(parent, text ?? "", action, size, colour);
+        var b = Create(parent, text, action, size, colour);
+        if (icon == null) return b;
         var rt = (RectTransform)b.transform;
         if (glow != null)
         {
@@ -244,19 +244,14 @@ public class TouchButton : MonoBehaviour, IPointerDownHandler, IPointerUpHandler
             g.raycastTarget = false;
             g.transform.SetAsFirstSibling();
         }
-        var img = UiKit.Image("Icon", rt, UiTheme.White, icon);
+        var img = UiKit.Image("Icon", rt, UiTheme.On(colour), icon);
         img.preserveAspect = true;
         img.raycastTarget = false;
-        bool worded = !string.IsNullOrEmpty(text);
-        // With a word, the icon takes the upper half and the word sits under it, as in the Figma buttons.
-        if (worded) UiKit.Place(img.rectTransform, UiKit.Center, new Vector2(0, size * 0.13f), Vector2.one * size * 0.4f);
-        else UiKit.Place(img.rectTransform, UiKit.Center, Vector2.zero, Vector2.one * size * 0.56f);
-        if (worded)
-        {
-            // the label shrinks to fit (Shrink), so its ceiling is what sets the size
-            b.label.fontSizeMax = b.label.fontSize = Mathf.Max(UiTheme.HudSmall, Mathf.RoundToInt(size * 0.15f));
-            UiKit.Inset(b.label.rectTransform, size * 0.12f, size * 0.6f, size * 0.12f, size * 0.14f);
-        }
+        // The icon takes the upper half and the word sits under it, as in the Figma buttons.
+        UiKit.Place(img.rectTransform, UiKit.Center, new Vector2(0, size * 0.13f), Vector2.one * size * 0.4f);
+        // the label shrinks to fit (Shrink), so its ceiling is what sets the size
+        b.label.fontSizeMax = b.label.fontSize = Mathf.Max(UiTheme.HudSmall, Mathf.RoundToInt(size * 0.15f));
+        UiKit.Inset(b.label.rectTransform, size * 0.12f, size * 0.6f, size * 0.12f, size * 0.14f);
 
         var badge = UiKit.Image("Key", rt, UiTheme.HudPill, UiKit.Circle());
         UiKit.Place(badge.rectTransform, UiKit.TopRight, new Vector2(2, 2), new Vector2(15, 15));
@@ -282,7 +277,7 @@ public class TouchButton : MonoBehaviour, IPointerDownHandler, IPointerUpHandler
         b.colour = colour;
         b.group = rt.gameObject.AddComponent<CanvasGroup>();
 
-        var ring = UiKit.Image("Ring", rt, UiTheme.Fade(UiTheme.White, 0.85f), UiKit.Circle());
+        var ring = UiKit.Image("Ring", rt, UiTheme.Fade(UiTheme.White, 0.85f), colour.a < 1f ? UiKit.Ring(0.045f) : UiKit.Circle());     // a whole disc would show through and turn it pale
         UiKit.Stretch(ring.rectTransform);
         b.disc = UiKit.Image("Disc", rt, colour, UiKit.Circle());
         UiKit.Inset(b.disc.rectTransform, 2f);
@@ -293,12 +288,12 @@ public class TouchButton : MonoBehaviour, IPointerDownHandler, IPointerUpHandler
         b.cooldown.fillMethod = Image.FillMethod.Radial360;
         b.cooldown.fillOrigin = (int)Image.Origin360.Top;
         b.cooldown.fillAmount = 0f;
-        b.label = UiKit.Label("Label", rt, text, Mathf.Max(UiTheme.HudSmall + 1, Mathf.RoundToInt(size * 0.22f)), UiTheme.White, TextAnchor.MiddleCenter, heading: true);
+        b.label = UiKit.Label("Label", rt, text, Mathf.Max(UiTheme.HudSmall + 1, Mathf.RoundToInt(size * 0.22f)), UiTheme.On(colour), TextAnchor.MiddleCenter, heading: true);
         b.label.textWrappingMode = TextWrappingModes.NoWrap;
         b.label.Shrink(6);
         UiKit.Stretch(b.label.rectTransform);
         UiKit.Inset(b.label.rectTransform, 3f);
-        b.label.TextShadow(new Color(0, 0, 0, 0.4f));
+        if (b.label.color == UiTheme.White) b.label.TextShadow(new Color(0, 0, 0, 0.4f));       // it smudges dark letters
         return b;
     }
 
@@ -338,9 +333,9 @@ public class TouchButton : MonoBehaviour, IPointerDownHandler, IPointerUpHandler
     void Paint()
     {
         disc.color = down ? Color.Lerp(colour, Color.black, 0.25f) : on ? UiTheme.Notice : colour;
-        label.color = on && !down ? UiTheme.Ink : UiTheme.White;
+        label.color = UiTheme.On(on && !down ? UiTheme.Notice : colour);
         var icon = transform.Find("Icon");
-        if (icon != null) icon.GetComponent<Image>().color = on && !down ? UiTheme.Ink : UiTheme.White;
+        if (icon != null) icon.GetComponent<Image>().color = label.color;
         transform.localScale = down ? Vector3.one * 0.94f : Vector3.one;
     }
 

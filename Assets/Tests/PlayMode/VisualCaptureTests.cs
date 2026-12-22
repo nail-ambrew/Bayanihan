@@ -76,17 +76,17 @@ public class VisualCaptureTests
             yield return SceneManager.LoadSceneAsync(scene, LoadSceneMode.Single);
             yield return WaitSeconds(5f);
             if (scene == "MainMenu") yield return MenuFilm();
-            yield return WithUi(Path.Combine(Folder(), "screen_" + scene.ToLowerInvariant() + ".png"));
+            yield return WithUi(Path.Combine(Folder(), "screen_" + scene.ToLowerInvariant() + Phone + ".png"));
         }
         PlayerRescuer.StartAboardOverride = null;           // at the helm, as the game starts
         LoadoutState.Clear();
         MapChoice.Select(MapChoice.MabuhayId);
         yield return SceneManager.LoadSceneAsync(MapChoice.MabuhayScene, LoadSceneMode.Single);
         yield return WaitSeconds(4f);
-        yield return WithUi(Path.Combine(Folder(), "screen_hud.png"));
+        yield return WithUi(Path.Combine(Folder(), "screen_hud" + Phone + ".png"));
         TouchInput.Stick = Vector2.up;                      // under way, for the wake and the spray
         yield return WaitSeconds(3f);
-        yield return WithUi(Path.Combine(Folder(), "screen_underway.png"));
+        yield return WithUi(Path.Combine(Folder(), "screen_underway" + Phone + ".png"));
         TouchInput.Stick = Vector2.zero;
         MabuhayTestHelpers.Restore();
     }
@@ -144,6 +144,9 @@ public class VisualCaptureTests
         cam.targetTexture = null;
         rt.Release();
     }
+
+    /// <summary>Marks the screens of a run on the phones' quality level, which plays on the phones' own default setting.</summary>
+    static string Phone => QualitySettings.names[QualitySettings.GetQualityLevel()] == "PC" ? "" : "_phone";
 
     static string Folder()
     {
@@ -205,8 +208,7 @@ public class VisualCaptureTests
                                            passes.LastValue, times[times.Count / 2].ToString("0.00")));
                 tris.Dispose(); draws.Dispose(); batches.Dispose(); passes.Dispose();
 
-                if (preset == 2 || v.name.StartsWith("00") || v.name.StartsWith("02"))
-                    Save(rt, Path.Combine(dir, set + "_" + v.name + (preset == 2 ? "" : "_low") + ".png"));
+                Save(rt, Path.Combine(dir, set + "_" + v.name + (preset == 2 ? "" : "_low") + ".png"));
             }
         }
         GameplayQuality.Apply(GameplayQuality.For(setting));

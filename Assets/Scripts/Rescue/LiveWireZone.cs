@@ -197,6 +197,9 @@ public class LiveWireZone : MonoBehaviour
     }
 
     // ------------------------------------------------------------------ what it looks like
+    // The flood is see-through too, and paints over whatever is drawn before it.
+    const int OverTheFlood = (int)UnityEngine.Rendering.RenderQueue.Transparent + 10;
+
     void BuildVisuals()
     {
         // The danger disc: red while live, green once dead.
@@ -206,7 +209,7 @@ public class LiveWireZone : MonoBehaviour
         var discRenderer = disc.AddComponent<MeshRenderer>();
         discTexture = ProceduralArt.ZoneRim();
         discMaterial = ProceduralArt.Unlit(new Color(1f, 0.2f, 0.15f, 0.5f), discTexture);
-        discMaterial.renderQueue = (int)UnityEngine.Rendering.RenderQueue.Transparent + 10;      // over the flood, never under it
+        discMaterial.renderQueue = OverTheFlood;
         discRenderer.sharedMaterial = discMaterial;
         discRenderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
         discRenderer.receiveShadows = false;
@@ -220,6 +223,7 @@ public class LiveWireZone : MonoBehaviour
         cable.widthMultiplier = 0.07f;
         cable.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
         cableMaterial = ProceduralArt.Unlit(new Color(0.06f, 0.06f, 0.07f));
+        cableMaterial.renderQueue = OverTheFlood + 1;
         cable.sharedMaterial = cableMaterial;
 
         // The sparks.
@@ -253,6 +257,7 @@ public class LiveWireZone : MonoBehaviour
         fade.color = gradient;
         sparkTexture = ProceduralArt.SoftDot();
         sparkMaterial = ProceduralArt.Unlit(Color.white, sparkTexture);
+        sparkMaterial.renderQueue = OverTheFlood + 2;
         var sparkRenderer = sparkObject.GetComponent<ParticleSystemRenderer>();
         sparkRenderer.sharedMaterial = sparkMaterial;
         sparkRenderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
@@ -276,8 +281,8 @@ public class LiveWireZone : MonoBehaviour
         var water = WaterSurface.Instance;
         float surface = water != null ? water.GetHeight(transform.position) : transform.position.y;
 
-        // Level with the water, so it stays under the boat's floor. It is drawn after the water, so waves never cut into it.
-        disc.transform.position = new Vector3(transform.position.x, surface + 0.01f, transform.position.z);
+        // A little under the water, so the boat's floor and stern hide it. It is drawn after the water, so it still shows.
+        disc.transform.position = new Vector3(transform.position.x, surface - 0.35f, transform.position.z);
 
         // Red and pulsing while live, amber once the power company has been called, a calm green once it is dead.
         float pulse = 0.82f + 0.18f * Mathf.Sin(Time.time * (CutRequested ? 6f : 3.5f));

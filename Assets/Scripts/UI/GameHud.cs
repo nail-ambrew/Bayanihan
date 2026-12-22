@@ -7,8 +7,9 @@ using UnityEngine.UI;
 /// Everything the crew reads off the screen during a mission, laid out as the Figma HUD frame
 /// (Assets/UI/Figma/Reference/hud.png):
 /// <list type="bullet">
-/// <item>top left: four chips, icon and number only (clock, safe, aboard, score); under them a north-up minimap with the
-/// player's arrow and a "!" for each resident found, the nearest live wire as a pill, and the roster (folded);</item>
+/// <item>top left: four chips, an icon, one word and a number (clock, safe, aboard, score); under them a north-up minimap
+/// of the streets and buildings (<see cref="MinimapArt"/>) with the player's arrow and a "!" for each resident found, the
+/// nearest live wire as a pill, and the roster (folded);</item>
 /// <item>top right: the pause button; half-way down the side, the packed radio and flashlight (in <see cref="TouchControls"/>);</item>
 /// <item>over the 3D view: a card over each resident in sight (tag, name, distance, needs, condition), a marker for
 /// those already found, live wires, the evacuation center, the radio's find, the throw target, the registration desk;</item>
@@ -53,6 +54,7 @@ public class GameHud : MonoBehaviour
     RectTransform safe, markers, hud;
     TMP_Text timeValue, savedValue, boatValue, scoreValue;
     Image timeChip;
+    Graphic[] timeParts;
     RectTransform rosterCard, rosterRows;
     TMP_Text rosterHead;
     bool rosterFolded;
@@ -62,6 +64,8 @@ public class GameHud : MonoBehaviour
     Image holdTrack, holdFill;
     RectTransform itemBar;
     RectTransform minimap, mapDots, playerArrow;
+    RawImage streets;
+    Rect streetsWorld;
     readonly List<Image> mapMarks = new List<Image>();
     int marksUsed;
     Image hazardPill;
@@ -75,8 +79,10 @@ public class GameHud : MonoBehaviour
     // marker pools
     readonly Pool<ResidentCard> cards = new Pool<ResidentCard>();
     readonly Pool<TagCard> tags = new Pool<TagCard>();
-    // Where this frame's cards and the throw reticle are, in marker space, so the next card can keep clear of them.
+    // Where this frame's cards, the throw reticle and the voice subtitle are, in marker space, so the next card can keep clear of them.
     readonly List<Rect> taken = new List<Rect>();
+    RectTransform subtitle;
+    readonly Vector3[] subtitleCorners = new Vector3[4];
     readonly Pool<Chip> chips = new Pool<Chip>();
     TargetFrame frame;
 
@@ -122,6 +128,7 @@ public class GameHud : MonoBehaviour
     void OnDestroy()
     {
         if (Instance == this) Instance = null;
+        if (streets != null) Destroy(streets.texture);
         if (canvas != null) Destroy(canvas.gameObject);
     }
 
@@ -180,17 +187,17 @@ public class GameHud : MonoBehaviour
         h.childForceExpandHeight = true;
 
         var art = UiAssets.Current;
-        // Icon and number only (the clock, the shield, the boat, the trophy say what each is), wide enough for the
-        // widest value each shows: 10:00, 10/10, 4/4, 12,345.
+        // Wide enough for the widest value each shows: 10:00, 10/10, 4/4, 12,345.
         timeChip = StatChip(row, "TIME", classic ? 72 : 64, classic ? null : art.clockIcon, out timeValue);
+        timeParts = timeChip.GetComponentsInChildren<Graphic>();
         StatChip(row, "SAFE", classic ? 66 : 62, classic ? null : art.shieldIcon, out savedValue);
-        StatChip(row, "BOAT", classic ? 62 : 52, classic ? null : art.boatIcon, out boatValue);
+        StatChip(row, "BOAT", classic ? 62 : 56, classic ? null : art.boatIcon, out boatValue);
         StatChip(row, "SCORE", classic ? 84 : 76, classic ? null : art.trophyIcon, out scoreValue);
     }
 
     Color ChipColour => classic ? UiTheme.Orange : UiTheme.HudOrange;
 
-    /// <param name="icon">The new layout's icon; null = the classic chip, with its caption.</param>
+    /// <param name="icon">The new layout's icon, left of the words; null = the classic chip, without one.</param>
     Image StatChip(Transform row, string caption, float width, Sprite icon, out TMP_Text value)
     {
         var chip = UiKit.Panel("Chip_" + caption, row, ChipColour, UiTheme.RadiusCard);
@@ -198,22 +205,21 @@ public class GameHud : MonoBehaviour
         var le = chip.gameObject.AddComponent<LayoutElement>();
         le.preferredWidth = width;
         chip.gameObject.AddComponent<Shadow>().effectColor = new Color(0, 0, 0, 0.3f);
-        if (icon == null)
+        var ink = UiTheme.On(ChipColour);
+        float left = 7f;
+        if (icon != null)
         {
-            var cap = UiKit.Label("Caption", chip.transform, caption, UiTheme.HudSmall, UiTheme.Fade(UiTheme.White, 0.85f), TextAnchor.UpperLeft, heading: true);
-            UiKit.Inset(cap.rectTransform, 7, 2, 4, 14);
-            value = UiKit.Label("Value", chip.transform, "", UiTheme.HudValue, UiTheme.White, TextAnchor.LowerLeft, heading: true);
-            UiKit.Inset(value.rectTransform, 7, 9, 4, 1);
-            return chip;
+            var img = UiKit.Image("Icon", chip.transform, ink, icon);
+            img.preserveAspect = true;
+            img.raycastTarget = false;
+            UiKit.Place(img.rectTransform, UiKit.Left, new Vector2(5, 0), new Vector2(18, 18));
+            left = 26f;
         }
-        var img = UiKit.Image("Icon", chip.transform, UiTheme.White, icon);
-        img.preserveAspect = true;
-        img.raycastTarget = false;
-        UiKit.Place(img.rectTransform, UiKit.Left, new Vector2(5, 0), new Vector2(18, 18));
-        value = UiKit.Label("Value", chip.transform, "", UiTheme.HudValue + 2, UiTheme.White, TextAnchor.MiddleLeft, heading: true);
+        var cap = UiKit.Label("Caption", chip.transform, caption, UiTheme.HudSmall, ink, TextAnchor.UpperLeft, heading: true);
+        UiKit.Inset(cap.rectTransform, left, 2, 3, 14);
+        value = UiKit.Label("Value", chip.transform, "", UiTheme.HudValue, ink, TextAnchor.LowerLeft, heading: true);
         value.textWrappingMode = TextWrappingModes.NoWrap;
-        value.TextShadow(UiTheme.TitleShadow);
-        UiKit.Inset(value.rectTransform, 26, 0, 3, 0);
+        UiKit.Inset(value.rectTransform, left, 9, 3, 1);
         return chip;
     }
 
@@ -223,7 +229,9 @@ public class GameHud : MonoBehaviour
         int mins = Mathf.FloorToInt(left / 60f), secs = Mathf.FloorToInt(left % 60f);
         timeValue.text = mins.ToString("00") + ":" + secs.ToString("00");
         bool hurry = left < 60f && !manager.GameOver;
-        timeChip.color = hurry ? Color.Lerp(UiTheme.Error, ChipColour, (Mathf.Sin(Time.unscaledTime * 6f) + 1f) * 0.25f) : ChipColour;
+        // The last minute beats between two reds, both dark enough for white; half-way to orange neither ink nor white reads.
+        timeChip.color = hurry ? Color.Lerp(UiTheme.Error, UiTheme.Danger, (Mathf.Sin(Time.unscaledTime * 6f) + 1f) * 0.5f) : ChipColour;
+        foreach (var part in timeParts) if (part != timeChip) part.color = UiTheme.On(timeChip.color);
 
         savedValue.text = manager.Evacuated + "/" + manager.TotalSurvivors;
         int aboard = manager.boat != null ? manager.boat.Passengers : 0;
@@ -237,8 +245,9 @@ public class GameHud : MonoBehaviour
 
     /// <summary>
     /// A north-up radar under the chips: the player's arrow in the middle, a red "!" for each resident found and not yet
-    /// safe, a red triangle for each live wire, green for the hall. Drawn from positions only (no second camera, so it
-    /// costs nothing on a phone, and it works on any map); anything out of range sits on the edge, pointing the way.
+    /// safe, a red triangle for each live wire, green for the hall; anything out of range sits on the edge, pointing the
+    /// way. Under them the streets and buildings, one small picture made here and slid about after (no second camera, so
+    /// it costs a phone next to nothing); a map without a layout keeps the plain ground.
     /// Under it, the nearest live wire as a pill: a red triangle and "Wire 26m".
     /// </summary>
     void BuildMinimap()
@@ -249,18 +258,25 @@ public class GameHud : MonoBehaviour
         minimap = rim.rectTransform;
         UiKit.Place(minimap, UiKit.TopLeft, new Vector2(12, -top), new Vector2(MapSize, MapSize));
         rim.gameObject.AddComponent<Shadow>().effectColor = new Color(0, 0, 0, 0.3f);
-        var ground = UiKit.Panel("Map", minimap, new Color(0.30f, 0.36f, 0.22f, 0.82f), UiTheme.RadiusPanel - 2f);
+        var ground = UiKit.Panel("Map", minimap, MinimapArt.Ground, UiTheme.RadiusPanel - 2f);
         ground.raycastTarget = false;
         UiKit.Inset(ground.rectTransform, 3f);
-        ground.gameObject.AddComponent<RectMask2D>();
+        ground.gameObject.AddComponent<Mask>();     // follows the round corners, which the streets reach
         mapDots = ground.rectTransform;
+        var art = MinimapArt.ForScene(out streetsWorld);
+        if (art != null)
+        {
+            streets = UiKit.Rect("Streets", mapDots).gameObject.AddComponent<RawImage>();
+            streets.texture = art;
+            streets.raycastTarget = false;
+        }
 
         var arrow = UiKit.Image("Player", mapDots, UiTheme.White, UiKit.Triangle());
         arrow.raycastTarget = false;
         playerArrow = arrow.rectTransform;
         UiKit.Place(playerArrow, UiKit.Center, Vector2.zero, new Vector2(10, 12));
         playerArrow.pivot = new Vector2(0.5f, 0.4f);
-        arrow.gameObject.AddComponent<Shadow>().effectColor = new Color(0, 0, 0, 0.5f);
+        UiKit.Edge(arrow, UiTheme.Ink);
 
         var north = UiKit.Image("North", minimap, UiTheme.Ink, UiKit.Circle());
         north.raycastTarget = false;
@@ -294,6 +310,8 @@ public class GameHud : MonoBehaviour
         float half = (MapSize - 6f) * 0.5f - 5f;
         float scale = half / Mathf.Max(1f, minimapRange);
         marksUsed = 0;
+        if (streets != null)
+            UiKit.Place(streets.rectTransform, UiKit.Center, (streetsWorld.center - new Vector2(me.x, me.z)) * scale, streetsWorld.size * scale);
 
         foreach (var record in manager.Roster.Records)
         {
@@ -342,6 +360,7 @@ public class GameHud : MonoBehaviour
         {
             m = UiKit.Image("Mark", mapDots, Color.white);
             m.raycastTarget = false;
+            UiKit.Edge(m, UiTheme.White);       // red on a brown street is nearly the same grey
             UiKit.Stretch(UiKit.Label("Glyph", m.transform, "", UiTheme.HudTiny, UiTheme.White, TextAnchor.MiddleCenter, heading: true).rectTransform);
             mapMarks.Add(m);
         }
@@ -377,7 +396,7 @@ public class GameHud : MonoBehaviour
         head.rectTransform.offsetMax = Vector2.zero;
         var fold = head.gameObject.AddComponent<Button>();
         fold.onClick.AddListener(() => rosterFolded = !rosterFolded);
-        rosterHead = UiKit.Label("Label", head.transform, "ROSTER", UiTheme.HudText, UiTheme.White, TextAnchor.MiddleLeft, heading: true);
+        rosterHead = UiKit.Label("Label", head.transform, "ROSTER", UiTheme.HudText, UiTheme.On(UiTheme.OrangeDeep), TextAnchor.MiddleLeft, heading: true);
         UiKit.Inset(rosterHead.rectTransform, 7, 0, 7, 0);
 
         rosterRows = UiKit.Rect("Rows", rosterCard);
@@ -470,16 +489,16 @@ public class GameHud : MonoBehaviour
         var bars = UiAssets.Current.pauseIcon;
         if (!classic && bars != null)
         {
-            var icon = UiKit.Image("Bars", pauseBack.transform, UiTheme.White, bars);
+            var icon = UiKit.Image("Bars", pauseBack.transform, UiTheme.On(ChipColour), bars);
             icon.preserveAspect = true;
             icon.raycastTarget = false;
             UiKit.Place(icon.rectTransform, UiKit.Center, Vector2.zero, new Vector2(14, 14));
         }
         else
         {
-            var bar1 = UiKit.Image("Bar", pauseBack.transform, UiTheme.White, UiKit.Rounded(1f));
+            var bar1 = UiKit.Image("Bar", pauseBack.transform, UiTheme.On(ChipColour), UiKit.Rounded(1f));
             UiKit.Place(bar1.rectTransform, UiKit.Center, new Vector2(-4, 0), new Vector2(4, 12));
-            var bar2 = UiKit.Image("Bar", pauseBack.transform, UiTheme.White, UiKit.Rounded(1f));
+            var bar2 = UiKit.Image("Bar", pauseBack.transform, UiTheme.On(ChipColour), UiKit.Rounded(1f));
             UiKit.Place(bar2.rectTransform, UiKit.Center, new Vector2(4, 0), new Vector2(4, 12));
         }
         pauseBack.gameObject.AddComponent<Button>().onClick.AddListener(() => pause.Open());
@@ -676,6 +695,7 @@ public class GameHud : MonoBehaviour
         frame.Hide();
         taken.Clear();
         if (cam == null) { cards.End(); tags.End(); chips.End(); return; }
+        KeepClearOfSubtitle();
         // The reticle first: the cards are placed round it, never over it.
         if (!manager.GameOver && !classic) ThrowTarget();
 
@@ -703,20 +723,30 @@ public class GameHud : MonoBehaviour
         chips.End();
     }
 
+    /// <summary>The camera the HUD is drawn through, or null when it is drawn straight to the screen, as in the game. The visual captures use one.</summary>
+    Camera UiCamera
+    {
+        get
+        {
+            var canvas = markers.GetComponentInParent<Canvas>().rootCanvas;
+            return canvas.renderMode == RenderMode.ScreenSpaceOverlay ? null : canvas.worldCamera;
+        }
+    }
+
     bool ToLocal(Vector3 world, out Vector2 local, float marginPx = 30f)
     {
         local = default;
         Vector3 sp = cam.WorldToScreenPoint(world);
         if (sp.z <= 0f) return false;
-        if (sp.x < marginPx || sp.x > Screen.width - marginPx || sp.y < marginPx || sp.y > Screen.height - marginPx) return false;
-        return RectTransformUtility.ScreenPointToLocalPointInRectangle(markers, sp, null, out local);
+        if (sp.x < marginPx || sp.x > cam.pixelWidth - marginPx || sp.y < marginPx || sp.y > cam.pixelHeight - marginPx) return false;
+        return RectTransformUtility.ScreenPointToLocalPointInRectangle(markers, sp, UiCamera, out local);
     }
 
     /// <summary>A point pinned to the edge of the screen when it is out of view (HudMarker), in marker-space.</summary>
     Vector2 EdgeLocal(Vector3 world, float marginPx)
     {
         Vector2 gui = HudMarker.ScreenPosition(cam, world, marginPx, marginPx);
-        RectTransformUtility.ScreenPointToLocalPointInRectangle(markers, new Vector2(gui.x, Screen.height - gui.y), null, out var local);
+        RectTransformUtility.ScreenPointToLocalPointInRectangle(markers, new Vector2(gui.x, cam.pixelHeight - gui.y), UiCamera, out var local);
         return local;
     }
 
@@ -764,6 +794,21 @@ public class GameHud : MonoBehaviour
         return false;
     }
 
+    /// <summary>The subtitle of a resident calling out is on a canvas of its own (ResidentCalls), over this one.</summary>
+    void KeepClearOfSubtitle()
+    {
+        if (ResidentCalls.Instance == null || ResidentCalls.Instance.SubtitleShown == null) return;
+        if (subtitle == null)
+        {
+            var box = GameObject.Find("ResidentCallSubtitles/SafeArea/Subtitle");
+            if (box == null) return;
+            subtitle = (RectTransform)box.transform;
+        }
+        subtitle.GetWorldCorners(subtitleCorners);
+        Vector2 min = markers.InverseTransformPoint(subtitleCorners[0]), max = markers.InverseTransformPoint(subtitleCorners[2]);
+        taken.Add(Rect.MinMaxRect(min.x, min.y, max.x, max.y));
+    }
+
     void KnownMarker(Survivor s)
     {
         float distance = Vector3.Distance(cam.transform.position, s.transform.position);
@@ -783,9 +828,9 @@ public class GameHud : MonoBehaviour
             Vector3 sp = cam.WorldToScreenPoint(zone.transform.position + Vector3.up * 1.6f);
             if (sp.z <= 0f) continue;
             // Kept on screen: a wire straight ahead at the edge of the view still wants its label.
-            sp.x = Mathf.Clamp(sp.x, Screen.width * 0.12f, Screen.width * 0.88f);
-            sp.y = Mathf.Clamp(sp.y, Screen.height * 0.15f, Screen.height * 0.85f);
-            RectTransformUtility.ScreenPointToLocalPointInRectangle(markers, sp, null, out var at);
+            sp.x = Mathf.Clamp(sp.x, cam.pixelWidth * 0.12f, cam.pixelWidth * 0.88f);
+            sp.y = Mathf.Clamp(sp.y, cam.pixelHeight * 0.15f, cam.pixelHeight * 0.85f);
+            RectTransformUtility.ScreenPointToLocalPointInRectangle(markers, sp, UiCamera, out var at);
 
             string text = zone.CutRequested
                 ? "POWER OFF IN " + Mathf.CeilToInt(zone.CutTimeLeft) + " s"
@@ -916,7 +961,7 @@ public class GameHud : MonoBehaviour
             c.needs = UiKit.Rect("Needs", back.transform);
             UiKit.Place(c.needs, UiKit.BottomLeft, new Vector2(21, 3), new Vector2(36, 11));
 
-            var barBack = UiKit.Panel("Condition", back.transform, UiTheme.Fade(UiTheme.Ink, 0.3f), 2f);
+            var barBack = UiKit.Panel("Condition", back.transform, UiTheme.Fade(UiTheme.Ink, 0.85f), 2f);     // dark: yellow and green vanish on cream
             barBack.raycastTarget = false;
             UiKit.Place(barBack.rectTransform, UiKit.BottomRight, new Vector2(-5, 6), new Vector2(30, 5));
             c.bar = UiKit.Panel("Fill", barBack.transform, Color.white, 2f);
@@ -985,10 +1030,9 @@ public class GameHud : MonoBehaviour
                 case Situation.Rooftop:   // a house: a roof over a wall
                     return TouchControls.Glyph("roof", new[] { new Vector2(0.5f, 0.95f), new Vector2(0.98f, 0.52f), new Vector2(0.84f, 0.52f),
                         new Vector2(0.84f, 0.08f), new Vector2(0.16f, 0.08f), new Vector2(0.16f, 0.52f), new Vector2(0.02f, 0.52f) });
-                case Situation.Clinging:  // a post with a crossbar
-                    return TouchControls.Glyph("post", new[] { new Vector2(0.42f, 0f), new Vector2(0.58f, 0f), new Vector2(0.58f, 0.72f),
-                        new Vector2(0.9f, 0.72f), new Vector2(0.9f, 0.86f), new Vector2(0.58f, 0.86f), new Vector2(0.58f, 1f), new Vector2(0.42f, 1f),
-                        new Vector2(0.42f, 0.86f), new Vector2(0.1f, 0.86f), new Vector2(0.1f, 0.72f), new Vector2(0.42f, 0.72f) });
+                case Situation.Clinging:  // a street lamp's post (a crossbar made it a grave's cross)
+                    return TouchControls.Glyph("post", new[] { new Vector2(0.24f, 0f), new Vector2(0.4f, 0f), new Vector2(0.4f, 0.82f),
+                        new Vector2(0.62f, 0.82f), new Vector2(0.56f, 0.64f), new Vector2(0.98f, 0.64f), new Vector2(0.9f, 0.96f), new Vector2(0.24f, 0.96f) });
                 case Situation.Trapped:   // two planks across each other
                     return TouchControls.Glyph("debris", new[] { new Vector2(0.05f, 0.2f), new Vector2(0.95f, 0.66f), new Vector2(0.95f, 0.86f),
                         new Vector2(0.05f, 0.4f), new Vector2(0.05f, 0.66f), new Vector2(0.95f, 0.2f), new Vector2(0.95f, 0.4f), new Vector2(0.05f, 0.86f) });

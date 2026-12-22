@@ -76,6 +76,38 @@ public class ResidentCallsTests
     }
 
     [UnityTest]
+    public IEnumerator A_resident_card_keeps_clear_of_the_subtitle()
+    {
+        var s = Unspotted("lito", "rosa", "celia", "ben");
+        // Right in front of the camera, and kept in sight: the lookout no longer decides who is seen.
+        Object.FindFirstObjectByType<BoatTools>().enabled = false;
+        foreach (var other in Survivor.All) other.InView = false;
+        s.transform.position = Camera.main.transform.position + Camera.main.transform.forward * 12f;
+        s.InView = s.Discovered = true;
+        yield return null;
+        yield return null;
+        var card = GameObject.Find("GameHud/SafeArea/Markers/ResidentCard");
+        Assert.IsNotNull(card, "a resident in front of the camera has no card");
+        var subtitle = GameObject.Find("ResidentCallSubtitles/SafeArea/Subtitle").transform;
+        var home = subtitle.position;                   // it outlives the scene
+        subtitle.position = ((RectTransform)card.transform).TransformPoint(((RectTransform)card.transform).rect.center);
+        yield return null;
+        yield return null;
+        var written = OnScreen(subtitle);
+        subtitle.position = home;
+        Assert.IsNotNull(ResidentCalls.Instance.SubtitleShown, "the subtitle went before the card could be checked");
+        Assert.IsTrue(card.activeInHierarchy, "the card went");
+        Assert.IsFalse(OnScreen(card.transform).Overlaps(written), "the subtitle covers the card");
+    }
+
+    static Rect OnScreen(Transform t)
+    {
+        var c = new Vector3[4];
+        ((RectTransform)t).GetWorldCorners(c);
+        return Rect.MinMaxRect(c[0].x, c[0].y, c[2].x, c[2].y);
+    }
+
+    [UnityTest]
     public IEnumerator A_teen_is_voiced_too()
     {
         var s = Unspotted("jun", "tessa");

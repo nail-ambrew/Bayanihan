@@ -18,7 +18,7 @@ public class GameplayQualityTests
         var h = GameplayQuality.High;
         Assert.AreEqual(0f, h.farClip, "the camera's own far clip");
         Assert.AreEqual(0f, h.fogFloor, "the weather's own fog");
-        Assert.AreEqual(0.75f, h.lodBias, 1e-4f, "distant houses drop out a little sooner in the rain (1 drew about 15 % more calls for nothing visible)");
+        Assert.AreEqual(0.65f, h.lodBias, 1e-4f, "distant houses drop out a little sooner in the rain (1 drew about 20 % more calls for nothing visible)");
         Assert.IsTrue(h.shadows && h.msaa);
         Assert.AreEqual(1f, h.foliageDistance);
         Assert.AreEqual(1f, h.foliageDensity);

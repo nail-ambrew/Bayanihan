@@ -198,7 +198,7 @@ public static class IntroCutsceneBuilder
         phoneTorch.transform.SetParent(roofNena, false);
         phoneTorch.transform.position = map.nenaRoof + map.roofOut * 0.45f + up * 1.05f;
         phoneTorch.transform.rotation = Quaternion.LookRotation((map.nenaRoof + up * 1.2f) - phoneTorch.transform.position);
-        phoneTorch.type = LightType.Spot; phoneTorch.color = new Color(0.8f, 0.9f, 1f); phoneTorch.intensity = 0.7f;
+        phoneTorch.type = LightType.Spot; phoneTorch.color = new Color(0.8f, 0.9f, 1f); phoneTorch.intensity = 0.1f;
         phoneTorch.range = 3f; phoneTorch.spotAngle = 38f; phoneTorch.shadows = LightShadows.None;
 
         // The water and the post, where the mission finds Joy and Ben.
@@ -222,7 +222,7 @@ public static class IntroCutsceneBuilder
         var beacon = Group("Beacon");
         var beaconMat = CutsceneKit.Lit("Mat_Beacon", new Color(1f, 0.95f, 0.8f), 0.1f, new Color(1f, 0.9f, 0.6f) * 6f);
         var beaconAt = map.boat + up * 2.4f;
-        CutsceneKit.Part(beacon, PrimitiveType.Sphere, beaconAt, Vector3.one * 2.2f, beaconMat);
+        CutsceneKit.Part(beacon, PrimitiveType.Sphere, beaconAt, Vector3.one * 0.5f, beaconMat);
         var beaconLight = new GameObject("BeaconLight").AddComponent<Light>();
         beaconLight.transform.SetParent(beacon, false);
         beaconLight.transform.position = beaconAt;

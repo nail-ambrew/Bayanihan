@@ -1,0 +1,13 @@
+view,preset,triangles,draw_calls,batches,setpass,frame_ms
+00_chase_camera,Low,175623,568,525,54,7.71
+01_hall_start,Low,187459,458,395,50,7.00
+02_bagumbayan_east,Low,196400,503,435,55,8.45
+03_bagumbayan_west,Low,179277,571,529,54,8.33
+04_mapalad,Low,191887,505,434,48,6.04
+05_nena_roof,Low,190424,519,440,53,6.65
+06_ben_post,Low,186739,565,508,53,9.32
+07_loyola_shops,Low,184240,461,266,42,5.81
+08_hebron_houses,Low,182116,521,341,43,5.84
+09_waltermart,Low,138361,346,307,45,6.92
+10_rooftops,Low,197827,522,449,49,7.21
+11_waterline,Low,189518,514,460,52,8.62

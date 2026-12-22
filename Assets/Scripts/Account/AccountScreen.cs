@@ -378,7 +378,7 @@ public class AccountScreen : MonoBehaviour
         var or = UiKit.Label("Or", orBack.transform, "or", UiTheme.SmallSize, UiTheme.Ink, TextAnchor.MiddleCenter);
         UiKit.Stretch(or.rectTransform);
 
-        Link(panel, "Create new account", -214, UiTheme.OrangeDeep, () => { if (!working) Show(View.Register); });
+        Link(panel, "Create new account", -214, UiTheme.OrangeBurnt, () => { if (!working) Show(View.Register); });
         loginPass.onSubmit.AddListener(_ => LogIn());
     }
 
@@ -392,7 +392,7 @@ public class AccountScreen : MonoBehaviour
         regConfirm = Field(panel, "Confirm Password", -152, TMP_InputField.ContentType.Password, AccountRules.PasswordMax);
         createButton = WideButton(panel, "Create", -192, CreateAccount);
         registerStatus = Status(panel, -225);
-        Link(panel, "Already have an account?", -252, UiTheme.OrangeDeep, () => { if (!working) Show(View.Login); }, TextAnchor.MiddleLeft);
+        Link(panel, "Already have an account?", -252, UiTheme.OrangeBurnt, () => { if (!working) Show(View.Login); }, TextAnchor.MiddleLeft);
         regConfirm.onSubmit.AddListener(_ => CreateAccount());
     }
 }

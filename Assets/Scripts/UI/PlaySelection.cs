@@ -130,11 +130,11 @@ public class PlaySelection : MonoBehaviour
             var boat = UiAssets.Current.boatIcon;
             if (boat != null)
             {
-                var icon = UiKit.Image("Icon", title.transform, UiTheme.White, boat);
+                var icon = UiKit.Image("Icon", title.transform, UiTheme.On(UiTheme.TitleOrange), boat);
                 icon.preserveAspect = true;
                 UiKit.Place(icon.rectTransform, UiKit.Left, new Vector2(62, 0), new Vector2(26, 22));
             }
-            var t = UiKit.Label("Label", title.transform, "BAYANIHAN: DISASTER RESCUE", UiTheme.TitleSize - 4, UiTheme.White, TextAnchor.MiddleCenter, heading: true);
+            var t = UiKit.Label("Label", title.transform, "BAYANIHAN: DISASTER RESCUE", UiTheme.TitleSize - 4, UiTheme.On(UiTheme.TitleOrange), TextAnchor.MiddleCenter, heading: true);
             UiKit.Inset(t.rectTransform, 50, 0, 10, 0);
         }
 
@@ -143,7 +143,7 @@ public class PlaySelection : MonoBehaviour
         panel.gameObject.AddComponent<Shadow>().effectColor = new Color(0, 0, 0, 0.25f);
 
         var head = UiKit.Panel("Header", panel.transform, UiTheme.TitleOrange, UiTheme.RadiusBoard);
-        var headText = UiKit.Label("Label", head.transform, header, UiTheme.TitleSize - 2, UiTheme.White, TextAnchor.MiddleLeft, heading: true);
+        var headText = UiKit.Label("Label", head.transform, header, UiTheme.TitleSize - 2, UiTheme.On(UiTheme.TitleOrange), TextAnchor.MiddleLeft, heading: true);
         headText.textWrappingMode = TMPro.TextWrappingModes.NoWrap;
         float textLeft = grid ? 46f : 16f;
         UiKit.Place(head.rectTransform, UiKit.TopLeft, Vector2.zero, new Vector2(headText.preferredWidth + textLeft + 22f, 34));
@@ -152,7 +152,7 @@ public class PlaySelection : MonoBehaviour
         if (grid)
             for (int i = 0; i < 4; i++)
             {
-                var square = UiKit.Panel("Grid", head.transform, UiTheme.White, 2f);
+                var square = UiKit.Panel("Grid", head.transform, UiTheme.On(UiTheme.TitleOrange), 2f);
                 UiKit.Place(square.rectTransform, UiKit.Left, new Vector2(16 + (i % 2) * 11, i < 2 ? 5.5f : -5.5f), new Vector2(9, 9));
             }
 

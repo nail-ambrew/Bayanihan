@@ -80,7 +80,7 @@ Assets in `Assets/Art/Resources/Looks`. `TyphoonWeather` blends from its calm lo
 ## Interface
 
 - Icons with one-word labels, as in the team's "Bayanihan UI" Figma file. Orange chips, cream cards, dark pills.
-- Text at least 4.5:1 against what is behind it. Colour is never the only sign: every state also has an icon or a word.
+- Text at least 4.5:1 against what is behind it: ink on orange, white on dark (`UiTheme.On` picks). Colour is never the only sign: every state also has an icon or a word.
 
 ## Readability, in every look
 
@@ -88,6 +88,9 @@ Assets in `Assets/Art/Resources/Looks`. `TyphoonWeather` blends from its calm lo
 2. A live wire shows its red water and its sparks from 25 m.
 3. The objective marker never sits on a background of its own colour.
 4. Fog hides distance, never the next thing to do.
+5. Anything see-through that must show over the flood (sparks, cables, markers, foam) needs a render queue after the water's
+   3000. Without one the flood paints over it, and it seems to vanish.
+6. Pale bars and icons sit on a dark track, never straight on cream.
 
 ## Performance budgets
 

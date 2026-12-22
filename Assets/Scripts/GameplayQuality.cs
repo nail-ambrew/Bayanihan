@@ -7,7 +7,7 @@ using UnityEngine.Rendering.Universal;
 /// How much the missions draw, from the GRAPHICS setting (Low, Medium, High). Each phone build has only one Unity quality
 /// level (Mobile) and each PC build only one (PC), so the setting does its work here, at run time: a shorter view and
 /// thicker fog, fewer shadows, a harder house cull and less grass and undergrowth on Low. High changes almost nothing, so the
-/// PC picture is the one the map was built for: only the LOD bias is 0.75 rather than the PC level's 2: in the
+/// PC picture is the one the map was built for: only the LOD bias is 0.65 rather than the PC level's 2: in the
 /// storm nothing further out can be told apart, and it draws far fewer objects. Change the numbers here to retune a preset (see "Running on phones" in
 /// Docs/Project/Overview.md for what each one costs).
 /// </summary>
@@ -19,7 +19,7 @@ public struct GameplayQuality
     public float fogFloor;
     /// <summary>Whether the gameplay camera draws shadows.</summary>
     public bool shadows;
-    /// <summary>The LOD bias (0 = the quality level's own: 1 on phones, 2 on PC; High sets 0.75). Lower drops the row houses and other LOD-culled objects out nearer.</summary>
+    /// <summary>The LOD bias (0 = the quality level's own: 1 on phones, 2 on PC; High sets 0.65). Lower drops the row houses and other LOD-culled objects out nearer.</summary>
     public float lodBias;
     /// <summary>Multiplies every grass and undergrowth draw distance.</summary>
     public float foliageDistance;
@@ -34,10 +34,10 @@ public struct GameplayQuality
     { farClip = 140f, fogFloor = 0.0125f, shadows = false, lodBias = 0.3f, foliageDistance = 0.25f, foliageDensity = 0.2f, msaa = false };
 
     public static readonly GameplayQuality Medium = new GameplayQuality
-    { farClip = 280f, fogFloor = 0.0062f, shadows = true, lodBias = 0.7f, foliageDistance = 0.6f, foliageDensity = 0.7f, msaa = true };
+    { farClip = 280f, fogFloor = 0.0062f, shadows = true, lodBias = 0.5f, foliageDistance = 0.6f, foliageDensity = 0.7f, msaa = true };
 
     public static readonly GameplayQuality High = new GameplayQuality
-    { farClip = 0f, fogFloor = 0f, shadows = true, lodBias = 0.75f, foliageDistance = 1f, foliageDensity = 1f, msaa = true, reflections = true };
+    { farClip = 0f, fogFloor = 0f, shadows = true, lodBias = 0.65f, foliageDistance = 1f, foliageDensity = 1f, msaa = true, reflections = true };
 
     public static GameplayQuality For(int setting) => setting <= 0 ? Low : setting == 1 ? Medium : High;
 

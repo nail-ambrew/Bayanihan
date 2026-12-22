@@ -109,7 +109,7 @@ void BayanihanFragment(Varyings input, out half4 outColor : SV_Target0
     // The sky in the wet film. Lit's own reflection is off (the scenes have no baked one), so this is the only one.
     half ndv = saturate(dot(d.normalWS, d.viewDirectionWS));
     half grazing = pow(1.0h - ndv, 4.0h);
-    half film = s.smoothness * s.smoothness * (0.05h + 0.55h * grazing) * _BayanihanSkyTop.a;
+    half film = s.smoothness * s.smoothness * (lerp(0.05h, 0.2h, up * up * wet) + 0.55h * grazing) * _BayanihanSkyTop.a;     // standing water on tops
     half3 sky = BayanihanSkyGradient(reflect(-d.viewDirectionWS, d.normalWS));
     color.rgb += sky * film * s.occlusion * lerp(half3(1, 1, 1), s.albedo * 2.0h, s.metallic);
 

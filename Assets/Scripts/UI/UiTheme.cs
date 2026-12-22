@@ -14,8 +14,8 @@ public static class UiTheme
     /// <summary>Buttons, headers, the loading bar: the Bayanihan orange.</summary>
     public static readonly Color Orange      = Hex(0xF0, 0x9A, 0x47);
     public static readonly Color OrangeDeep  = Hex(0xD9, 0x7C, 0x2A);
-    /// <summary>The logo's dark outline and pressed buttons.</summary>
-    public static readonly Color OrangeBurnt = Hex(0xA8, 0x55, 0x14);
+    /// <summary>Orange words on cream, paper, white or a picked green card (dark enough for 4.5:1 on each), and the logo's dark outline.</summary>
+    public static readonly Color OrangeBurnt = Hex(0x8A, 0x43, 0x0E);
     /// <summary>The Equipment panel.</summary>
     public static readonly Color Brown       = Hex(0x9C, 0x62, 0x2F);
     public static readonly Color BrownDark   = Hex(0x6B, 0x41, 0x1E);
@@ -114,11 +114,25 @@ public static class UiTheme
     /// <summary>The thin brown edge round the cards and panels of the loadout.</summary>
     public static readonly Color CardEdge = new Color(0x6B / 255f, 0x41 / 255f, 0x1E / 255f, 0.45f);
     public static readonly Vector2 EdgeWidth = new Vector2(1f, -1f);
-    /// <summary>The drop under a white title on an orange board or bar.</summary>
-    public static readonly Color TitleShadow = new Color(0xA8 / 255f, 0x55 / 255f, 0x14 / 255f, 0.7f);
 
     static Color Hex(int r, int g, int b) => new Color(r / 255f, g / 255f, b / 255f);
 
     /// <summary>A colour with a different alpha.</summary>
     public static Color Fade(Color c, float alpha) => new Color(c.r, c.g, c.b, alpha);
+
+    /// <summary>Words and icons on a fill: ink or white, whichever reads better. On every orange that is ink (white is under 3.1:1).</summary>
+    public static Color On(Color fill) => Contrast(Ink, fill) > Contrast(White, fill) ? Ink : White;
+
+    /// <summary>The WCAG contrast ratio of two solid colours, 1 to 21. Text needs 4.5.</summary>
+    public static float Contrast(Color a, Color b)
+    {
+        float la = Luminance(a), lb = Luminance(b);
+        return (Mathf.Max(la, lb) + 0.05f) / (Mathf.Min(la, lb) + 0.05f);
+    }
+
+    static float Luminance(Color c)
+    {
+        c = c.linear;
+        return 0.2126f * c.r + 0.7152f * c.g + 0.0722f * c.b;
+    }
 }

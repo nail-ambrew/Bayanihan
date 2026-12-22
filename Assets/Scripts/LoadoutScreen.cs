@@ -243,7 +243,7 @@ public class LoadoutScreen : MonoBehaviour
             bool on = b.map == MapChoice.Selected;
             b.outline.enabled = on;
             b.back.color = on ? UiTheme.Orange : UiTheme.CreamLight;
-            b.label.color = on ? UiTheme.White : UiTheme.OrangeDeep;
+            b.label.color = on ? UiTheme.On(UiTheme.Orange) : UiTheme.OrangeBurnt;
         }
     }
 
@@ -270,7 +270,9 @@ public class LoadoutScreen : MonoBehaviour
     {
         safe = UiKit.NewCanvas("LoadoutCanvas", 0, out var canvas);
         UiKit.Background(canvas.transform);
-        var dim = UiKit.Image("Dim", canvas.transform, new Color(0, 0, 0, 0.18f));
+        // Darker at the top, where the back arrow sits on the bright sky.
+        var dim = UiKit.Image("Dim", canvas.transform, UiTheme.White,
+                              UiKit.VerticalGradient(UiTheme.Fade(UiTheme.Scrim, 0.87f), UiTheme.Fade(UiTheme.Scrim, 0.45f)));
         UiKit.Stretch(dim.rectTransform);
         dim.transform.SetSiblingIndex(1);
 
@@ -285,9 +287,8 @@ public class LoadoutScreen : MonoBehaviour
     {
         var bar = UiKit.Panel("Header_" + text, parent, UiTheme.Orange, UiTheme.RadiusCard);
         UiKit.Place(bar.rectTransform, UiKit.TopLeft, new Vector2(x, -HeaderY), new Vector2(width, HeaderH));
-        var label = UiKit.Label("Label", bar.transform, text, UiTheme.TitleSize - 4, UiTheme.White, TextAnchor.MiddleCenter, heading: true);
+        var label = UiKit.Label("Label", bar.transform, text, UiTheme.TitleSize - 4, UiTheme.On(UiTheme.Orange), TextAnchor.MiddleCenter, heading: true);
         UiKit.Stretch(label.rectTransform);
-        label.TextShadow(UiTheme.TitleShadow);
         if (icon != null)
         {
             // icon to the left of the word, as in Figma
@@ -335,7 +336,7 @@ public class LoadoutScreen : MonoBehaviour
 
         var name = UiKit.Label("Name", back.transform, def.name, UiTheme.BodySize + 1, UiTheme.Ink, TextAnchor.LowerLeft, heading: true);
         UiKit.Place(name.rectTransform, UiKit.TopLeft, new Vector2(7, -46), new Vector2(103, 13));
-        var sub = UiKit.Label("Filipino", back.transform, def.filipino != def.name ? def.filipino : "", UiTheme.SmallSize, UiTheme.InkSoft, TextAnchor.LowerRight);
+        var sub = UiKit.Label("Filipino", back.transform, def.filipino != def.name ? def.filipino : "", UiTheme.SmallSize, UiTheme.BrownDark, TextAnchor.LowerRight);
         UiKit.Place(sub.rectTransform, UiKit.TopRight, new Vector2(-7, -46), new Vector2(60, 13));
         var desc = UiKit.Label("Description", back.transform, def.description, UiTheme.SmallSize, UiTheme.Ink, TextAnchor.UpperLeft);
         UiKit.Place(desc.rectTransform, UiKit.TopLeft, new Vector2(7, -60), new Vector2(103, CardH - 60f - (def.use != ItemUse.Passive ? 15f : 6f)));
@@ -344,14 +345,14 @@ public class LoadoutScreen : MonoBehaviour
         // How it is used, and the recommendation, in the corners.
         if (def.use != ItemUse.Passive)
         {
-            var badge = UiKit.Label("Badge", back.transform, def.BadgeText, UiTheme.SmallSize - 1, UiTheme.OrangeDeep, TextAnchor.LowerLeft, heading: true);
+            var badge = UiKit.Label("Badge", back.transform, def.BadgeText, UiTheme.SmallSize - 1, UiTheme.OrangeBurnt, TextAnchor.LowerLeft, heading: true);
             UiKit.Place(badge.rectTransform, UiKit.BottomLeft, new Vector2(7, 3), new Vector2(103, 11));
         }
         if (def.recommended)
         {
             var rec = UiKit.Panel("Rec", back.transform, UiTheme.GreenDeep, UiTheme.RadiusSmall);
             UiKit.Place(rec.rectTransform, UiKit.TopRight, new Vector2(-5, -5), new Vector2(24, 10));
-            var recText = UiKit.Label("Text", rec.transform, "REC", UiTheme.SmallSize - 1, UiTheme.White, TextAnchor.MiddleCenter, heading: true);
+            var recText = UiKit.Label("Text", rec.transform, "REC", UiTheme.SmallSize - 1, UiTheme.On(UiTheme.GreenDeep), TextAnchor.MiddleCenter, heading: true);
             UiKit.Stretch(recText.rectTransform);
         }
 
@@ -388,7 +389,7 @@ public class LoadoutScreen : MonoBehaviour
 
         // Dispatch: where, what, and the map.
         var dispatch = UiKit.Panel("Dispatch", p, UiTheme.Cream, UiTheme.RadiusPanel);
-        UiKit.Place(dispatch.rectTransform, UiKit.TopLeft, new Vector2(14, -(StageH + 16)), new Vector2(RightW - 28, 214 - StageH - 26));
+        UiKit.Place(dispatch.rectTransform, UiKit.TopLeft, new Vector2(14, -(StageH + 16)), new Vector2(RightW - 28, 214 - StageH - 20));
         var d = dispatch.transform;
 
         var pinArt = UiAssets.Current.dispatchIcon;
@@ -411,20 +412,33 @@ public class LoadoutScreen : MonoBehaviour
         titleText.Shrink(8);
 
         // The briefing and objectives are longer than the box at a size a phone can read, so they scroll under the
-        // title instead of shrinking to fit.
+        // title instead of shrinking to fit. The box holds the whole briefing; what is below it fades out over an arrow
+        // until it has been scrolled to, so a line never looks cut off.
         var briefing = UiKit.Rect("Briefing", d);
-        UiKit.Inset(briefing, 6, 38, 4, 5);
+        UiKit.Inset(briefing, 6, 36, 4, 2);
         var content = UiKit.Scroll(briefing, out briefingScroll, 3f, new RectOffset(2, 6, 0, 4));
         briefText = UiKit.Paragraph(content, "", UiTheme.SmallSize, UiTheme.Ink);
         briefText.name = "Text";
         metaText = UiKit.Paragraph(content, "", UiTheme.SmallSize - 1, UiTheme.InkSoft);
         metaText.name = "Meta";
+        metaText.textWrappingMode = TextWrappingModes.NoWrap;       // one line, so it fits under the briefing
+        metaText.Shrink(8);
         var line = UiKit.Image("Line", content, UiTheme.Rule);
         line.gameObject.AddComponent<LayoutElement>().preferredHeight = UiTheme.RuleThickness;
         var objHead = UiKit.Paragraph(content, "OBJECTIVES", UiTheme.BodySize, UiTheme.Ink, heading: true);
         objHead.name = "ObjectivesHead";
         objectivesText = UiKit.Paragraph(content, "", UiTheme.SmallSize, UiTheme.Ink);
         objectivesText.name = "Objectives";
+        var more = UiKit.Image("More", briefing, UiTheme.White, UiKit.VerticalGradient(UiTheme.Fade(UiTheme.Cream, 0f), UiTheme.Cream));
+        more.raycastTarget = false;
+        UiKit.Stretch(more.rectTransform);
+        more.rectTransform.anchorMax = new Vector2(1, 0);
+        more.rectTransform.offsetMax = new Vector2(0, 5);
+        var arrow = UiKit.Image("Arrow", more.transform, UiTheme.OrangeBurnt, UiKit.Triangle());
+        arrow.raycastTarget = false;
+        UiKit.Place(arrow.rectTransform, UiKit.Bottom, Vector2.zero, new Vector2(9, 5));
+        arrow.rectTransform.localScale = new Vector3(1, -1, 1);
+        briefingScroll.onValueChanged.AddListener(at => more.gameObject.SetActive(at.y > 0.02f));
 
         // RECOMMENDED PACK · CLEAR · LAUNCH
         float bw = 94f, by = -(PanelY + 214 + 14);

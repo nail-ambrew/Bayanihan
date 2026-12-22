@@ -298,10 +298,10 @@ public static class UiKit
         Color fill, ink;
         switch (style)
         {
-            case ButtonStyle.Secondary: fill = UiTheme.CreamLight; ink = UiTheme.OrangeDeep; break;
+            case ButtonStyle.Secondary: fill = UiTheme.CreamLight; ink = UiTheme.OrangeBurnt; break;
             case ButtonStyle.Go:        fill = UiTheme.Green; ink = UiTheme.Ink; break;
             case ButtonStyle.Link:      fill = new Color(0, 0, 0, 0); ink = UiTheme.InkSoft; break;
-            default:                    fill = UiTheme.Orange; ink = UiTheme.White; break;
+            default:                    fill = UiTheme.Orange; ink = UiTheme.On(fill); break;
         }
 
         var img = style == ButtonStyle.Link ? Image("Button_" + text, parent, fill) : Panel("Button_" + text, parent, fill, UiTheme.SmallRadius);
@@ -342,7 +342,7 @@ public static class UiKit
 
     /// <summary>
     /// One line of a Figma menu: the orange tab and a white word. The highlighted line (hovered, or the last one
-    /// tapped) becomes a full orange pill with cream text, as in the Figma frames.
+    /// tapped) becomes a full orange pill with dark text (cream, as in the Figma frames, does not read on it).
     /// </summary>
     public static UiMenuItem MenuItem(Transform parent, string text, UnityAction onClick, float height = 36f, float width = 170f)
     {
@@ -376,7 +376,7 @@ public static class UiKit
     }
 
     /// <summary>
-    /// The see-through orange board of the Figma "Mission Complete" frame: a white title across the top and a paper
+    /// The see-through orange board of the Figma "Mission Complete" frame: a dark title across the top and a paper
     /// card under it. The pages that have no frame of their own (How to Play, Settings, Credits, the full report)
     /// use it too. Returns the paper card; its heading goes in <paramref name="cardTitle"/>.
     /// </summary>
@@ -393,12 +393,11 @@ public static class UiKit
         brt.offsetMax = new Vector2(-43, -30);
         board.raycastTarget = true;
         float side = left > 230f ? 26f : 86f;      // a narrower board keeps less margin round its card
-        titleText = Label("Title", board.transform, title, UiTheme.TitleSize + 4, UiTheme.White, TextAnchor.MiddleCenter, heading: true);
+        titleText = Label("Title", board.transform, title, UiTheme.TitleSize + 4, UiTheme.On(UiTheme.Board), TextAnchor.MiddleCenter, heading: true);
         float titleSide = close != null ? 40f : 12f;     // clear of the back arrow, and centred all the same
         Inset(titleText.rectTransform, titleSide, 10, titleSide, 335 - 44);
-        titleText.TextShadow(UiTheme.TitleShadow);
         // A board can always be closed by tapping, not only with Esc or Android's back key: iOS has neither.
-        if (close != null) BackButton(board.transform, TopLeft, new Vector2(6, -8), close, 18f, UiTheme.White).name = "Close";
+        if (close != null) BackButton(board.transform, TopLeft, new Vector2(6, -8), close, 18f, UiTheme.On(UiTheme.Board)).name = "Close";
 
         var paper = Panel("Card", board.transform, UiTheme.Paper, UiTheme.RadiusPanel);
         Inset(paper.rectTransform, side, 56, side, 17);
@@ -418,7 +417,7 @@ public static class UiKit
     /// The orange back arrow at the top left of the sign-in card and the loadout: the Figma export when there is one,
     /// otherwise a drawn chevron. The touch target is bigger than the arrow.
     /// </summary>
-    /// <param name="colour">The drawn arrow's colour: orange on paper and over the street, white on an orange board.</param>
+    /// <param name="colour">The drawn arrow's colour: orange on paper and over the street, dark on an orange board.</param>
     public static Button BackButton(Transform parent, Vector2 anchor, Vector2 pos, UnityAction onClick, float size = 20f, Color? colour = null)
     {
         Color ink = colour ?? UiTheme.Orange;
@@ -993,7 +992,6 @@ public class UiMenuItem : MonoBehaviour, IPointerEnterHandler, IPointerExitHandl
         pillLeft = r;
         label = UiKit.Label("Label", rt, text, Mathf.RoundToInt(height * 0.45f), UiTheme.White, TextAnchor.MiddleLeft, heading: true);
         UiKit.Inset(label.rectTransform, textLeft, 0, 6, 0);
-        label.TextShadow(new Color(0, 0, 0, 0.35f));
 
         button = gameObject.AddComponent<Button>();
         button.targetGraphic = pill;
@@ -1035,7 +1033,9 @@ public class UiMenuItem : MonoBehaviour, IPointerEnterHandler, IPointerExitHandl
         bool on = hovered || Highlighted == this;
         pill.enabled = on;
         tab.enabled = !on;
-        label.color = on ? UiTheme.CreamLight : UiTheme.White;
+        label.color = on ? UiTheme.On(UiTheme.Orange) : UiTheme.White;
+        if (on) label.fontSharedMaterial = label.font.material;      // the shadow is for white over the street; it smudges dark letters
+        else label.TextShadow(new Color(0, 0, 0, 0.35f));
         label.rectTransform.offsetMin = new Vector2(on ? pillLeft : textLeft, 0);
         label.alignment = TextAlignmentOptions.Left;
     }
@@ -1081,7 +1081,7 @@ public class ChoiceRow : MonoBehaviour
         for (int i = 0; i < backs.Count; i++)
         {
             backs[i].color = i == selected ? UiTheme.Orange : UiTheme.CreamLight;
-            labels[i].color = i == selected ? UiTheme.White : UiTheme.OrangeDeep;
+            labels[i].color = i == selected ? UiTheme.On(UiTheme.Orange) : UiTheme.OrangeBurnt;
         }
     }
 }

@@ -130,7 +130,7 @@ public static class MenuCinematicBuilder
             b.transform.localRotation = Quaternion.identity;
             Strip(b);
         }
-        boatRig.gameObject.AddComponent<FloatOnWater>().offset = boat != null ? boatStart.y : 0.05f;
+        boatRig.gameObject.AddComponent<FloatOnWater>().offset = (boat != null ? boatStart.y : 0.05f) - 0.25f;      // a hull with its crew sits in the water, not on it
 
         SceneManager.SetActiveScene(scene);
         RenderSettings.skybox = lighting.sky;
