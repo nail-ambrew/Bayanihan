@@ -103,6 +103,9 @@ Measured with the capture tool, 1600 x 900. The Editor adds overhead, so the com
 | Phone, Medium (where phones start) | 800,000 | 2,300 | no slower than before; measure on a real phone |
 | Phone, Low | 200,000 | 600 | no slower than before, 33 ms on a phone (target) |
 
+`DrawBudgetTests` holds the triangles and draw calls beside every resident on both maps, looking six ways. At worst on 23 December 2026:
+High 1,660,000 / 2,324, Medium 771,000 / 1,555, Low 195,000 / 569.
+
 Memory for textures on a phone: 300 MB (target).
 
 ## What we learned from other games

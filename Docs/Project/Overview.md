@@ -57,16 +57,16 @@ map was built for (its LOD bias is 0.65, not the PC level's 2: see below). Phone
 | Camera far clip | 140 m | 280 m | the camera's own (1,000 m) |
 | Least fog density (exp²) | 0.0125 (95 % fog at 140 m) | 0.0062 | the weather's own |
 | Shadows | off | on | on |
-| LOD bias (houses drop out nearer) | 0.3 | 0.5 | 0.65 (the PC level's own is 2) |
-| Grass and plant draw distance | × 0.25 | × 0.6 | × 1 |
-| Grass and plants drawn | 20 % | 70 % | all |
+| LOD bias (houses drop out nearer) | 0.27 | 0.5 | 0.65 (the PC level's own is 2) |
+| Grass and plant draw distance | × 0.25 | × 0.5 | × 1 |
+| Grass and plants drawn | 20 % | 65 % | all |
 | MSAA | off | on | on |
 | Foam where the flood meets walls and people | off on phones | on | on |
 
 The far clip, shadows and MSAA are set on the mission's main camera just before it renders; the fog floor is applied
 by `TyphoonWeather`; the LOD bias is put back when the game quits (in the Editor it would otherwise outlive Play mode).
 Grass and plant tiles are shuffled once at load, so thinning draws an even share; a kind with one or two plants in a
-tile drops out, which is what saves the draw calls. Retune a preset in `Assets/Scripts/GameplayQuality.cs`.
+tile drops out. The undergrowth in view is drawn once per plant type (`InstancedFoliage`); only what can cast a shadow goes tile by tile. Retune a preset in `Assets/Scripts/GameplayQuality.cs`.
 
 The build also cuts the whole-map meshes (street surfaces and paint, lot tints, streams, plinths, long landmark
 blocks) into 64 m tiles (`MeshTiler`, run by `MapFinisher`; 14 meshes into 542 tiles, `Tiled_Meshes.asset`). A mesh is

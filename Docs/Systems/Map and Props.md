@@ -128,3 +128,4 @@ water: put it on a roof or the levee, or make it debris. Tests: `MabuhayLevelTes
 Manila (`Gameplay.unity`) is some 21,700 loose parts. **Bayanihan > Look > Merge Manila Map** (`MapMerger`) joins them by
 material and area into `Assets/Art/Meshes/Manila_Merged.asset`; `MergedMap` hides the loose parts' renderers when the game
 starts. Their colliders stay. **Run the menu again after changing the Manila map**, or the change will not show in Play mode.
+Small things (cables, rails, posters, lettering) are left out far off, by material name (`MergedMap.Small`).

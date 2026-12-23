@@ -215,13 +215,21 @@ public class VisualCaptureTests
         yield return WaitSeconds(0.5f);
         var cam = Camera.main;
         var brain = cam.GetComponent<CinemachineBrain>();
-        var chase = (cam.transform.position, cam.transform.rotation, cam.fieldOfView);
+        var all = new List<View>();                     // both of the swimmer's views, whichever one is chosen on this computer
+        var view = GameSettings.SwimView;
+        foreach (PlayerRescuer.PovMode mode in new[] { PlayerRescuer.PovMode.FirstPerson, PlayerRescuer.PovMode.ThirdPerson })
+        {
+            GameSettings.SwimView = mode;
+            yield return WaitSeconds(1.5f);
+            all.Add(new View(mode == PlayerRescuer.PovMode.FirstPerson ? "00_chase_camera" : "00_behind_swimmer", cam.transform.position,
+                             cam.transform.position + cam.transform.forward, cam.fieldOfView));
+        }
+        GameSettings.SwimView = view;
         if (brain != null) brain.enabled = false;
 
         var rt = new RenderTexture(Width, Height, 24, RenderTextureFormat.ARGB32);
         cam.targetTexture = rt;
         var csv = new StringBuilder("view,preset,triangles,draw_calls,batches,setpass,frame_ms\n");
-        var all = new List<View> { new View("00_chase_camera", chase.position, chase.position + chase.rotation * Vector3.forward, chase.fieldOfView) };
         all.AddRange(views.Where(v => !float.IsNaN(v.at.x)));
 
         int setting = GameSettings.Quality;

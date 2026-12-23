@@ -33,10 +33,10 @@ public struct GameplayQuality
     public bool waterline;
 
     public static readonly GameplayQuality Low = new GameplayQuality
-    { farClip = 140f, fogFloor = 0.0125f, shadows = false, lodBias = 0.3f, foliageDistance = 0.25f, foliageDensity = 0.2f, msaa = false };
+    { farClip = 140f, fogFloor = 0.0125f, shadows = false, lodBias = 0.27f, foliageDistance = 0.25f, foliageDensity = 0.2f, msaa = false };
 
     public static readonly GameplayQuality Medium = new GameplayQuality
-    { farClip = 280f, fogFloor = 0.0062f, shadows = true, lodBias = 0.5f, foliageDistance = 0.6f, foliageDensity = 0.7f, msaa = true, waterline = true };
+    { farClip = 280f, fogFloor = 0.0062f, shadows = true, lodBias = 0.5f, foliageDistance = 0.5f, foliageDensity = 0.65f, msaa = true, waterline = true };
 
     public static readonly GameplayQuality High = new GameplayQuality
     { farClip = 0f, fogFloor = 0f, shadows = true, lodBias = 0.65f, foliageDistance = 1f, foliageDensity = 1f, msaa = true, reflections = true, waterline = true };

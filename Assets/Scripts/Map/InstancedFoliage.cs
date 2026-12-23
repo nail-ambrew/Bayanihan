@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
 
 /// <summary>
 /// The undergrowth of a map - tall grass, low plants, bushes, vines, bananas: everything that grows but has nothing solid -
@@ -50,6 +51,13 @@ public class InstancedFoliage : MonoBehaviour
     readonly Dictionary<Vector2Int, Bucket> tiles = new Dictionary<Vector2Int, Bucket>();
     readonly Plane[] planes = new Plane[6];
     int built = -1;
+
+    /// <summary>What one part draws this frame: its plants from every tile in view, in one go.</summary>
+    sealed class Batch { public Matrix4x4[] at = new Matrix4x4[256]; public int count; public Bounds bounds; }
+
+    const int MostPerCall = 1023;
+    readonly List<Batch> batches = new List<Batch>();
+    readonly List<(float distance, Bucket tile)> inView = new List<(float, Bucket)>();
 
     public int Count => plants.Count;
 
@@ -154,20 +162,50 @@ public class InstancedFoliage : MonoBehaviour
         GeometryUtility.CalculateFrustumPlanes(cam, planes);
         Vector3 eye = cam.transform.position;
 
+        inView.Clear();
         foreach (var t in tiles.Values)
         {
             Vector3 c = t.bounds.center;
             float reach = t.reach * DistanceScale * QualityScale + Tile;
-            if (new Vector2(c.x - eye.x, c.z - eye.z).sqrMagnitude > reach * reach) continue;
+            float away = new Vector2(c.x - eye.x, c.z - eye.z).sqrMagnitude;
+            if (away > reach * reach) continue;
             if (!GeometryUtility.TestPlanesAABB(planes, t.bounds)) continue;
+            inView.Add((away, t));
+        }
+        inView.Sort((a, b) => a.distance.CompareTo(b.distance));      // near ones first, so they hide what is behind them
+
+        // A draw call per part and tile was half of the map's draw calls. Only what may cast a shadow still goes tile by
+        // tile, so that each shadow cascade can leave out the tiles it does not see.
+        while (batches.Count < parts.Count) batches.Add(new Batch());
+        foreach (var batch in batches) batch.count = 0;
+        var pipeline = UniversalRenderPipeline.asset;
+        float shadowReach = (pipeline != null ? pipeline.shadowDistance : 0f) + Tile;
+        foreach (var (_, t) in inView)
+        {
+            bool nearShadows = t.bounds.SqrDistance(eye) < shadowReach * shadowReach;
             foreach (var kv in t.byPart)
             {
                 int drawn = DrawnOf(kv.Value.Count);
                 if (drawn == 0) continue;
                 var part = parts[kv.Key];
-                var rp = new RenderParams(part.material) { shadowCastingMode = part.shadows ? ShadowCastingMode.On : ShadowCastingMode.Off, receiveShadows = true, worldBounds = t.bounds };
-                Graphics.RenderMeshInstanced(rp, part.mesh, part.submesh, kv.Value, drawn);
+                if (part.shadows && nearShadows)
+                {
+                    var rp = new RenderParams(part.material) { shadowCastingMode = ShadowCastingMode.On, receiveShadows = true, worldBounds = t.bounds };
+                    Graphics.RenderMeshInstanced(rp, part.mesh, part.submesh, kv.Value, drawn);
+                    continue;
+                }
+                var batch = batches[kv.Key];
+                if (batch.count == 0) batch.bounds = t.bounds; else batch.bounds.Encapsulate(t.bounds);
+                if (batch.at.Length < batch.count + drawn) Array.Resize(ref batch.at, Mathf.NextPowerOfTwo(batch.count + drawn));
+                kv.Value.CopyTo(0, batch.at, batch.count, drawn);
+                batch.count += drawn;
             }
+        }
+        for (int i = 0; i < parts.Count; i++)
+        {
+            var rp = new RenderParams(parts[i].material) { shadowCastingMode = ShadowCastingMode.Off, receiveShadows = true, worldBounds = batches[i].bounds };
+            for (int from = 0; from < batches[i].count; from += MostPerCall)
+                Graphics.RenderMeshInstanced(rp, parts[i].mesh, parts[i].submesh, batches[i].at, Mathf.Min(MostPerCall, batches[i].count - from), from);
         }
     }
 

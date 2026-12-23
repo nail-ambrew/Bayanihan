@@ -1,2 +1,3 @@
 view,preset,triangles,draw_calls,batches,setpass,frame_ms
-00_chase_camera,High,324760,793,792,38,9.39
+00_chase_camera,High,306248,742,741,38,7.13
+00_behind_swimmer,High,326797,836,835,40,7.98

@@ -1,3 +1,5 @@
 view,preset,triangles,draw_calls,batches,setpass,frame_ms
-00_chase_camera,Medium,325555,792,791,33,7.63
-00_chase_camera,Low,204085,487,486,27,6.28
+00_chase_camera,Medium,275533,688,687,34,5.88
+00_behind_swimmer,Medium,295154,776,775,36,7.76
+00_chase_camera,Low,118455,361,360,28,5.08
+00_behind_swimmer,Low,131891,384,383,29,6.75
