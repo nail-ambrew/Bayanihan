@@ -216,7 +216,7 @@ Shader "Bayanihan/FloodWater"
                 {
                     mirrored = BayanihanSky(normalize(r), sun.direction, TEXTURE2D_ARGS(_NoiseMap, sampler_NoiseMap));
                     mirrored *= lerp(0.55h, 1.0h, smoothstep(0.02h, 0.22h, r.y));
-                    mirrored *= half3(1.02h, 0.88h, 0.68h);     // silt just under the surface browns the grey sky
+                    mirrored *= lerp(half3(1.0h, 0.90h, 0.76h), half3(1.02h, 0.88h, 0.68h), _BayanihanDepth);     // silt browns the grey sky; less on phones, whose water has no foam or shore to say it is water
                 }
                 else mirrored = SampleSH(r);
             #if defined(_BAYANIHAN_MIRROR)
@@ -227,6 +227,8 @@ Shader "Bayanihan/FloodWater"
             #endif
                 half ndv = saturate(dot(n, v));
                 half fresnel = lerp(0.10h, 0.92h, pow(1.0h - ndv, 3.0h)) * _Reflection;
+                // Phones have no foam, no shore and no mirrored houses: more sky over darker silt, or the flood looks like soil.
+                if (_BayanihanDepth < 0.5h) { fresnel = lerp(0.2h, 1.0h, pow(1.0h - ndv, 2.0h)) * _Reflection; body *= 0.75h; }
 
                 half glint = pow(saturate(dot(n, normalize(sun.direction + v))), 320.0) * _Smoothness;
                 half3 lit = lerp(body, mirrored, fresnel) + sun.color * glint * 1.5h * sun.shadowAttenuation;

@@ -57,7 +57,8 @@ Barangay Mabuhay is generated from real map data; nothing on it is placed by han
    `Source Assets/Map Layout`. See [[Rebuilding Mabuhay]].
 6. **Foliage** — `FoliagePlanner`/`FoliageBuilder`: the Carmona Roadside Flora pack plus five low-poly trees, by
    habitat (yards, roadsides, banks, open lots), planted out to the levee. A grassland pass leaves no bare ground: tall
-   cogon/talahib stands (now and then a bush or a tree) wherever nothing grows, and low grass over all open ground.
+   cogon/talahib stands (now and then a bush or a tree) wherever nothing grows, and low grass over all open ground. The strip
+   between a street and a building close behind it is cut clear at the very end (`LookBuilder.DressMap`), so shopfronts show.
    Trees are objects with thin trunk colliders (layer 2); everything without a trunk is drawn instanced
    (`InstancedFoliage`, `GrassField`) so the scene stores one line per plant.
 7. **Props** — `PropPackImporter` (`Bayanihan > Props > Import Packs`) and `PropBuilder`:

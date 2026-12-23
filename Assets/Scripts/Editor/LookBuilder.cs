@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using UnityEditor;
@@ -195,9 +196,51 @@ public static class LookBuilder
                 EditorUtility.SetDirty(mesh);
             }
         }
+        int cut = ClearFronts(root.transform, layout);
         UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(root.scene);
         AssetDatabase.SaveAssets();
-        return fronts + " shopfronts, " + flags + " flags, " + wet + " road and vehicle parts.";
+        return fronts + " shopfronts, " + flags + " flags, " + wet + " road and vehicle parts, " + cut + " patches of grass cut before a building's front.";
+    }
+
+    /// <summary>
+    /// Cuts the grass on the strip between a street and a building close behind it, where it hid the shopfronts and hung
+    /// over the road. Done here, after the map is finished, so no other plant moves.
+    /// </summary>
+    static int ClearFronts(Transform root, BarangayLayout layout)
+    {
+        var lib = AssetDatabase.LoadAssetAtPath<PlaceholderLibrary>(PlaceholderBaker.LibraryPath);
+        var flora = FoliageBuilder.LoadLibrary();
+        if (lib == null || flora == null) return 0;
+        const float Near = 4f;          // wider leaves bare ground (MabuhayGroundTests)
+        var tall = new HashSet<GameObject>(flora.species.Where(s => s.group == FoliageGroup.TallGrass).Select(s => s.prefab));
+        var houses = MapGroups.Houses(root).Select(h => h.GetComponentInChildren<MeshRenderer>()).Where(r => r != null)
+                              .Select(r => { var b = r.bounds; b.Expand(new Vector3(Near * 2f, 100f, Near * 2f)); return b; }).ToList();
+        bool Fronts(Vector3 p)
+        {
+            var at = new Vector2(p.x, p.z);
+            return houses.Any(b => b.Contains(p)) &&
+                   layout.roads.Any(r => MapGeometry.DistanceToPolyline(r.points, at, out _) <= lib.roadWidths.For(r.roadClass) * 0.5f + Near) &&
+                   OutputAssetImporter.ProtectedZone(layout, at) == null;
+        }
+        int cut = 0;
+        foreach (var field in root.GetComponentsInChildren<InstancedFoliage>(true))
+        {
+            cut += field.plants.RemoveAll(p => tall.Contains(field.species[p.species].prefab) && Fronts(p.position));
+            EditorUtility.SetDirty(field);
+        }
+        foreach (var field in root.GetComponentsInChildren<GrassField>(true))
+        {
+            bool sloped = field.heights.Count == field.instances.Count;
+            for (int i = field.instances.Count - 1; i >= 0; i--)
+            {
+                if (!Fronts(new Vector3(field.instances[i].x, 0f, field.instances[i].y))) continue;
+                field.instances.RemoveAt(i);
+                if (sloped) field.heights.RemoveAt(i);
+                cut++;
+            }
+            EditorUtility.SetDirty(field);
+        }
+        return cut;
     }
 
     /// <summary>Still on a model file's own material. People keep theirs: they must stay brighter than the scenery.</summary>

@@ -342,6 +342,7 @@ public class SwimRescue : MonoBehaviour
             tether.receiveShadows = false;
             var shader = Shader.Find("Sprites/Default");
             tetherMaterial = new Material(shader != null ? shader : Shader.Find("Hidden/InternalErrorShader")) { color = new Color(0.86f, 0.72f, 0.42f) };
+            tetherMaterial.renderQueue = LiveWireZone.OverTheFlood;
             tether.sharedMaterial = tetherMaterial;
         }
         ShowTether(true);

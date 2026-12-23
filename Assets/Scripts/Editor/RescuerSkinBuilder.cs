@@ -42,7 +42,7 @@ public static class RescuerSkinBuilder
         { "ThighR", new[] { "ThighR", "ShinR" } }, { "ShinR", new[] { "ShinR", "FootR" } }, { "FootR", new[] { "ShinR", "FootR" } },
     };
 
-    static readonly string[] Arms = { "gloves", "jacket", "straps_buckles" };
+    static readonly string[] Arms = { "gloves", "jacket" };
 
     [MenuItem("Bayanihan/Rebuild Water Rescuer Skin")]
     public static void Rebuild()
@@ -245,6 +245,7 @@ public static class RescuerSkinBuilder
             case "knee_pads": return new[] { "Thigh" + s, "Shin" + s };
             case "pants": return new[] { "Hips", "ThighL", "ShinL", "ThighR", "ShinR" };
             case "whistle": return new[] { "Spine", "Chest" };
+            case "straps_buckles":          // the vest's own: with the arms' bones they ballooned off the waist
             case "life_vest": return new[] { "Hips", "Spine", "Chest" };
             default: return new[] { "Hips", "Spine", "Chest", "Neck", "UpperArmL", "ForearmL", "UpperArmR", "ForearmR" };
         }

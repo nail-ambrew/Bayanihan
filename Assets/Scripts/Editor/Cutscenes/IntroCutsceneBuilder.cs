@@ -222,7 +222,7 @@ public static class IntroCutsceneBuilder
         var beacon = Group("Beacon");
         var beaconMat = CutsceneKit.Lit("Mat_Beacon", new Color(1f, 0.95f, 0.8f), 0.1f, new Color(1f, 0.9f, 0.6f) * 6f);
         var beaconAt = map.boat + up * 2.4f;
-        CutsceneKit.Part(beacon, PrimitiveType.Sphere, beaconAt, Vector3.one * 0.5f, beaconMat);
+        CutsceneKit.Part(beacon, PrimitiveType.Sphere, beaconAt, Vector3.one * 0.18f, beaconMat);
         var beaconLight = new GameObject("BeaconLight").AddComponent<Light>();
         beaconLight.transform.SetParent(beacon, false);
         beaconLight.transform.position = beaconAt;
@@ -250,7 +250,7 @@ public static class IntroCutsceneBuilder
                                   new Vector2(6f, 9f), new Vector2(0.2f, 0.6f), new Vector2(8f, 14f), new Vector3(60f, 2f, 50f), 0f, 60),
         };
         var splash = CutsceneKit.Particles("FX_BoatLaunchSplash", fx, map.boat + map.fwd * 2f + up * 0.2f, soft,
-                                           new Color(0.85f, 0.85f, 0.8f, 0.9f), 120, new Vector2(0.5f, 1.1f), new Vector2(3f, 6f),
+                                           new Color(0.78f, 0.72f, 0.6f, 0.4f), 90, new Vector2(0.4f, 0.8f), new Vector2(1.5f, 3.5f),
                                            new Vector2(0.1f, 0.35f), new Vector3(1.6f, 0.1f, 0.6f), 1.2f, 160, loop: false);
         var sh = splash.shape; sh.shapeType = ParticleSystemShapeType.Cone; sh.angle = 35f;
         splash.transform.rotation = Quaternion.LookRotation(Vector3.up);

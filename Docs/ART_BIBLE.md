@@ -68,6 +68,7 @@ Assets in `Assets/Art/Resources/Looks`. `TyphoonWeather` blends from its calm lo
 
 - Colour from depth, murky within 1.4 m. The road shows faintly near the camera.
 - Reflects the sky everywhere, and the houses too on PC. Reflection is what stops it looking like sand.
+- Phones get more sky and darker silt in it, because they have no foam, shoreline or mirrored houses to say it is water.
 - Foam only where water meets something, and behind the boat. Rain rings follow the storm.
 - Waves stay low and simple: the boat's handling depends on them. **The wave maths is gameplay; art does not change it.**
 

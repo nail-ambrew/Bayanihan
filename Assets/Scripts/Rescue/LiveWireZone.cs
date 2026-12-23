@@ -198,7 +198,7 @@ public class LiveWireZone : MonoBehaviour
 
     // ------------------------------------------------------------------ what it looks like
     // The flood is see-through too, and paints over whatever is drawn before it.
-    const int OverTheFlood = (int)UnityEngine.Rendering.RenderQueue.Transparent + 10;
+    public const int OverTheFlood = (int)UnityEngine.Rendering.RenderQueue.Transparent + 10;
 
     void BuildVisuals()
     {

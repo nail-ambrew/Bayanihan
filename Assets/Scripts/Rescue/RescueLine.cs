@@ -95,7 +95,8 @@ public class RescueLine : MonoBehaviour
         var shader = Shader.Find("Sprites/Default");
         ropeMaterial = new Material(shader != null ? shader : Shader.Find("Hidden/InternalErrorShader"))
         {
-            color = new Color(0.86f, 0.72f, 0.42f)
+            color = new Color(0.86f, 0.72f, 0.42f),
+            renderQueue = LiveWireZone.OverTheFlood
         };
 
         var ropeGo = new GameObject("Rope");
