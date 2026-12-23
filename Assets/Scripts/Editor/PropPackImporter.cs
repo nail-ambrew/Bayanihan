@@ -346,6 +346,7 @@ public static class PropPackImporter
                 while (t.childCount == 1) t = t.GetChild(0);
                 var copy = t.Find(partName);
                 copy.SetParent(go.transform, true);
+                OpenHelmet(copy);
 
                 var b = Drawn(go);
                 if (b.size.x > b.size.z * 1.5f && b.size.x > 2f)
@@ -365,6 +366,19 @@ public static class PropPackImporter
             }
         }
         return made;
+    }
+
+    /// <summary>The pack's rescuers wear a box with a slit. Makes it a hard hat above the eyes, so they have a face like everyone else.</summary>
+    public static void OpenHelmet(Transform person)
+    {
+        var parts = person.GetComponentsInChildren<Transform>(true);
+        var shell = parts.FirstOrDefault(t => t.name == "helmet_shell");
+        if (shell == null) return;
+        shell.localScale = new Vector3(1f, 0.42f, 1f);
+        shell.localPosition = new Vector3(0f, 0.15f, -0.007f);
+        foreach (var t in parts)
+            if (t.name == "helmet_peak") t.localPosition = new Vector3(0f, 0.105f, 0.13f);
+            else if (t.name == "visor") t.gameObject.SetActive(false);
     }
 
     static Bounds Drawn(GameObject go)

@@ -29,15 +29,17 @@ public struct GameplayQuality
     public bool msaa;
     /// <summary>Whether the flood mirrors the houses (it always mirrors the sky). Needs the PC level's depth and colour textures.</summary>
     public bool reflections;
+    /// <summary>Whether a phone's gameplay camera keeps its depth, for the foam where the flood meets walls and people. PC always does.</summary>
+    public bool waterline;
 
     public static readonly GameplayQuality Low = new GameplayQuality
     { farClip = 140f, fogFloor = 0.0125f, shadows = false, lodBias = 0.3f, foliageDistance = 0.25f, foliageDensity = 0.2f, msaa = false };
 
     public static readonly GameplayQuality Medium = new GameplayQuality
-    { farClip = 280f, fogFloor = 0.0062f, shadows = true, lodBias = 0.5f, foliageDistance = 0.6f, foliageDensity = 0.7f, msaa = true };
+    { farClip = 280f, fogFloor = 0.0062f, shadows = true, lodBias = 0.5f, foliageDistance = 0.6f, foliageDensity = 0.7f, msaa = true, waterline = true };
 
     public static readonly GameplayQuality High = new GameplayQuality
-    { farClip = 0f, fogFloor = 0f, shadows = true, lodBias = 0.65f, foliageDistance = 1f, foliageDensity = 1f, msaa = true, reflections = true };
+    { farClip = 0f, fogFloor = 0f, shadows = true, lodBias = 0.65f, foliageDistance = 1f, foliageDensity = 1f, msaa = true, reflections = true, waterline = true };
 
     public static GameplayQuality For(int setting) => setting <= 0 ? Low : setting == 1 ? Medium : High;
 
@@ -50,6 +52,7 @@ public struct GameplayQuality
     static int baseLevel = -1;
     static readonly HashSet<Camera> shadowsOff = new HashSet<Camera>();
     static readonly HashSet<Camera> msaaOff = new HashSet<Camera>();
+    static readonly int DepthId = Shader.PropertyToID("_BayanihanDepth");
     static readonly Dictionary<Camera, (float own, float set)> farOwn = new Dictionary<Camera, (float own, float set)>();
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -112,11 +115,16 @@ public struct GameplayQuality
             RenderSettings.fogDensity = q.fogFloor;
     }
 
-    // Only the game's main camera in a mission: the menu, the loadout stage and the Scene view keep their own settings,
+    // Apart from telling the flood whether this camera has depth: only the game's main camera in a mission. The menu, the loadout stage and the Scene view keep their own settings,
     // and the cinematics have CinematicQuality. Cinemachine writes the lens every LateUpdate, so the clamp runs every frame.
     static void BeforeCamera(ScriptableRenderContext context, Camera cam)
     {
-        if (cam.cameraType != CameraType.Game || RescueManager.Instance == null || !cam.CompareTag("MainCamera")) return;
+        if (cam.cameraType != CameraType.Game) return;
+        var data = cam.GetComponent<UniversalAdditionalCameraData>();
+        bool gameplay = RescueManager.Instance != null && cam.CompareTag("MainCamera");
+        if (gameplay && data != null) data.requiresDepthOption = applied.waterline ? CameraOverrideOption.On : CameraOverrideOption.UsePipelineSettings;
+        if (data != null) Shader.SetGlobalFloat(DepthId, data.requiresDepthTexture ? 1f : 0f);      // the flood reads it only from a camera that has it
+        if (!gameplay) return;
         var q = applied;
 
         // Cinemachine sets the lens again every frame. A camera without it would keep the clamped value, so the clip it had
@@ -127,7 +135,6 @@ public struct GameplayQuality
         cam.farClipPlane = target;
         if (target < own) farOwn[cam] = (own, target); else farOwn.Remove(cam);
 
-        var data = cam.GetComponent<UniversalAdditionalCameraData>();
         if (data != null)
         {
             if (!q.shadows && data.renderShadows) { data.renderShadows = false; shadowsOff.Add(cam); }

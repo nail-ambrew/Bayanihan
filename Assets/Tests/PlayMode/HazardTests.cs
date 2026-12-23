@@ -339,6 +339,7 @@ public class HazardTests
         FloodCurrent.Instance.slackDistance = 0f;
 
         var plank = FloatingDebris.Spawn(DebrisKind.Plank, new Vector3(-60f, 0f, -6.5f));
+        Assert.LessOrEqual(plank.Body.maxDepenetrationVelocity, 1f, "a piece wedged against a wall is eased out, not shot into the air");
         yield return WaitSeconds(0.5f);
         float start = plank.transform.position.x;
 

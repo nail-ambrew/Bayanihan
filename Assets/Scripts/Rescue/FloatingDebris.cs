@@ -143,6 +143,8 @@ public class FloatingDebris : MonoBehaviour
         var body = root.AddComponent<Rigidbody>();
         body.mass = DebrisProps.Mass(kind);
         body.linearDamping = 0.2f;
+        // Wedged between a wall and somebody holding a post, a thin sheet would be pushed out at the default 10 m/s, metres into the air.
+        body.maxDepenetrationVelocity = 1f;
 
         var box = root.AddComponent<BoxCollider>();
         box.size = DebrisProps.Size(kind);

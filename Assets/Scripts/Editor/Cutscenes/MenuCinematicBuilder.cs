@@ -251,6 +251,12 @@ public static class MenuCinematicBuilder
         sparkLight.transform.SetParent(fx, false); sparkLight.transform.position = wire + Vector3.up * 0.6f;
         sparkLight.type = LightType.Point; sparkLight.color = new Color(0.75f, 0.85f, 1f); sparkLight.range = 9f; sparkLight.shadows = LightShadows.None;
         sparkLight.gameObject.AddComponent<LightFlicker>().baseIntensity = 2.5f;
+        // Gone before the team's shot, where the wire would hang across the logo and the menu.
+        sparks.transform.SetParent(cable, true); sparkLight.transform.SetParent(cable, true);
+        var wireTrack = timeline.CreateTrack<ActivationTrack>(null, "Downed Wire");
+        wireTrack.postPlaybackState = ActivationTrack.PostPlaybackState.Inactive;
+        director.SetGenericBinding(wireTrack, cable.gameObject);
+        var wireClip = wireTrack.CreateDefaultClip(); wireClip.start = 0; wireClip.duration = 16;
         var wake = CutsceneKit.Particles("FX_BoatWake", boatRig, Vector3.zero, soft, new Color(0.9f, 0.88f, 0.82f, 0.7f), 0,
                                          new Vector2(0.8f, 1.6f), new Vector2(0.5f, 1.5f), new Vector2(0.3f, 0.9f), new Vector3(1.4f, 0.1f, 0.3f), 0.2f, 300);
         wake.transform.localPosition = new Vector3(0f, 0.15f, -2f);

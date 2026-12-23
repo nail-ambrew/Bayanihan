@@ -13,6 +13,12 @@ public static class ColorGrade
     /// <summary>What the Settings page offers, in order. Index 0 is the default.</summary>
     public static readonly string[] Names = { "DEFAULT", "VIBRANT", "STORMY" };
 
+    /// <summary>A look to use instead of the player's own, without saving it (the visual captures). Null = the player's.</summary>
+    public static int? Override;
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    static void ResetOverride() => Override = null;
+
     struct Look
     {
         public float exposure, contrast, saturation, temperature, vignette;
@@ -43,7 +49,7 @@ public static class ColorGrade
     public static void ApplyToScene()
     {
         if (!Application.isPlaying) return;      // edits the Volumes' runtime copies, never the profile assets
-        var look = looks[GameSettings.ColorGrade];
+        var look = looks[Override ?? GameSettings.ColorGrade];
         foreach (var volume in Object.FindObjectsByType<Volume>(FindObjectsSortMode.None))
             if (volume.isGlobal && (volume.HasInstantiatedProfile() || volume.sharedProfile != null))
                 Apply(volume.profile, look);      // .profile is the Volume's own runtime copy

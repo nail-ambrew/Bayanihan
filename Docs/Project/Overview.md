@@ -61,6 +61,7 @@ map was built for (its LOD bias is 0.65, not the PC level's 2: see below). Phone
 | Grass and plant draw distance | × 0.25 | × 0.6 | × 1 |
 | Grass and plants drawn | 20 % | 70 % | all |
 | MSAA | off | on | on |
+| Foam where the flood meets walls and people | off on phones | on | on |
 
 The far clip, shadows and MSAA are set on the mission's main camera just before it renders; the fog floor is applied
 by `TyphoonWeather`; the LOD bias is put back when the game quits (in the Editor it would otherwise outlive Play mode).

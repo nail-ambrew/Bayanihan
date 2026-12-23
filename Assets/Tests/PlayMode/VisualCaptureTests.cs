@@ -52,6 +52,10 @@ public class VisualCaptureTests
 
     const int Width = 1600, Height = 900;
 
+    // Always the DEFAULT look, whatever the COLOR setting is on this computer, or two sets cannot be compared.
+    [SetUp] public void DefaultColours() => ColorGrade.Override = 0;
+    [TearDown] public void OwnColours() => ColorGrade.Override = null;
+
     [UnityTest, Timeout(600000)]
     public IEnumerator Mabuhay_views()
     {
@@ -143,7 +147,10 @@ public class VisualCaptureTests
     public IEnumerator Intro_film()
     {
         IntroFlow.Arm();
-        yield return MabuhayTestHelpers.LoadMabuhay();
+        PlayerRescuer.StartAboardOverride = null;           // at the helm, as the game starts
+        MapChoice.Select(MapChoice.MabuhayId);
+        yield return SceneManager.LoadSceneAsync(MapChoice.MabuhayScene, LoadSceneMode.Single);
+        yield return null;
         yield return WaitUntil(() => IntroCutscene.Current != null && IntroCutscene.Current.Started, 30f, "the intro film");
         yield return Film("intro", IntroCutscene.Current.manager.Director, 2f, 5f, 8f, 11f, 14f, 18f, 21f, 25f, 30f, 35f, 39f, 43f, 47f, 51f);
         IntroFlow.Disarm();

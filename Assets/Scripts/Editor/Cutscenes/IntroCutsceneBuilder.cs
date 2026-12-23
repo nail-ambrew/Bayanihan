@@ -203,7 +203,7 @@ public static class IntroCutsceneBuilder
 
         // The water and the post, where the mission finds Joy and Ben.
         var waterJoy = Group("WaterJoy");
-        Spot(waterJoy, "Joy_Water", "C01", map.joyWater, map.benPost - map.joyWater, PoseOverlay.WaveForHelp, null, CharacterPose.Float, true, -0.35f);
+        Spot(waterJoy, "Joy_Water", "C01", map.joyWater, map.benPost - map.joyWater, PoseOverlay.WaveForHelp, null, CharacterPose.Float, true, -0.6f);      // the flood is still 0.25 m short of the mission's level in this shot
         var postBen = Group("PostBen");
         Spot(postBen, "Ben_Post", "C16", map.benPost, map.joyWater - map.benPost, PoseOverlay.ShoutCall, null, CharacterPose.Idle, true, -1.1f);
 

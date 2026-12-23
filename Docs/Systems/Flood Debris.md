@@ -8,5 +8,6 @@
 - `DebrisBarrier` is the jam across A. Mapalad Street: solid to the boat, not to the swimmer, never hides anyone.
 - **Layer 8, Debris.** Every piece and the jam are on it (`FloatingDebris.MoveToDebrisLayer`), and
   `CamerasLookPastDebris()` clears it from any camera deoccluder, so bumping debris never pulls the camera in.
+- A piece wedged against a wall is pushed out at 1 m/s at most (`maxDepenetrationVelocity`), or thin sheets shoot into the air.
 
 Tests: `HazardTests`, `CameraDebrisTests`, `MabuhayPropTests` (bucket and sheet float).

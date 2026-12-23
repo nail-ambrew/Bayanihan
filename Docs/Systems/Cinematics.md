@@ -23,7 +23,7 @@ and placeholders: `Assets/Cutscenes/REPORT.md`.
   `CutsceneHold.MaxSeconds`).
 - **Settings**: Play Intro (on), Reduce Motion (off), Subtitles (on). Lightning ≤ 3 flashes/s (`FlashLimiter`).
 - **Flood level**: `FloodLevel.Offset` (0 = mission level, -0.92 = just over the ground).
-- **Water**: `Water_Mabuhay.mat` uses `Bayanihan/FloodWater` (edge foam needs the depth texture: on for PC, off on Mobile).
+- **Water**: `Water_Mabuhay.mat` uses `Bayanihan/FloodWater` (edge foam needs the depth texture: always on for PC; on phones only in the missions, on Medium and High).
 - **Easy to get wrong**: the menu cinematic must not become the active scene (`SceneFlow.Reload` reloads the active
   scene). Batched meshes can't be read for triangle counts; use `GetIndexCount`. Tests that pause time leave
   `Time.timeScale` at 0 for later tests unless reset.
