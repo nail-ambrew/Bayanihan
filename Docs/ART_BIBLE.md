@@ -38,7 +38,8 @@ Reserved colours are never used at that strength on scenery. World colours stay 
 | Row house (fills the map) | 800 | shared palette |
 | Resident, rescuer | 8,000 | flat materials or 512 |
 | Jeepney, tricycle, boat | 8,000 | flat materials or 1024 |
-| Tree / bush / grass patch | 1,500 / 300 / 150 | flat materials |
+| Tree | 1,500 | flat materials |
+| Shrub, or a 3 m patch of grass or weeds | 1,600 near, 600 from 24 m, 300 from 62 m | one shared palette |
 | Street prop | 500 | flat materials |
 
 About 128 pixels a metre on what the player passes within 5 m, 64 beyond. ASTC on phones, with mipmaps.

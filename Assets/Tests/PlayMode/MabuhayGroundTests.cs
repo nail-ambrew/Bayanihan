@@ -48,10 +48,9 @@ public class MabuhayGroundTests
     [UnityTest]
     public IEnumerator No_bare_ground_where_nothing_is_built()
     {
-        var grass = Object.FindFirstObjectByType<GrassField>();
+        var grass = Object.FindObjectsByType<GrassField>(FindObjectsSortMode.None);
         var undergrowth = Object.FindFirstObjectByType<InstancedFoliage>();
-        Assert.IsNotNull(grass, "the map has its low grass");
-        Assert.Greater(grass.Count, 10000);
+        Assert.Greater(grass.Sum(g => g.Count), 10000, "the map has its grass");
         Assert.IsNotNull(undergrowth);
 
         // Every point of bare ground (nothing above it but the ground itself) has grass within 6 m.
@@ -65,11 +64,54 @@ public class MabuhayGroundTests
             if (hits.Length == 0 || hits.Any(h => h.collider.name != "Ground")) continue;     // built on, paved, walled, a tree...
             open++;
             var p = new Vector2(x, z);
-            if (grass.AnyWithin(p, 6f) || undergrowth.CountWithin(p, 6f) > 0) covered++;
+            if (grass.Any(g => g.AnyWithin(p, 6f)) || undergrowth.CountWithin(p, 6f) > 0) covered++;
             else if (misses.Count < 10) misses.Add(p);
         }
         Assert.Greater(open, 500, "there is open ground to check");
         Assert.GreaterOrEqual(covered, open * 0.95f, "bare ground: " + (open - covered) + " of " + open + " open points have nothing growing within 6 m, e.g. " + string.Join(" ", misses));
+        yield return null;
+    }
+
+    [UnityTest]
+    public IEnumerator The_greenery_is_varied_and_keeps_to_open_ground()
+    {
+        var greenery = Object.FindObjectsByType<GrassField>(FindObjectsSortMode.None).Single(g => g.name == "Greenery");
+        var kinds = GreeneryPlants.All;
+        Assert.AreEqual(kinds.Length, greenery.patches.Length);
+        Assert.AreEqual(greenery.Count, greenery.heights.Count);
+        Assert.AreEqual(greenery.Count, greenery.sizes.Count);
+        Assert.Zero(greenery.GetComponentsInChildren<Collider>().Length, "the boat goes through it");
+        var counts = greenery.instances.GroupBy(v => (int)v.w).ToDictionary(g => g.Key, g => g.Count());
+        for (int k = 0; k < kinds.Length; k++) Assert.Greater(counts.TryGetValue(k, out int n) ? n : 0, 20, kinds[k].name);
+
+        var layout = Layout();
+        var library = map.GetComponent<BarangayMockInfo>().settings.library;
+        var roads = layout.roads.Where(r => r.points.Count > 1).Select(r => (line: r.points.Select(p => p * scale).ToList(), half: library.roadWidths.For(r.roadClass) * 0.5f * scale)).ToList();
+        var kept = new[] { "r10749166", "r10977833", "r10749164" }
+            .SelectMany(id => layout.areas.Where(a => a.osmId == id).Select(a => a.outline).Concat(layout.landmarks.Where(l => l.id == id).Select(l => l.footprint)))
+            .Where(r => r != null && r.Count >= 3).Select(r => r.Select(p => p * scale).ToList()).ToList();
+        Assert.IsNotEmpty(kept);
+        var wrong = new List<string>();
+        for (int i = 0; i < greenery.Count; i++)
+        {
+            var v = greenery.instances[i];
+            var p = new Vector2(v.x, v.y);
+            // The streets on a sample: every plant against every street takes minutes.
+            if (i % 25 == 0 && kinds[(int)v.w].use != GreenUse.WallTop && roads.Any(r => MapGeometry.DistanceToPolyline(r.line, p, out _) < r.half)) wrong.Add(kinds[(int)v.w].name + " in a street at " + p);
+            if (kept.Any(r => MapGeometry.Contains(r, p) || MapGeometry.DistanceToPolyline(r, p, out _) < 5f)) wrong.Add(kinds[(int)v.w].name + " beside WalterMart or Macaria at " + p);
+        }
+        Assert.IsEmpty(wrong.Take(10));
+
+        // Long and short both grow within sight of most of it, not each in a corner of its own.
+        var patches = greenery.instances.Where(v => kinds[(int)v.w].use == GreenUse.Patch).ToList();
+        var seen = greenery.instances.Where(v => kinds[(int)v.w].use != GreenUse.Carpet).ToList();
+        int mixed = 0, looked = 0;
+        for (int i = 0; i < patches.Count; i += 40, looked++)
+        {
+            var near = seen.Where(o => (new Vector2(o.x, o.y) - new Vector2(patches[i].x, patches[i].y)).sqrMagnitude < 25f * 25f).Select(o => (int)o.w).Distinct().ToList();
+            if (near.Count >= 4 && near.Max(k => kinds[k].height) > 1.5f * near.Min(k => kinds[k].height)) mixed++;
+        }
+        Assert.Greater(mixed, looked * 0.8f, mixed + " of " + looked + " places have four kinds or more, some half as high again as others");
         yield return null;
     }
 

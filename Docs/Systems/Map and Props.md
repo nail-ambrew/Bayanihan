@@ -60,7 +60,8 @@ Barangay Mabuhay is generated from real map data; nothing on it is placed by han
    cogon/talahib stands (now and then a bush or a tree) wherever nothing grows, and low grass over all open ground. The strip
    between a street and a building close behind it is cut clear at the very end (`LookBuilder.DressMap`), so shopfronts show.
    Trees are objects with thin trunk colliders (layer 2); everything without a trunk is drawn instanced
-   (`InstancedFoliage`, `GrassField`) so the scene stores one line per plant.
+   (`InstancedFoliage`, `GrassField`) so the scene stores one line per plant. Step 11 puts the greenery in the place of this low
+   grass, tall grass and bushes; the trees, bananas and vines stay.
 7. **Props** — `PropPackImporter` (`Bayanihan > Props > Import Packs`) and `PropBuilder`:
    - jeepneys at the kerb of wide streets (never on the two mission streets, checked against `BoatReach`);
    - corrugated roof sheets leaning on shacks (no collider), buckets on roofs;
@@ -81,7 +82,7 @@ Barangay Mabuhay is generated from real map data; nothing on it is placed by han
    and raises the levee's crest above the edge. At the flood's start about 60 % of the map is under water: the east and
    the creek valley are deep, and the west and south are dry.
 
-9. **Sorting and NavMesh**: `MapFinisher`. Only the materials (`LookBuilder.DressMap`) and the roadsides come after it.
+9. **Sorting and NavMesh**: `MapFinisher`. Only the materials (`LookBuilder.DressMap`), the roadsides and the greenery come after it.
    - **Sorting:** it files the finished map by category under `BarangayMock`:
      - `Terrain`: the ground, the lot tints, the streams, and `Foundations` (the plinths);
      - `Roads`: the surfaces and paint, plus `Street Furniture`;
@@ -115,6 +116,19 @@ Barangay Mabuhay is generated from real map data; nothing on it is placed by han
       to the nearest houses.
     - **Cost:** one material (`Resources/Looks/Roadside.mat`) on one texture sheet, drawn by `Docs/Roadside/make_roadside_atlas.py`; one mesh a
       tile in `Roadside_Meshes.asset`. Kerbs, covers and lines have no colliders. Walls go at 75 m on Low, kerbs and lines at 65 m, in the fog.
+11. **Greenery**: `GreeneryBuilder` (`Foliage/Greenery`, a `GrassField`), last of all, and on its own from `Bayanihan > Foliage > Refresh
+    Greenery`. About 90,000 plants of 39 kinds on every open spot:
+    - **Kinds:** `GreeneryPlants`, one recipe each, made of the shapes in `GreeneryMesh`: short (three lawns, paragis, makahiya, wedelia,
+      daisies), medium (cogon, guinea grass, sedges, pigweed, ferns, gabi), long (talahib, tambo, cattails, napier), shrubs (gumamela,
+      santan, San Francisco, bougainvillea, papaya, kamoteng kahoy, pandan, tanglad), weeds at the foot of walls and creepers over them.
+    - **Where:** each kind has a range of ground above or below the flood (nothing is planted that the flood hides) and its own place in a
+      slow pattern over the map, so neighbouring stands are different mixes. Lower near houses and streets, long in the open. Under 0.5 m
+      before shopfronts and round landmarks on dry ground.
+    - **Not there:** streets, waterways, the places `FoliageBuilder.KeepClearOf` names, and WalterMart and Macaria with 7 m round them, which
+      keep the first grass and bushes.
+    - **Cost:** three versions of each plant (near, middle from 24 m, far from 62 m, nearer on phones), one material
+      (`Materials/Foliage/M_GrassGreenery.mat`), one draw call for each kind and version. No colliders: the boat goes through.
+    - A new plant is one line in `GreeneryPlants.All` and one method; then refresh, save the scene, and raise the count in `GreeneryPlantsTests`.
 
 **Performance.** All the houses of both packs share one material (`Assets/Materials/BAY_HousePalette_Shared.mat`): the
 180 models each carried an identical copy. Static batching therefore merges the rows. The 155 street models have a material
@@ -139,7 +153,7 @@ proportion. The Mabuhay flood uses its own murky, see-through material (`Water_M
 
 Keep in mind: the ground level is y −1 and the water y 0, but the ground rises and falls from that level
 (`MapHeightField.Sample`). On the mission route it is −1. Anything shorter than about 1.2 m on flooded ground is under
-water: put it on a roof or the levee, or make it debris. Tests: `MabuhayLevelTests`, `MabuhaySmokeTests`, `MabuhayPropTests`, `MabuhayGroundTests`, `MabuhayRowsTests`, `MabuhayLandmarkTests`, `MabuhayRoadsideTests`, EditMode `RoadNetworkTests`.
+water: put it on a roof or the levee, or make it debris. Tests: `MabuhayLevelTests`, `MabuhaySmokeTests`, `MabuhayPropTests`, `MabuhayGroundTests`, `MabuhayRowsTests`, `MabuhayLandmarkTests`, `MabuhayRoadsideTests`, EditMode `RoadNetworkTests`, `GreeneryPlantsTests`.
 
 ## Manila: merged for drawing
 

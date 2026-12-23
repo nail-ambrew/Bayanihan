@@ -235,6 +235,7 @@ public static class LookBuilder
         }
         foreach (var field in root.GetComponentsInChildren<GrassField>(true))
         {
+            if (field.name == GreeneryBuilder.FieldName) continue;      // has only low plants there
             bool sloped = field.heights.Count == field.instances.Count;
             for (int i = field.instances.Count - 1; i >= 0; i--)
             {

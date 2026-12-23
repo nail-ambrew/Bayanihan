@@ -98,6 +98,7 @@ Shader "Bayanihan/Foliage"
             #define BAYANIHAN_PLANT
             #define _ENVIRONMENTREFLECTIONS_OFF     // see BayanihanSurface.hlsl
 
+            #pragma shader_feature_local _BAYANIHAN_MEADOW
             #pragma shader_feature_local _NORMALMAP
             #pragma shader_feature_local_fragment _SURFACE_TYPE_TRANSPARENT
             #pragma shader_feature_local_fragment _ALPHATEST_ON

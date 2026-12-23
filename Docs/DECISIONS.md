@@ -61,3 +61,7 @@ Choices made without stopping to ask, newest last. Each says what, why, and how 
 | 53 | Landmarks and walled compounds keep their own front instead of a new wall. | They have walls and gates already. |
 | 54 | The mission's two streets get poles too, on the sidewalk's outer edge, clear of residents and the boat. | They had none of the lines the other streets have. |
 | 55 | Floating debris looks different but weighs, measures and floats as before. | Hull strikes and the jam are gameplay. |
+| 56 | The new greenery stops at WalterMart and Macaria (and 7 m round them); the first grass and bushes stay there, 7,877 grass patches among them. | The hard limit on those two areas. They hold the two largest fields on the map, so much of what the boat passes still looks as before: the owner's to decide. |
+| 57 | Trees, bananas and vines are kept; only the low grass, the tall grass and the bushes are replaced. | Trees have trunk colliders the boat and the residents' places were tested with. |
+| 58 | No plants float or drift, and none has a collider. | Floating things are debris, which is gameplay. |
+| 59 | Residents, hazards, the hall's landing and the boat's start keep their clear circles. | People to rescue must be seen. |

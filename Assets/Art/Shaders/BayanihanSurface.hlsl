@@ -13,7 +13,11 @@ Varyings BayanihanVertex(Attributes input)
     UNITY_SETUP_INSTANCE_ID(input);
     // Bends with height above the flood; every plant leans at its own moment.
     float3 ws = TransformObjectToWorld(input.positionOS.xyz);
+#if defined(_BAYANIHAN_MEADOW)
+    float reach = saturate(input.positionOS.y * 0.4);              // the greenery bends from its own root, wherever it stands
+#else
     float reach = saturate((ws.y - _BayanihanFloodY) * 0.22);
+#endif
     float t = _Time.y * (1.4 + _BayanihanWind.w);
     float wave = sin(t + ws.x * 0.35 + ws.z * 0.27) + 0.5 * sin(t * 2.7 + ws.x * 1.9 + ws.y * 1.3);
     ws.xz += _BayanihanWind.xz * (wave + 0.8) * reach * reach * 0.11 * _BayanihanWind.w;
@@ -81,6 +85,12 @@ void BayanihanFragment(Varyings input, out half4 outColor : SV_Target0
 
     half glass = s.smoothness;                     // as made, before the rain
     float3 p = d.positionWS;
+#if defined(_BAYANIHAN_MEADOW)
+    // Ground that is drier here and lusher there, in patches some tens of metres across: no field is one green.
+    half2 field = half2(sin(p.x * 0.047 + sin(p.z * 0.031) * 2.0), sin(p.z * 0.059 + sin(p.x * 0.026) * 2.0));
+    half dry = field.x + field.y;
+    s.albedo *= lerp(half3(1, 1, 1), half3(1.08, 1.02, 0.8), smoothstep(0.2h, 1.6h, dry)) * lerp(half3(1, 1, 1), half3(0.78, 0.95, 0.88), smoothstep(0.2h, 1.6h, -dry));
+#endif
     half up = saturate(d.normalWS.y);
 
     // The mud line: a ragged brown band the flood has left, darkest where the wall is still soaked.
@@ -88,7 +98,9 @@ void BayanihanFragment(Varyings input, out half4 outColor : SV_Target0
     float ragged = sin(p.x * 1.7 + p.z * 1.1) * 0.10 + sin(p.x * 4.3 - p.z * 3.7) * 0.05;
     half mud = (1.0h - smoothstep(0.25, 1.15 + ragged * 1.5, high)) * _BayanihanWet;
     half soaked = (1.0h - smoothstep(0.0, 0.22 + ragged * 0.5, high)) * _BayanihanWet;
-#if defined(BAYANIHAN_PLANT)
+#if defined(_BAYANIHAN_MEADOW)
+    mud = 0.0h; soaked = 0.0h;                     // the ground it grows from has none, and stained it is dark specks
+#elif defined(BAYANIHAN_PLANT)
     mud *= 0.4h; soaked *= 0.4h;
 #elif defined(_BAYANIHAN_PERSON)
     mud = 0.0h; soaked = 0.0h;
@@ -100,6 +112,9 @@ void BayanihanFragment(Varyings input, out half4 outColor : SV_Target0
     half wet = max(_BayanihanWet * lerp(0.75h, 1.0h, up), soaked);
 #if defined(_BAYANIHAN_PERSON)
     wet *= 0.35h;                                   // seen first, soaked second
+#endif
+#if defined(_BAYANIHAN_MEADOW)
+    porous *= 0.3h;                                 // water runs off a blade
 #endif
     s.albedo *= 1.0h - wet * porous * 0.5h;
 #if defined(BAYANIHAN_PLANT)

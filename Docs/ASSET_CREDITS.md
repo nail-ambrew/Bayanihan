@@ -38,3 +38,6 @@ Everything added is made in this project (shaders, code, generated textures). No
 The roadside texture sheet (`Assets/Art/Textures/Roadside_Color.png`, `Roadside_Normal.png`) is drawn from noise by
 `Docs/Roadside/make_roadside_atlas.py`. The two pictures the owner sent on 23 December 2026 (a block wall, a street with a fence of roofing
 sheets) were looked at for the idea only: no part of them is in it.
+
+The greenery (39 grasses, weeds, shrubs and creepers, `Assets/Generated/Grass/Greenery.asset`) is made by code, `GreeneryMesh` and
+`GreeneryPlants`: no model, picture or texture from elsewhere.
