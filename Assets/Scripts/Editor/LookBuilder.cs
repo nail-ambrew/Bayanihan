@@ -25,17 +25,22 @@ public static class LookBuilder
         PlaceholderBaker.EnsureFolder(Path.GetDirectoryName(NoisePath));
         var noise = Noise();
 
-        Look("Clear", 1f, "FFF1DC", "3F7FB5", "C9DDE3", "FFFFFF", "A9B6C2", 0.35f, "FFE6B3", "C3D4DB", "8FA9BD", "8A949A", "5C5A50", 0.15f);
-        Look("Flood", 0.6f, "E6E9E6", "66737C", "BCC4C3", "C6CDCE", "7C878D", 0.80f, "6E6A5C", "98A4A7", "929EA5", "7F878A", "55534A", 0.9f);
-        Look("Storm", 0.35f, "BFCBD6", "434D55", "8B9599", "949EA3", "4B555C", 0.95f, "20242A", "7A868C", "6C7880", "5E676C", "3F3F3A", 1f);
-        Look("Dusk", 0.7f, "FFB37A", "4A4A74", "F2A873", "F7B995", "6B5A78", 0.45f, "FF9A4D", "C99A86", "7A7596", "9A7F7C", "4E443F", 0.2f);
-        Look("Fire", 0.55f, "FFA766", "4C4038", "A8714A", "8A6A54", "3A302B", 0.90f, "FF7A2E", "8C6A52", "6B5A50", "7A6250", "4A3B30", 0f);
-        Look("Earthquake", 0.75f, "F3E6CF", "8FA0A6", "D9D0BC", "E4DCCB", "A9A294", 0.60f, "D8C49A", "C9BEA6", "9C9C94", "9A9484", "6A6252", 0f);
+        Look("Clear", 1f, "FFF1DC", 38f, "3F7FB5", "C9DDE3", "FFFFFF", "A9B6C2", 0.35f, "FFE6B3", 0.35f, "C3D4DB", "8FA9BD", "8A949A", "5C5A50", 0.15f);
+        Look("Flood", 0.95f, "FFC48A", 19f, "35414F", "8E9BA4", "B4BABF", "404B57", 0.84f, "FFB068", 0.85f, "7E8E99", "6B7F93", "5F6B77", "453F38", 0.9f);
+        Look("Storm", 0.5f, "DDBB98", 25f, "262F39", "68757F", "77838C", "2C353F", 0.95f, "B98A60", 0.6f, "5F6D78", "56677A", "4C5763", "35332F", 1f);
+        Look("Dusk", 0.9f, "FF9A5C", 10f, "3C3C66", "F29A66", "F7A987", "544666", 0.5f, "FF8A40", 0.95f, "B98676", "6A688E", "7E6A72", "41383A", 0.2f);
+        Look("Fire", 0.55f, "FFA766", 24f, "4C4038", "A8714A", "8A6A54", "3A302B", 0.9f, "FF7A2E", 0.9f, "8C6A52", "6B5A50", "7A6250", "4A3B30", 0f);
+        Look("Earthquake", 0.75f, "F3E6CF", 34f, "8FA0A6", "D9D0BC", "E4DCCB", "A9A294", 0.6f, "D8C49A", 0.6f, "C9BEA6", "9C9C94", "9A9484", "6A6252", 0f);
 
         var sky = AssetDatabase.LoadAssetAtPath<Material>(Looks + "/Sky.mat");
         if (sky == null) AssetDatabase.CreateAsset(sky = new Material(Shader.Find("Bayanihan/Sky")), Looks + "/Sky.mat");
         sky.SetTexture("_NoiseMap", noise);
         EditorUtility.SetDirty(sky);
+
+        var person = AssetDatabase.LoadAssetAtPath<Material>(Looks + "/Person.mat");       // the template for PeopleLook
+        if (person == null) AssetDatabase.CreateAsset(person = new Material(Shader.Find("Bayanihan/Surface")), Looks + "/Person.mat");
+        person.EnableKeyword("_BAYANIHAN_PERSON");
+        EditorUtility.SetDirty(person);
 
         int dressed = 0;
         foreach (var path in AssetDatabase.FindAssets("t:Material", MaterialFolders).Select(AssetDatabase.GUIDToAssetPath).Where(p => p.EndsWith(".mat")))
@@ -266,13 +271,13 @@ public static class LookBuilder
 
     // ------------------------------------------------------------------ data
 
-    static void Look(string name, float sunIntensity, string sun, string top, string horizon, string cloudLit, string cloudDark, float cover,
-                     string glow, string fog, string ambientSky, string ambientSide, string ambientGround, float wet)
+    static void Look(string name, float sunIntensity, string sun, float sunHeight, string top, string horizon, string cloudLit, string cloudDark, float cover,
+                     string glow, float haze, string fog, string ambientSky, string ambientSide, string ambientGround, float wet)
     {
         string path = Looks + "/" + name + ".asset";
         var l = AssetDatabase.LoadAssetAtPath<LightLook>(path);
         if (l == null) AssetDatabase.CreateAsset(l = ScriptableObject.CreateInstance<LightLook>(), path);
-        l.sunIntensity = sunIntensity; l.sun = Hex(sun); l.skyTop = Hex(top); l.skyHorizon = Hex(horizon);
+        l.sunIntensity = sunIntensity; l.sun = Hex(sun); l.sunHeight = sunHeight; l.haze = haze; l.skyTop = Hex(top); l.skyHorizon = Hex(horizon);
         l.cloudLit = Hex(cloudLit); l.cloudDark = Hex(cloudDark); l.cloudCover = cover; l.sunGlow = Hex(glow); l.fog = Hex(fog);
         l.ambientSky = Hex(ambientSky); l.ambientSide = Hex(ambientSide); l.ambientGround = Hex(ambientGround); l.wet = wet;
         EditorUtility.SetDirty(l);

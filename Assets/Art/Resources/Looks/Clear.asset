@@ -14,12 +14,15 @@ MonoBehaviour:
   m_EditorClassIdentifier: Bayanihan::LightLook
   sun: {r: 1, g: 0.94509804, b: 0.8627451, a: 1}
   sunIntensity: 1
+  sunHeight: 38
+  sunBearing: 230
   skyTop: {r: 0.24705882, g: 0.49803922, b: 0.70980394, a: 1}
   skyHorizon: {r: 0.7882353, g: 0.8666667, b: 0.8901961, a: 1}
   cloudLit: {r: 1, g: 1, b: 1, a: 1}
   cloudDark: {r: 0.6627451, g: 0.7137255, b: 0.7607843, a: 1}
   cloudCover: 0.35
   sunGlow: {r: 1, g: 0.9019608, b: 0.7019608, a: 1}
+  haze: 0.35
   fog: {r: 0.7647059, g: 0.83137256, b: 0.85882354, a: 1}
   ambientSky: {r: 0.56078434, g: 0.6627451, b: 0.7411765, a: 1}
   ambientSide: {r: 0.5411765, g: 0.5803922, b: 0.6039216, a: 1}

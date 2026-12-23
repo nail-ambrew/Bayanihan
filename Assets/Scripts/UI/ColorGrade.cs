@@ -21,18 +21,18 @@ public static class ColorGrade
 
     struct Look
     {
-        public float exposure, contrast, saturation, temperature, vignette;
+        public float exposure, contrast, saturation, temperature, vignette, toning;       // toning: cool shadows against warm lights, 0..1
         public Color filter;
     }
 
     static readonly Look[] looks =
     {
-        // DEFAULT: nearly neutral. The mood comes from the light looks (LightLook); this only adds a little depth.
-        new Look { exposure = 0.12f, contrast = 14f, saturation = 8f, temperature = 0f, vignette = 0.22f, filter = Color.white },
+        // DEFAULT: nearly neutral. The mood comes from the light looks (LightLook); this only adds depth.
+        new Look { exposure = 0.2f, contrast = 20f, saturation = 10f, temperature = 0f, vignette = 0.28f, toning = 0.6f, filter = Color.white },
         // VIBRANT: bolder colour and contrast, for small screens and bright rooms.
-        new Look { exposure = 0.35f, contrast = 26f, saturation = 45f, temperature = 6f, vignette = 0.2f, filter = new Color(1f, 0.985f, 0.96f) },
-        // STORMY: the original grey, darker typhoon mood.
-        new Look { exposure = -0.4f, contrast = 0f, saturation = -25f, temperature = 0f, vignette = 0.2f, filter = Color.white },
+        new Look { exposure = 0.35f, contrast = 26f, saturation = 45f, temperature = 6f, vignette = 0.24f, toning = 0.4f, filter = new Color(1f, 0.985f, 0.96f) },
+        // STORMY: the darkest and coldest, with the warm light left in.
+        new Look { exposure = -0.1f, contrast = 24f, saturation = -4f, temperature = -5f, vignette = 0.34f, toning = 0.8f, filter = Color.white },
     };
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
@@ -71,5 +71,16 @@ public static class ColorGrade
         if (!profile.TryGet<Vignette>(out var vignette)) vignette = profile.Add<Vignette>();
         vignette.active = true;
         vignette.intensity.Override(look.vignette);
+
+        if (!profile.TryGet<SplitToning>(out var tone)) tone = profile.Add<SplitToning>();
+        tone.active = true;
+        tone.shadows.Override(Color.Lerp(Color.gray, new Color(0.36f, 0.49f, 0.60f), look.toning));
+        tone.highlights.Override(Color.Lerp(Color.gray, new Color(0.62f, 0.51f, 0.38f), look.toning));
+
+        if (!profile.TryGet<Bloom>(out var bloom)) bloom = profile.Add<Bloom>();
+        bloom.active = true;
+        bloom.threshold.Override(0.95f);
+        bloom.intensity.Override(0.45f);
+        bloom.scatter.Override(0.62f);
     }
 }

@@ -8,7 +8,7 @@ Values marked **(target)** are goals; the measured ones are in `Screenshots/Visu
 1. **A real barangay, simplified.** Mid-poly shapes with real proportions and real materials: hollow block, GI sheet, grilles. Detail is in the shape and the colour, not in big textures.
 2. **Everything is wet.** The storm shows on every surface: darker walls, shiny roofs, a mud line above the flood. Water always reads as water.
 3. **People are the brightest thing.** Residents, hazards and objectives own the saturated colours. The world stays muted.
-4. **Heavy sky, warm people.** Cool, soft storm light against warm skin, vests, lamps and UI.
+4. **Heavy sky, low warm sun.** The storm breaks in the southwest: a low sun rakes in under a dark front, against cool blue shade. Warm skin, vests, lamps and UI on top of it.
 5. **Runs on a phone.** Every effect has a cheap version, and the cheap version is designed, not left over.
 
 ## Palette
@@ -16,7 +16,7 @@ Values marked **(target)** are goals; the measured ones are in `Screenshots/Visu
 | Use | Hex |
 |---|---|
 | Flood, shallow / deep / foam | `#745737` / `#5A4226` / `#CFC6B0` |
-| Storm sky, top / horizon / fog | `#56626B` / `#A3ADAF` / `#8A979C` |
+| Storm sky, top / horizon / fog | `#35414F` / `#8E9BA4` / `#7E8E99`, lit `#FFB068` towards the sun |
 | Clear sky, top / horizon | `#3F7FB5` / `#C9DDE3` |
 | Hollow block / plaster / road | `#A9A498` / `#C9C2B2` / `#4A4B4C` |
 | GI roof, new / rusted / painted green / painted red | `#8C9194` / `#8A5136` / `#4F6B58` / `#8E4A3C` |
@@ -48,6 +48,10 @@ About 128 pixels a metre on what the player passes within 5 m, 64 beyond. ASTC o
 - World surfaces use `Bayanihan/Surface`, plants `Bayanihan/Foliage`, the flood `Bayanihan/FloodWater`, the sky `Bayanihan/Sky`. All four take the weather from shared global values, so a new map or mission is wet and lit without any setup.
 - The first two keep URP Lit's property names: a material can go back to Lit by changing its shader.
 - Dry smoothness: walls 0.1, road 0.2, painted metal 0.35, GI sheet 0.45. Rain adds the rest. Metallic only on bare metal.
+- People use the same shader with `_BAYANIHAN_PERSON` (`PeopleLook` swaps it in when a character is made): more light in the
+  shade, a warm edge, no mud and no cap on their colours.
+- The low sun shows in the shaders too: leaves glow against it, edges catch it, ripples throw a little light on walls just
+  above the flood, and some window panes shine as if a lamp were on. The models' glass is found by its smoothness (over 0.75).
 - No pure black or white: keep base colours between 0.04 and 0.85.
 - No real brand names on signs.
 
@@ -57,12 +61,19 @@ Assets in `Assets/Art/Resources/Looks`. `TyphoonWeather` blends from its calm lo
 
 | Look | Sun | Sky | Fog | Used by |
 |---|---|---|---|---|
-| Clear | warm white, high | blue, few clouds | thin, pale | calm side of the storm |
-| Storm | cool, weak, soft | full dark cover | grey-blue | storm at its worst |
-| Flood | cool, weak, brighter horizon | broken grey cover | grey, slightly warm | the flood missions |
+| Clear | warm white, 38° | blue, few clouds | thin, pale | calm side of the storm |
+| Storm | dim, pale gold, 25° | full dark cover | grey-blue | storm at its worst |
+| Flood | gold, strong, 19° | dark front, broken and bright towards the sun | blue-grey, gold towards the sun | the flood missions |
 | Dusk | low orange | purple top, orange horizon | warm | ready, not used yet |
 | Fire | orange, dim | brown smoke | brown | ready for the fire missions |
 | Earthquake | pale, dusty | hazy white | tan dust | ready for the earthquake missions |
+
+`sunHeight` and `sunBearing` turn the scene's sun; `haze` is how much of the fog, cloud and water towards the sun it lights.
+Every shader fogs with `BayanihanFogColor`, so nothing shows as a line at the horizon. Lit materials get one fog colour, set
+each frame for the way the camera looks.
+
+The player's COLOR setting (`ColorGrade`) sits on top: DEFAULT, VIBRANT, or STORMY, the darkest. All three push the shadows cool
+and the lights warm.
 
 ## Water
 
@@ -77,6 +88,7 @@ Assets in `Assets/Art/Resources/Looks`. `TyphoonWeather` blends from its calm lo
 - Rain is thin and faint, denser far away than near. It never hides a resident within 40 m.
 - Splashes, mist and spray are soft and pale; smoke is grey-brown, dust is tan.
 - Lightning goes through `FlashLimiter`: at most three flashes a second, none with Reduce Motion.
+  Each flash draws a bolt in the sky ahead of the player; the sky itself brightens only a little, so the bolt shows.
 
 ## Interface
 
@@ -104,7 +116,8 @@ Measured with the capture tool, 1600 x 900. The Editor adds overhead, so the com
 | Phone, Low | 200,000 | 600 | no slower than before, 33 ms on a phone (target) |
 
 `DrawBudgetTests` holds the triangles and draw calls beside every resident on both maps, looking six ways. At worst on 23 December 2026:
-High 1,660,000 / 2,324, Medium 771,000 / 1,555, Low 195,000 / 569.
+High 1,804,000 / 2,863, Medium 767,000 / 1,610, Low 195,000 / 569. The low sun casts long shadows: they reach 70 m on PC and 30 m
+on phones (`m_ShadowDistance` of the two pipeline assets).
 
 Memory for textures on a phone: 300 MB (target).
 

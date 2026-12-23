@@ -54,6 +54,7 @@ public class CharacterSkin : ScriptableObject
 
         renderer.sharedMesh = mesh;
         renderer.sharedMaterials = materials;
+        PeopleLook.Dress(renderer);
         renderer.bones = bones;
         renderer.rootBone = anim.Bone("Hips");
         return true;

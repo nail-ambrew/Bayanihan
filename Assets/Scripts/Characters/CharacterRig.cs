@@ -129,6 +129,8 @@ public static class CharacterRig
         character.localPosition = Vector3.zero;        // drop the studio grid offset
         character.localRotation = Quaternion.identity;
 
+        foreach (var r in root.GetComponentsInChildren<Renderer>(true)) PeopleLook.Dress(r);
+
         if (library.stripNodeNames != null)
         {
             foreach (var strip in library.stripNodeNames)

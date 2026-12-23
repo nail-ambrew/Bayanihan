@@ -73,10 +73,13 @@ void BayanihanFragment(Varyings input, out half4 outColor : SV_Target0
 #endif
 
     // Scenery is never louder than the people in it: at most 60% saturation (Docs/ART_BIBLE.md); 0.62 in linear colour is under that.
+#if !defined(_BAYANIHAN_PERSON)
     half most = max(s.albedo.r, max(s.albedo.g, s.albedo.b)), least = min(s.albedo.r, min(s.albedo.g, s.albedo.b));
     half loud = (most - least) / max(most, 0.001h);
     s.albedo = lerp(dot(s.albedo, half3(0.3, 0.59, 0.11)).xxx, s.albedo, saturate(0.62h / max(loud, 0.001h)));
+#endif
 
+    half glass = s.smoothness;                     // as made, before the rain
     float3 p = d.positionWS;
     half up = saturate(d.normalWS.y);
 
@@ -87,12 +90,17 @@ void BayanihanFragment(Varyings input, out half4 outColor : SV_Target0
     half soaked = (1.0h - smoothstep(0.0, 0.22 + ragged * 0.5, high)) * _BayanihanWet;
 #if defined(BAYANIHAN_PLANT)
     mud *= 0.4h; soaked *= 0.4h;
+#elif defined(_BAYANIHAN_PERSON)
+    mud = 0.0h; soaked = 0.0h;
 #endif
     s.albedo = lerp(s.albedo, s.albedo * half3(0.62, 0.52, 0.38) + half3(0.016, 0.011, 0.005), mud * 0.9h);
 
     // Rain: what soaks it up goes darker, what does not goes shiny. Tops more than sides.
     half porous = 1.0h - s.smoothness;
     half wet = max(_BayanihanWet * lerp(0.75h, 1.0h, up), soaked);
+#if defined(_BAYANIHAN_PERSON)
+    wet *= 0.35h;                                   // seen first, soaked second
+#endif
     s.albedo *= 1.0h - wet * porous * 0.5h;
 #if defined(BAYANIHAN_PLANT)
     s.smoothness = lerp(s.smoothness, 0.3h, wet);
@@ -103,6 +111,8 @@ void BayanihanFragment(Varyings input, out half4 outColor : SV_Target0
     InitializeBakedGIData(input, d);
 #if defined(BAYANIHAN_PLANT)
     d.bakedGI *= 1.15h;                             // leaves let light through
+#elif defined(_BAYANIHAN_PERSON)
+    d.bakedGI *= 1.0h + 1.1h * _BayanihanSkyTop.a;   // people stay readable in the shade
 #endif
     half4 color = UniversalFragmentPBR(d, s);
 
@@ -113,7 +123,35 @@ void BayanihanFragment(Varyings input, out half4 outColor : SV_Target0
     half3 sky = BayanihanSkyGradient(reflect(-d.viewDirectionWS, d.normalWS));
     color.rgb += sky * film * s.occlusion * lerp(half3(1, 1, 1), s.albedo * 2.0h, s.metallic);
 
-    color.rgb = MixFog(color.rgb, d.fogCoord);
+    // The low sun of the storm's break (nothing without a weather: the glow is black).
+    half3 glow = _BayanihanSunGlow.rgb * _BayanihanSunGlow.a;
+    half3 sun = _MainLightPosition.xyz;
+    half against = saturate(dot(-d.viewDirectionWS, sun));                      // 1 looking into the light
+#if defined(BAYANIHAN_PLANT)
+    color.rgb += s.albedo * glow * (against * against * against * 1.6h + saturate(-dot(d.normalWS, sun)) * 0.35h);     // through the leaf
+#elif defined(_BAYANIHAN_PERSON)
+    color.rgb += glow * pow(1.0h - ndv, 2.5h) * (0.25h + against) * 0.55h;     // a warm edge round them
+#else
+    color.rgb += glow * grazing * against * against * 0.45h * s.occlusion;      // a bright edge on what stands against it
+    float away = distance(p, _WorldSpaceCameraPos);
+    // Light thrown up off the ripples onto walls just above the flood.
+    half band = saturate(1.0 - high / 1.9) * step(0.0, high) * (1.0h - up) * saturate(1.0 - away / 28.0);
+    [branch] if (band * _BayanihanSunGlow.a > 0.01h)
+    {
+        float t = _Time.y;
+        float along = p.x + p.z;
+        float bent = along * 5.0 + sin(p.y * 6.0 + t * 1.3) * 0.9 + sin(along * 2.1 - t * 0.8) * 1.4;
+        half net = abs(sin(bent + t * 0.9) + sin(p.y * 11.0 + sin(along * 3.7 + t) * 1.6 - t * 1.1)) * 0.5h;
+        net = (1.0h - net) * (1.0h - net);
+        color.rgb += s.albedo * glow * net * band * band * 0.2h;
+    }
+    // Lamps behind some of the windows. The models' glass is the only thing this smooth that stands upright and is no metal.
+    half pane = smoothstep(0.72h, 0.82h, glass) * (1.0h - s.metallic) * (1.0h - smoothstep(0.2h, 0.5h, abs(d.normalWS.y))) * smoothstep(1.2, 2.0, high);
+    half home = smoothstep(0.25h, 0.55h, sin(p.x * 0.61 + p.y * 0.9 + 1.7) * sin(p.z * 0.53 - p.y * 0.7 + 0.4));      // soft, so no pane is cut in half
+    color.rgb += half3(1.0, 0.56, 0.22) * pane * home * 0.9h * _BayanihanWet;
+#endif
+
+    color.rgb = MixFogColor(color.rgb, BayanihanFogColor(-d.viewDirectionWS), d.fogCoord);
     color.a = OutputAlpha(color.a, IsSurfaceTypeTransparent(_Surface));
     outColor = color;
 #ifdef _WRITE_RENDERING_LAYERS

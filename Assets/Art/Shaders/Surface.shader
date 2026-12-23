@@ -103,7 +103,7 @@ Shader "Bayanihan/Surface"
             #pragma shader_feature_local_fragment _EMISSION
             #pragma shader_feature_local_fragment _METALLICSPECGLOSSMAP
             #pragma shader_feature_local_fragment _OCCLUSIONMAP
-            #pragma shader_feature_local_fragment _BAYANIHAN_FACADE
+            #pragma shader_feature_local_fragment _ _BAYANIHAN_FACADE _BAYANIHAN_PERSON
 
             // Only what the game's scenes use (nothing is lightmapped), so builds stay small.
             #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE

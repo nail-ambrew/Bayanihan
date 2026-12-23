@@ -44,7 +44,12 @@ Shader "Bayanihan/Sky"
                 float3 dir = normalize(i.dir);
                 half3 col = BayanihanSky(dir, _MainLightPosition.xyz, TEXTURE2D_ARGS(_NoiseMap, sampler_NoiseMap));
                 // Meets the fog at the horizon, so the far edge of the map never shows as a line.
-                col = lerp(col, unity_FogColor.rgb, 1.0 - smoothstep(-0.02, 0.10, dir.y));
+                // Shafts of light fanning out from the sun, where the cloud lets them through.
+                float3 sun = _MainLightPosition.xyz, right = normalize(cross(float3(0, 1, 0), sun) + 1e-4), over = cross(sun, right);
+                float turn = atan2(dot(dir, over), dot(dir, right)), near = saturate(dot(dir, sun));
+                half shaft = SAMPLE_TEXTURE2D_LOD(_NoiseMap, sampler_NoiseMap, float2(turn * 0.15915, _Time.y * 0.003), 0).r;      // once round, so it meets itself
+                col += _BayanihanSunGlow.rgb * _BayanihanSunGlow.a * smoothstep(0.42, 0.8, shaft) * near * near * near * smoothstep(1.0, 0.93, near) * 0.6;
+                col = lerp(col, BayanihanFogColor(dir), 1.0 - smoothstep(-0.02, 0.10, dir.y));
                 return half4(col * _Exposure, 1);
             }
             ENDHLSL

@@ -53,7 +53,9 @@ public class VisualCaptureTests
     const int Width = 1600, Height = 900;
 
     // Always the DEFAULT look, whatever the COLOR setting is on this computer, or two sets cannot be compared.
-    [SetUp] public void DefaultColours() => ColorGrade.Override = 0;
+    // BAYANIHAN_COLOR=1 or 2 takes VIBRANT or STORMY instead.
+    [SetUp] public void DefaultColours() =>
+        ColorGrade.Override = int.TryParse(System.Environment.GetEnvironmentVariable("BAYANIHAN_COLOR"), out int look) ? look : 0;
     [TearDown] public void OwnColours() => ColorGrade.Override = null;
 
     [UnityTest, Timeout(600000)]

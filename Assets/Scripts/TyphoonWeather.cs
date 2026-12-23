@@ -67,6 +67,8 @@ public class TyphoonWeather : MonoBehaviour
     float current;
     float elapsed;
     float flash;
+    Vector2 boltWay = Vector2.up;       // where the lightning strikes (x east, y north), and which shape it has
+    float boltSeed;
 
     ParticleSystem rain;
     Transform rainTf;
@@ -139,6 +141,7 @@ public class TyphoonWeather : MonoBehaviour
         if (now != null) Destroy(now);
         LightLook.Clear();
         Shader.SetGlobalFloat(RainId, 0f);
+        Shader.SetGlobalVector(BoltId, Vector4.zero);
         if (builtRainMaterial != null) { Destroy(builtRainMaterial.mainTexture); Destroy(builtRainMaterial); }
     }
 
@@ -221,7 +224,7 @@ public class TyphoonWeather : MonoBehaviour
 
     /// <summary>The streaks are thinner than the rates were first tuned for, so more of them fall.</summary>
     const float DropsPerRate = 2.2f;
-    static readonly int WindId = Shader.PropertyToID("_BayanihanWind");
+    static readonly int WindId = Shader.PropertyToID("_BayanihanWind"), BoltId = Shader.PropertyToID("_BayanihanBolt");
 
     void UpdateRain()
     {
@@ -246,12 +249,14 @@ public class TyphoonWeather : MonoBehaviour
         if (current < MissionStorm) now.Blend(calmLook, missionLook, current / MissionStorm);
         else now.Blend(missionLook, stormLook, (current - MissionStorm) / (1f - MissionStorm));
         now.Push(flash);
+        Shader.SetGlobalVector(BoltId, new Vector4(boltWay.x, boltSeed, boltWay.y, flash));
 
         if (sun != null)
         {
             sun.intensity = baseSunIntensity * now.sunIntensity + flash * flashBrightness;
             sun.color = Color.Lerp(now.sun, Color.white, flash * 0.7f);
-            sun.shadowStrength = Mathf.Lerp(1f, 0.3f, now.cloudCover);      // thick cloud casts no hard shadows
+            sun.shadowStrength = Mathf.Lerp(1f, 0.72f, now.cloudCover);     // the sun shines in under the cloud; the rest of the sky fills
+            if (now.sunHeight > 0f) sun.transform.rotation = Quaternion.Euler(now.sunHeight, now.sunBearing + 180f, 0f);
         }
 
         float lift = 1f + flash * 0.8f;
@@ -263,8 +268,8 @@ public class TyphoonWeather : MonoBehaviour
         RenderSettings.fogMode = FogMode.ExponentialSquared;
         // Never thinner than the GRAPHICS setting's floor, which hides where a shortened view ends (GameplayQuality).
         RenderSettings.fogDensity = Mathf.Max(Mathf.Lerp(baseFog ? baseFogDensity : 0f, fogDensityAtMax, current), GameplayQuality.FogFloor);
-        RenderSettings.fogColor = Color.Lerp(now.fog, Color.white, flash * 0.6f);
-        skyMat.SetFloat("_Exposure", 1f + flash * 1.5f);
+        RenderSettings.fogColor = now.FogTowards(RainAnchor().forward, sun != null ? -sun.transform.forward : Vector3.up, flash);
+        skyMat.SetFloat("_Exposure", 1f + flash * 0.25f);      // the bolt has to stand out from it
     }
 
     // ------------------------------------------------------------------ waves
@@ -306,6 +311,10 @@ public class TyphoonWeather : MonoBehaviour
     /// </summary>
     IEnumerator Strike(float thunderDelay)
     {
+        // Somewhere ahead of the viewer, or nobody would see it. It is only as bright as the flash, so Reduce Motion hides it too.
+        Vector3 way = Quaternion.Euler(0f, Random.Range(-32f, 32f), 0f) * Vector3.ProjectOnPlane(RainAnchor().forward, Vector3.up).normalized;
+        boltWay = new Vector2(way.x, way.z);
+        boltSeed = Random.value;
         int flickers = Random.Range(1, 4);
         for (int i = 0; i < flickers; i++)
         {

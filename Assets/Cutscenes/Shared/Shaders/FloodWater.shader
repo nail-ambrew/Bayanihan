@@ -198,7 +198,8 @@ Shader "Bayanihan/FloodWater"
                 // the mud's own colour, lit
                 Light sun = GetMainLight(TransformWorldToShadowCoord(i.positionWS));
                 half shade = lerp(0.65h, 1.0h, sun.shadowAttenuation);
-                half3 light = sun.color * (saturate(dot(n, sun.direction)) * 0.5h + 0.2h) * shade + SampleSH(n);
+                half3 pale = lerp(sun.color, dot(sun.color, half3(0.3, 0.59, 0.11)).xxx, 0.55h * _BayanihanSkyTop.a);    // an orange sun turns brown water red
+                half3 light = pale * (saturate(dot(n, sun.direction)) * 0.5h + 0.2h) * shade + SampleSH(n);
                 half3 body = col.rgb * light;
 
                 // foam: a broken line where it meets something
@@ -215,8 +216,8 @@ Shader "Bayanihan/FloodWater"
                 if (_BayanihanSkyTop.a > 0.5h)
                 {
                     mirrored = BayanihanSky(normalize(r), sun.direction, TEXTURE2D_ARGS(_NoiseMap, sampler_NoiseMap));
-                    mirrored *= lerp(0.55h, 1.0h, smoothstep(0.02h, 0.22h, r.y));
-                    mirrored *= half3(1.02h, 0.88h, 0.68h);     // silt browns the grey sky
+                    mirrored *= lerp(_BayanihanDepth > 0.5h ? 0.55h : 0.95h, 1.0h, smoothstep(0.02h, 0.22h, r.y));
+                    mirrored *= half3(1.0h, 0.90h, 0.76h);     // silt browns the grey sky
                 }
                 else mirrored = SampleSH(r);
             #if defined(_BAYANIHAN_MIRROR)
@@ -228,15 +229,17 @@ Shader "Bayanihan/FloodWater"
                 half ndv = saturate(dot(n, v));
                 half fresnel = lerp(0.10h, 0.92h, pow(1.0h - ndv, 3.0h)) * _Reflection;
                 // Phones have no foam, no shore and no mirrored houses: more sky over darker silt, or the flood looks like soil.
-                if (_BayanihanDepth < 0.5h) { fresnel = lerp(0.2h, 1.0h, pow(1.0h - ndv, 2.0h)) * _Reflection; body *= 0.75h; }
+                if (_BayanihanDepth < 0.5h) { fresnel = lerp(0.2h, 1.0h, pow(1.0h - ndv, 2.0h)) * _Reflection; body *= 0.75h; mirrored *= half3(1.0h, 0.92h, 0.80h); }
 
-                half glint = pow(saturate(dot(n, normalize(sun.direction + v))), 320.0) * _Smoothness;
-                half3 lit = lerp(body, mirrored, fresnel) + sun.color * glint * 1.5h * sun.shadowAttenuation;
+                // The sun on the water: hard sparks, and the soft path of light they lie in.
+                half facing = saturate(dot(n, normalize(sun.direction + v)));
+                half glint = pow(facing, 320.0) * 1.5h + pow(facing, 36.0) * 0.16h * _BayanihanSunGlow.a;
+                half3 lit = lerp(body, mirrored, fresnel) + sun.color * glint * _Smoothness * sun.shadowAttenuation;
                 lit = lerp(lit, _FoamColor.rgb * light, foam * _FoamColor.a);
 
                 half alpha = saturate(max(col.a, foam * 0.9h) + fresnel * 0.6h);
                 alpha *= _BayanihanDepth > 0.5h ? saturate(under * 14.0) : 1.0h;      // no hard line at the bank
-                return half4(MixFog(lit, i.fog), alpha);
+                return half4(MixFogColor(lit, BayanihanFogColor(-v), i.fog), alpha);
             }
             ENDHLSL
         }
