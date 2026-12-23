@@ -13,7 +13,7 @@ using UnityEngine.SceneManagement;
 /// <item>tufts and weeds in the gaps, shrubs in the yards, weeds along the foot of the walls and creepers over some of them.</item>
 /// </list>
 /// It takes the place of the first low grass and of the tall grass and bushes of the foliage pack. Trees, bananas and vines stay
-/// where they are, and nothing changes in the WalterMart and Macaria zones. Nothing here is solid.
+/// where they are. In the WalterMart and Macaria zones it changes the plants too, and nothing else. Nothing here is solid.
 /// </summary>
 public static class GreeneryBuilder
 {
@@ -34,7 +34,6 @@ public static class GreeneryBuilder
         public float[] room;                // metres to the nearest thing that is not open ground
         public MapHeightField field;
         public float ground;
-        public List<List<Vector2>> kept;
         public readonly Dictionary<Vector2Int, List<Vector3>> placed = new Dictionary<Vector2Int, List<Vector3>>();    // x, z, radius
         public System.Random random = new System.Random(6011);
 
@@ -46,7 +45,6 @@ public static class GreeneryBuilder
             int x = Mathf.FloorToInt((p.x - area.xMin) / Cell), y = Mathf.FloorToInt((p.y - area.yMin) / Cell);
             return x < 0 || y < 0 || x >= w || y >= h ? -1 : y * w + x;
         }
-        public bool Protected(Vector2 p) => kept.Any(r => MapGeometry.Contains(r, p) || MapGeometry.DistanceToPolyline(r, p, out _) < 5f + 2f);     // the zone, its 5 m, and a plant's width
         public bool Crowded(Vector2 p, float radius)
         {
             var key = Vector2Int.FloorToInt(p / 4f);
@@ -74,7 +72,7 @@ public static class GreeneryBuilder
         Physics.SyncTransforms();
 
         var land = Survey(scene, settings, root.transform);
-        int cut = ClearOld(foliage, land);
+        int cut = ClearOld(foliage);
 
         var holder = new GameObject(FieldName);
         holder.transform.SetParent(foliage, false);
@@ -121,9 +119,6 @@ public static class GreeneryBuilder
         {
             area = Rect.MinMaxRect(edge.xMin * scale, edge.yMin * scale, edge.xMax * scale, edge.yMax * scale), ground = root.position.y,
             field = AssetDatabase.LoadAssetAtPath<MapHeightField>(settings.generatedFolder + "/" + TerrainBuilder.FieldName),
-            kept = InfillBuilder.Protected.SelectMany(z => layout.areas.Where(a => z.ids.Contains(a.osmId)).Select(a => a.outline)
-                                          .Concat(layout.landmarks.Where(m => z.ids.Contains(m.id)).Select(m => m.footprint)))
-                                          .Where(r => r != null && r.Count >= 3).Select(r => r.Select(p => p * scale).ToList()).ToList(),
         };
         l.w = Mathf.CeilToInt(l.area.width / Cell);
         l.h = Mathf.CeilToInt(l.area.height / Cell);
@@ -171,16 +166,6 @@ public static class GreeneryBuilder
         foreach (var w in layout.waterways) Along(w.points, lib.WaterWidth(w.kind) * 0.5f * scale, i => l.open[i] = false);
         // Residents, the hall's landing, the boat's start and the hazards stay easy to see and get to.
         foreach (var k in FoliageBuilder.KeepClearOf(scene)) Around(k.centre, k.radius, i => l.open[i] = false);
-        foreach (var ring in l.kept)
-        {
-            var box = MapGeometry.BoundsOf(ring);
-            for (float x = box.xMin - 8f; x <= box.xMax + 8f; x += Cell)
-                for (float y = box.yMin - 8f; y <= box.yMax + 8f; y += Cell)
-                {
-                    int i = l.At(new Vector2(x, y));
-                    if (i >= 0 && l.open[i] && l.Protected(l.Centre(i))) l.open[i] = false;
-                }
-        }
 
         l.room = Distance(l, i => !l.open[i]);
 
@@ -266,23 +251,19 @@ public static class GreeneryBuilder
         return d;
     }
 
-    /// <summary>Takes out the first low grass and the pack's tall grass and bushes, except beside WalterMart and Macaria.</summary>
-    static int ClearOld(Transform foliage, Land land)
+    /// <summary>Takes out the first low grass and the pack's tall grass and bushes.</summary>
+    static int ClearOld(Transform foliage)
     {
         int cut = 0;
         foreach (var field in foliage.GetComponentsInChildren<GrassField>(true))
         {
-            bool sloped = field.heights.Count == field.instances.Count;
-            var keep = Enumerable.Range(0, field.instances.Count).Where(i => land.Protected(new Vector2(field.instances[i].x, field.instances[i].y))).ToList();
-            cut += field.instances.Count - keep.Count;
-            if (sloped) field.heights = keep.Select(i => field.heights[i]).ToList();
-            field.instances = keep.Select(i => field.instances[i]).ToList();
-            EditorUtility.SetDirty(field);
+            cut += field.instances.Count;
+            Object.DestroyImmediate(field.gameObject);
         }
         var plain = new HashSet<GameObject>(FoliageBuilder.LoadLibrary().species.Where(s => s.group == FoliageGroup.TallGrass || s.group == FoliageGroup.LowPlant || s.group == FoliageGroup.Bush).Select(s => s.prefab));
         foreach (var field in foliage.GetComponentsInChildren<InstancedFoliage>(true))
         {
-            cut += field.plants.RemoveAll(p => plain.Contains(field.species[p.species].prefab) && !land.Protected(new Vector2(p.position.x, p.position.z)));
+            cut += field.plants.RemoveAll(p => plain.Contains(field.species[p.species].prefab));
             EditorUtility.SetDirty(field);
         }
         return cut;

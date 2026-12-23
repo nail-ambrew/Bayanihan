@@ -75,7 +75,8 @@ public class MabuhayGroundTests
     [UnityTest]
     public IEnumerator The_greenery_is_varied_and_keeps_to_open_ground()
     {
-        var greenery = Object.FindObjectsByType<GrassField>(FindObjectsSortMode.None).Single(g => g.name == "Greenery");
+        var greenery = Object.FindObjectsByType<GrassField>(FindObjectsSortMode.None).Single();        // the first low grass is gone
+        Assert.AreEqual("Greenery", greenery.name);
         var kinds = GreeneryPlants.All;
         Assert.AreEqual(kinds.Length, greenery.patches.Length);
         Assert.AreEqual(greenery.Count, greenery.heights.Count);
@@ -87,10 +88,11 @@ public class MabuhayGroundTests
         var layout = Layout();
         var library = map.GetComponent<BarangayMockInfo>().settings.library;
         var roads = layout.roads.Where(r => r.points.Count > 1).Select(r => (line: r.points.Select(p => p * scale).ToList(), half: library.roadWidths.For(r.roadClass) * 0.5f * scale)).ToList();
-        var kept = new[] { "r10749166", "r10977833", "r10749164" }
-            .SelectMany(id => layout.areas.Where(a => a.osmId == id).Select(a => a.outline).Concat(layout.landmarks.Where(l => l.id == id).Select(l => l.footprint)))
-            .Where(r => r != null && r.Count >= 3).Select(r => r.Select(p => p * scale).ToList()).ToList();
-        Assert.IsNotEmpty(kept);
+        foreach (var ids in new[] { new[] { "r10749166", "r10977833" }, new[] { "r10749164" } })
+        {
+            var rings = layout.areas.Where(a => ids.Contains(a.osmId)).Select(a => a.outline.Select(p => p * scale).ToList()).ToList();
+            Assert.Greater(greenery.instances.Count(v => rings.Any(r => MapGeometry.Contains(r, new Vector2(v.x, v.y)))), 1000, "WalterMart and Macaria have the new plants too: " + ids[0]);
+        }
         var wrong = new List<string>();
         for (int i = 0; i < greenery.Count; i++)
         {
@@ -98,7 +100,6 @@ public class MabuhayGroundTests
             var p = new Vector2(v.x, v.y);
             // The streets on a sample: every plant against every street takes minutes.
             if (i % 25 == 0 && kinds[(int)v.w].use != GreenUse.WallTop && roads.Any(r => MapGeometry.DistanceToPolyline(r.line, p, out _) < r.half)) wrong.Add(kinds[(int)v.w].name + " in a street at " + p);
-            if (kept.Any(r => MapGeometry.Contains(r, p) || MapGeometry.DistanceToPolyline(r, p, out _) < 5f)) wrong.Add(kinds[(int)v.w].name + " beside WalterMart or Macaria at " + p);
         }
         Assert.IsEmpty(wrong.Take(10));
 

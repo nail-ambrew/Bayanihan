@@ -117,15 +117,15 @@ Barangay Mabuhay is generated from real map data; nothing on it is placed by han
     - **Cost:** one material (`Resources/Looks/Roadside.mat`) on one texture sheet, drawn by `Docs/Roadside/make_roadside_atlas.py`; one mesh a
       tile in `Roadside_Meshes.asset`. Kerbs, covers and lines have no colliders. Walls go at 75 m on Low, kerbs and lines at 65 m, in the fog.
 11. **Greenery**: `GreeneryBuilder` (`Foliage/Greenery`, a `GrassField`), last of all, and on its own from `Bayanihan > Foliage > Refresh
-    Greenery`. About 90,000 plants of 39 kinds on every open spot:
+    Greenery`. About 127,000 plants of 39 kinds on every open spot:
     - **Kinds:** `GreeneryPlants`, one recipe each, made of the shapes in `GreeneryMesh`: short (three lawns, paragis, makahiya, wedelia,
       daisies), medium (cogon, guinea grass, sedges, pigweed, ferns, gabi), long (talahib, tambo, cattails, napier), shrubs (gumamela,
       santan, San Francisco, bougainvillea, papaya, kamoteng kahoy, pandan, tanglad), weeds at the foot of walls and creepers over them.
     - **Where:** each kind has a range of ground above or below the flood (nothing is planted that the flood hides) and its own place in a
       slow pattern over the map, so neighbouring stands are different mixes. Lower near houses and streets, long in the open. Under 0.5 m
       before shopfronts and round landmarks on dry ground.
-    - **Not there:** streets, waterways, the places `FoliageBuilder.KeepClearOf` names, and WalterMart and Macaria with 7 m round them, which
-      keep the first grass and bushes.
+    - **Not there:** streets, waterways and the places `FoliageBuilder.KeepClearOf` names. WalterMart and Macaria have the new plants too (the owner's
+      decision, 2026-12-23); it is the only thing the overhaul changes there.
     - **Cost:** three versions of each plant (near, middle from 24 m, far from 62 m, nearer on phones), one material
       (`Materials/Foliage/M_GrassGreenery.mat`), one draw call for each kind and version. No colliders: the boat goes through.
     - A new plant is one line in `GreeneryPlants.All` and one method; then refresh, save the scene, and raise the count in `GreeneryPlantsTests`.
