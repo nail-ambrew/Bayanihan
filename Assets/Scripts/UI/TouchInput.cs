@@ -15,6 +15,10 @@ public static class TouchInput
 {
     /// <summary>The joystick: x = steer, y = throttle, each -1..1.</summary>
     public static Vector2 Stick;
+    /// <summary>The THROW stick, -1..1 each way: up the screen = away from the camera. Kept after it is let go, until the next press.</summary>
+    public static Vector2 Aim;
+    /// <summary>A finger is resting on the look area, whether or not it is moving.</summary>
+    public static bool LookHeld;
 
     static readonly int[] downFrame = new int[(int)TouchAction.Count];
     static readonly bool[] held = new bool[(int)TouchAction.Count];
@@ -26,7 +30,8 @@ public static class TouchInput
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     public static void Reset()
     {
-        Stick = Vector2.zero;
+        Stick = Aim = Vector2.zero;
+        LookHeld = false;
         for (int i = 0; i < downFrame.Length; i++) { downFrame[i] = -10; held[i] = false; }
         pendingLook = frameLook = Vector2.zero;
         pendingZoom = frameZoom = 0f;
@@ -35,6 +40,7 @@ public static class TouchInput
 
     public static void Press(TouchAction a)
     {
+        if (a == TouchAction.Throw) Aim = Vector2.zero;
         downFrame[(int)a] = Time.frameCount;
         held[(int)a] = true;
     }
@@ -68,7 +74,8 @@ public static class TouchInput
     /// <summary>Lets go of everything (the controls were hidden, or the game was paused).</summary>
     public static void ReleaseAll()
     {
-        Stick = Vector2.zero;
+        Stick = Aim = Vector2.zero;
+        LookHeld = false;
         for (int i = 0; i < held.Length; i++) held[i] = false;
         pendingLook = Vector2.zero;
         pendingZoom = 0f;

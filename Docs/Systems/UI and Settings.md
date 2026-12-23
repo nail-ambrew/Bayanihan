@@ -12,8 +12,10 @@
   game is paused. With Reduce Motion on, nothing scales or slides: colour changes stay and everything appears at once.
   Pages still close at once (no exit animation yet).
 - **Settings** (`MenuPages.Settings`, on the main menu and the pause menu), saved in PlayerPrefs by `GameSettings`:
-  volume, graphics, colour grade, look speed, swim view, touch controls (auto/on/off), joystick side. Rows must fit
-  the card without scrolling — `UiButtonTests` clicks every button at its centre.
+  volume, graphics, render distance, FOV, colour grade, look speed, swim view, touch controls (auto/on/off), joystick side. The
+  last rows scroll into view; `UiButtonTests` clicks every button at its centre.
+- **Render distance** (`GameplayQuality.At`): AUTO is what GRAPHICS picks (140 m, 280 m, unlimited); 100, 200 or 400 m overrides it and
+  closes the fog in to match, so the map fades out before it is cut. Shadows and plants stay with GRAPHICS.
 - Touch: `TouchControls` (joystick measured from its centre, one finger owns it) and the action buttons; `InputHelper`
   merges touch and keys.
 - **HUD** (`GameHud`, laid out as the Figma HUD frame, `Assets/UI/Figma/Reference/hud.png`; less text than Figma):
@@ -25,7 +27,11 @@
     map the roster, folded.
   - top right: pause. Right middle: the packed radio and flashlight as dark round buttons, RADIO and LIGHT. Bottom: joystick (white ring,
     orange thumb), RESCUE (handshake), THROW (rope), CUT (lightning, only near a live wire), one word each.
-  - on the target: yellow brackets, a ring, chevrons and a "THROW" pill with the rope.
+  - **THROW is a stick** (`TouchButton.MakeStick`): it belongs to the finger that pressed it, shows a ring and knob while held, and
+    writes `TouchInput.Aim`. How the aim works: [[Rescue Flow]].
+  - between the chips and the pause button (under the chips on a narrow screen), as somebody goes in at the hall:
+    "<NAME> RESCUED!" and their points (`RescueBanner`).
+  - on the target: yellow brackets (green when the ring is on them), a ring, chevrons and a "THROW" pill with the rope.
   - over each resident in sight (`GameHud` "Resident cards"): a see-through card (`cardOpacity` 0.6) with a red pin,
     name and distance (the name has a light edge so it reads over the street), then where they are as an icon (drop =
     in the water, house = roof, post, planks = debris; a red "!" when critical), the items they need (red and crossed

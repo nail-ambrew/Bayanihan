@@ -9,13 +9,16 @@ using UnityEngine;
 /// A resident in the water can lose their grip: if the boat pulls away too fast or too far, the line goes taut and
 /// they let go. Somebody who has tied off on a roof, or behind debris, cannot be lost that way.
 ///
+/// A line thrown where nobody is comes down on the water and is hauled back to the boat.
+///
 /// Built and owned by BoatRescue. Everything it shows is made in code.
 /// </summary>
 public class RescueLine : MonoBehaviour
 {
-    public enum Phase { Flying, Pulling, Alongside, Done }
+    public enum Phase { Flying, Pulling, Alongside, HaulingBack, Done }
 
     public Phase Stage { get; private set; } = Phase.Flying;
+    /// <summary>Who it was thrown to. Null for a line that was aimed at nobody.</summary>
     public Survivor Target { get; private set; }
     public bool CarriesLifebuoy { get; private set; }
     public bool CarriesRope { get; private set; }
@@ -23,6 +26,9 @@ public class RescueLine : MonoBehaviour
     BoatRescue owner;
     SimpleBoat boat;
     SurvivorVisual visual;
+
+    bool missed;                    // aimed at open water: comes down at missPoint, then back
+    Vector3 missPoint;
 
     // flight
     Vector3 flightStart;
@@ -39,7 +45,7 @@ public class RescueLine : MonoBehaviour
     Transform projectile;
     GameObject ownRing;             // the thrown copy of the deck lifebuoy, if there is one
     LineRenderer rope;
-    Material ropeMaterial;
+    Material ropeMaterial, flatMaterial;
 
     const int RopePoints = 14;
 
@@ -52,22 +58,43 @@ public class RescueLine : MonoBehaviour
         return line;
     }
 
+    /// <summary>A throw that will miss: down at <paramref name="point"/>, then hauled back.</summary>
+    public static RescueLine LaunchAt(BoatRescue owner, Vector3 point, bool lifebuoy, bool rope)
+    {
+        var line = new GameObject("Line that missed").AddComponent<RescueLine>();
+        line.missed = true;
+        line.missPoint = point;
+        line.Begin(owner, null, lifebuoy, rope);
+        return line;
+    }
+
+    /// <summary>How high a throw between these two points goes over the straight line.</summary>
+    public static float ArcHeight(Vector3 from, Vector3 to) =>
+        Mathf.Clamp(0.12f * Vector3.Distance(from, to) + 0.5f * Mathf.Max(0f, to.y - from.y), 0.7f, 3.5f);
+
+    /// <summary>Where a throw is, <paramref name="t"/> of the way there.</summary>
+    public static Vector3 OnArc(Vector3 from, Vector3 to, float height, float t) =>
+        Vector3.Lerp(from, to, t) + Vector3.up * (height * 4f * t * (1f - t));
+
     void Begin(BoatRescue from, Survivor target, bool lifebuoy, bool ropeBag)
     {
         owner = from;
         boat = from.Boat;
         Target = target;
-        visual = target.GetComponent<SurvivorVisual>();
         CarriesLifebuoy = lifebuoy;
         CarriesRope = ropeBag;
-        onRoof = target.situation == Situation.Rooftop;
-        canLetGo = !target.RequiresLine;
+        if (target != null)
+        {
+            visual = target.GetComponent<SurvivorVisual>();
+            onRoof = target.situation == Situation.Rooftop;
+            canLetGo = !target.RequiresLine;
+        }
 
         flightStart = owner.ThrowOrigin;
         Vector3 end = LandingPoint();
         float distance = Vector3.Distance(flightStart, end);
         flightTime = Mathf.Clamp(distance / Mathf.Max(owner.throwSpeed, 1f), 0.35f, 1.1f);
-        arcHeight = Mathf.Clamp(0.12f * distance + 0.5f * Mathf.Max(0f, end.y - flightStart.y), 0.7f, 3.5f);
+        arcHeight = ArcHeight(flightStart, end);
 
         BuildVisuals();
     }
@@ -138,22 +165,23 @@ public class RescueLine : MonoBehaviour
         return ring;
     }
 
-    static Material FlatMaterial(Color colour)
+    Material FlatMaterial(Color colour)
     {
         var shader = Shader.Find("Universal Render Pipeline/Lit");
-        return new Material(shader != null ? shader : Shader.Find("Standard")) { color = colour };
+        return flatMaterial = new Material(shader != null ? shader : Shader.Find("Standard")) { color = colour };
     }
 
     // ------------------------------------------------------------------ each frame
     void Update()
     {
-        if (Target == null || boat == null || Target.IsRescued) { Finish(); return; }
+        if (boat == null || (!missed && (Target == null || Target.IsRescued))) { Finish(); return; }
 
         switch (Stage)
         {
             case Phase.Flying:    Fly(); break;
             case Phase.Pulling:   Pull(); break;
             case Phase.Alongside: Hold(); break;
+            case Phase.HaulingBack: HaulBack(); break;
         }
         DrawRope();
     }
@@ -162,6 +190,7 @@ public class RescueLine : MonoBehaviour
     /// <summary>Where the ring comes down: just in front of them, on the side the boat is.</summary>
     Vector3 LandingPoint()
     {
+        if (missed) return missPoint;
         Vector3 p = Target.transform.position;
         Vector3 toBoat = flightStart - p;
         toBoat.y = 0f;
@@ -180,9 +209,7 @@ public class RescueLine : MonoBehaviour
 
         // Aim for where they are now, so somebody carried along by the current is still hit.
         Vector3 end = LandingPoint();
-        Vector3 p = Vector3.Lerp(flightStart, end, t);
-        p.y += arcHeight * 4f * t * (1f - t);
-        projectile.position = p;
+        projectile.position = OnArc(flightStart, end, arcHeight, t);
         projectile.Rotate(Vector3.up, 360f * Time.deltaTime, Space.World);
 
         if (t >= 1f) Land();
@@ -191,6 +218,13 @@ public class RescueLine : MonoBehaviour
     /// <summary>They have it. From here the line is what brings them in.</summary>
     void Land()
     {
+        if (missed)
+        {
+            Stage = Phase.HaulingBack;
+            owner.OnLineMissed();
+            return;
+        }
+
         Stage = Phase.Pulling;
         Target.IsHeld = true;
         Target.Line = this;
@@ -203,6 +237,17 @@ public class RescueLine : MonoBehaviour
             atEdge = false;
         }
         owner.OnLineHeld(this);
+    }
+
+    /// <summary>Nobody took it: back across the water to the side of the boat, and aboard.</summary>
+    void HaulBack()
+    {
+        Vector3 p = projectile.position;
+        Vector3 hull = Survivor.HullSide(boat, p);
+        Vector3 next = Vector3.MoveTowards(p, new Vector3(hull.x, p.y, hull.z), Mathf.Max(owner.haulSpeed, boat.GroundSpeed + 3f) * Time.deltaTime);      // it comes in even as they drive on
+        next.y = Mathf.MoveTowards(p.y, SurfaceAt(next) + 0.05f, 4f * Time.deltaTime);       // down off a roof, if it landed on one
+        projectile.position = next;
+        if (HorizontalDistance(next, hull) < 0.3f) Finish();
     }
 
     // ------------------------------------------------------------------ bringing them in
@@ -330,6 +375,7 @@ public class RescueLine : MonoBehaviour
         Stage = Phase.Done;
         if (owner != null) owner.OnLineDone(this);
         if (ropeMaterial != null) Destroy(ropeMaterial);
+        if (flatMaterial != null) Destroy(flatMaterial);
         Destroy(gameObject);
     }
 

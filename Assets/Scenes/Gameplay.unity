@@ -52903,10 +52903,11 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::EvacuationCenter
   requireBoatCentreInside: 1
   arrivalMargin: 2
-  rearmSeconds: 1
   maxUnloadSpeed: 2.5
   landingArea: {fileID: 864295428}
   landingAreaSize: {x: 0.8, y: 6.4}
+  door: {x: -0.77, y: 0, z: 0.9}
+  walkSpeed: 1.5
 --- !u!65 &179427730
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -427028,7 +427029,7 @@ MonoBehaviour:
   cameraDistance: 4.5
   firstPersonEye: {x: 0.22, y: 0.22}
   firstPersonClearance: 0.08
-  firstPersonMaxDown: 25
+  firstPersonDownLimit: 55
   thirdPersonClearance: 0.25
   minCameraDistance: 2
   maxCameraDistance: 10
@@ -427044,6 +427045,7 @@ MonoBehaviour:
   boatLookRecenterDelay: 1.5
   boatLookRecenterTime: 1
   boatPitchRange: {x: -15, y: 80}
+  boatLookUp: 60
   startAboard: 1
 --- !u!4 &1357987816
 Transform:
@@ -776643,7 +776645,8 @@ MonoBehaviour:
   giveLifeVests: 1
   vestColor: {r: 1, g: 0.42, b: 0.05, a: 1}
   unloadDuration: 0.8
-  unloadStagger: 0.35
+  wadeSpeed: 2
+  deckHeight: 0.3
   landingYOffset: 0
 --- !u!64 &8168529461975736456
 MeshCollider:

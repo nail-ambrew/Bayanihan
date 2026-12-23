@@ -6,6 +6,7 @@ Obsidian vault; this is the game's part of it. For the folder layout see [[READM
 ## Project
 - [[Overview]] — what the game is, its scenes and maps, how a mission plays.
 - [[improvement-plan]] — the earlier handoff and improvement plan.
+- [[RESCUE_FLOW_PLAN]] — the December 2026 plan for aiming, the drop-off, the view and its settings.
 
 ## The look
 - [[ART_BIBLE]] — pillars, palette, budgets, materials, light, effects, UI. Read before any visual change.
@@ -16,6 +17,7 @@ Obsidian vault; this is the game's part of it. For the folder layout see [[READM
 ## Systems
 - [[Map and Props]] — how Barangay Mabuhay is generated: layout, houses, landmarks, foliage, props, levee.
 - [[Swim and Boat Cameras]] — first and third person, the head, the boat's chase camera.
+- [[Rescue Flow]] — aiming a line, helping people off at the hall, going in, the celebration.
 - [[Flood Debris]] — wreckage, plant and household scraps, the jam, the Debris layer.
 - [[UI and Settings]] — menus built in code, the settings page, touch controls.
 - [[Cinematics]] — the menu loop, the loadout packing stage, the flood intro, SKIP.

@@ -6,8 +6,8 @@ using UnityEngine.Rendering;
 /// The plants without anything solid that cover a map's open ground, stored as a list (where, which way, which mesh and
 /// colour) and drawn with GPU instancing: only what is near the camera and in its view, one draw call per plant and version
 /// however many there are, so tens of thousands of plants cost a few dozen draw calls. Plants with a middle and a far version
-/// change to it as they get further away. No colliders: the boat goes through grass.
-/// Filled by GreeneryBuilder (the map's greenery) and FoliageBuilder (the first low grass, kept beside WalterMart and Macaria).
+/// change to it as they get further away. No colliders: the boat goes over the plants, which bend down under it (BayanihanHull.hlsl).
+/// Filled by GreeneryBuilder (the map's greenery) and FoliageBuilder (the first low grass, which the greenery replaces).
 /// </summary>
 [ExecuteAlways]
 public class GrassField : MonoBehaviour
@@ -134,7 +134,7 @@ public class GrassField : MonoBehaviour
         {
             if (batches[i].count == 0) continue;
             int kind = i / Versions;
-            var rp = new RenderParams(materials[kind % mats]) { shadowCastingMode = ShadowCastingMode.Off, receiveShadows = true, worldBounds = batches[i].bounds };
+            var rp = new RenderParams(materials[kind % mats]) { matProps = InstancedFoliage.Loose, shadowCastingMode = ShadowCastingMode.Off, receiveShadows = true, worldBounds = batches[i].bounds };
             var mesh = Version(kind / mats % patches.Length, i % Versions);
             for (int from = 0; from < batches[i].count; from += MostPerCall)
                 Graphics.RenderMeshInstanced(rp, mesh, 0, batches[i].at, Mathf.Min(MostPerCall, batches[i].count - from), from);

@@ -85,6 +85,10 @@ public class GameHud : MonoBehaviour
     readonly Vector3[] subtitleCorners = new Vector3[4];
     readonly Pool<Chip> chips = new Pool<Chip>();
     TargetFrame frame;
+    RescueBanner banner;
+
+    /// <summary>A rescue is being celebrated, or is waiting to be. The mission report waits for it.</summary>
+    public bool Celebrating => banner != null && banner.Busy;
 
     public static GameHud Instance { get; private set; }
 
@@ -120,6 +124,8 @@ public class GameHud : MonoBehaviour
         BuildItemsAndPause();
         BuildPrompts();
         frame = TargetFrame.Create(markers, classic);
+        banner = RescueBanner.Create(hud);
+        manager.Rescued += Celebrate;
 
         pause = PauseMenu.Create(canvas.transform, manager);
         complete = MissionCompleteScreen.Create(canvas.transform, manager);
@@ -128,9 +134,12 @@ public class GameHud : MonoBehaviour
     void OnDestroy()
     {
         if (Instance == this) Instance = null;
+        if (manager != null) manager.Rescued -= Celebrate;
         if (streets != null) Destroy(streets.texture);
         if (canvas != null) Destroy(canvas.gameObject);
     }
+
+    void Celebrate(ResidentRecord record) => banner.Add(record.name, record.points);
 
     /// <summary>How long the HUD takes to appear once the intro cutscene hands over.</summary>
     public const float FadeInSeconds = 0.5f;
@@ -605,7 +614,7 @@ public class GameHud : MonoBehaviour
             else if (manager.PlayerPrompt != null) Set(used++, manager.PlayerPrompt, PromptTone.Normal);
             if (swimming != null && swimming.Prompt != null && manager.player != null && !manager.player.IsMounted)
                 Set(used++, swimming.Prompt, swimming.PromptIsWarning ? PromptTone.Warning : PromptTone.Normal);
-            if (throwing != null && throwing.Prompt != null && throwing.Target != null && manager.boat != null && manager.boat.IsPlayerAboard)
+            if (throwing != null && throwing.Prompt != null && (throwing.Target != null || throwing.Aiming) && manager.boat != null && manager.boat.IsPlayerAboard && !Unloading)
                 Set(used++, throwing.Prompt, throwing.PromptIsWarning ? PromptTone.Warning : PromptTone.Normal);
             if (tools != null && tools.PowerPrompt != null)
                 Set(used++, tools.PowerPrompt, tools.PowerPromptIsWarning ? PromptTone.Warning : PromptTone.Notice);
@@ -862,12 +871,15 @@ public class GameHud : MonoBehaviour
         chips.Next(markers, Chip.Create).Show("RADIO  !  " + dist.ToString("0") + " m", at, UiTheme.Notice, UiTheme.Ink, UiTheme.OrangeDeep);
     }
 
+    /// <summary>Busy at the hall, helping people off or watching them go in: who else could be thrown to waits, unless the player starts aiming.</summary>
+    bool Unloading => manager.boat != null && manager.boat.ShoreView != null && !throwing.Aiming;
+
     void ThrowTarget()
     {
         if (throwing == null || throwing.Target == null || throwing.Prompt == null) return;
-        if (manager.boat == null || !manager.boat.IsPlayerAboard) return;
+        if (manager.boat == null || !manager.boat.IsPlayerAboard || Unloading) return;
         if (!ToLocal(throwing.Target.SightPoint, out var at, 0f)) return;
-        frame.Show(at, throwing.PromptIsWarning ? UiTheme.Warning : classic ? UiTheme.Notice : UiTheme.Target);
+        frame.Show(at, throwing.PromptIsWarning ? UiTheme.Warning : throwing.AimedAt == throwing.Target ? UiTheme.Green : classic ? UiTheme.Notice : UiTheme.Target);
         // the brackets, and the chevrons and THROW pill over them
         taken.Add(new Rect(at.x - 36f, at.y - 20f, 72f, 84f));
     }
@@ -875,6 +887,18 @@ public class GameHud : MonoBehaviour
     /// <summary>Over the resident being written on the list at the hall: who, and how far through.</summary>
     void Registration()
     {
+        // Who is next off the boat, and how far up the player has got them.
+        if (manager.boat != null && manager.boat.Berth != null && manager.boat.IsPlayerAboard)
+        {
+            var riders = manager.boat.GetComponent<BoatPassengers>();
+            bool helping = manager.boat.HoldProgress01 > 0f;
+            // Not while somebody is still wading off, or it would seem to be about them.
+            if (riders.NextAshore != null && riders.NextAshoreIs != null && (helping || !riders.IsUnloading)
+                && ToLocal(riders.NextAshore.position + Vector3.up * (helping ? 1.9f : 1.5f), out var over))
+                chips.Next(markers, Chip.Create).Show("HELP  " + FirstName(riders.NextAshoreIs).ToUpperInvariant() + "  ASHORE", over,
+                    UiTheme.HudPanel, UiTheme.White, UiTheme.Green, manager.boat.HoldProgress01);
+        }
+
         var desk = manager.Desk;
         if (desk == null || desk.Current == null || desk.Current.landedAs == null) return;
         if (!ToLocal(desk.Current.landedAs.position + Vector3.up * 2.2f, out var at)) return;

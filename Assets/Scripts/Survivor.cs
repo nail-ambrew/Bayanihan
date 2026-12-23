@@ -231,7 +231,6 @@ public class Survivor : MonoBehaviour
         IsRescued = true;
         IsHeld = false;
         if (Line != null) Line.Retrieve();      // the ring and the rope come back aboard with them
-        boardingEpoch = boat != null ? boat.BoardingEpoch : 0;
 
         // Count which packed items actually earned their slot (shown in the end-of-mission report)
         if (needs.HasFlag(Need.Lifebuoy)) LoadoutState.RegisterUse(RescueItemId.Lifebuoy);
@@ -255,8 +254,6 @@ public class Survivor : MonoBehaviour
         gameObject.SetActive(false);
     }
 
-    int boardingEpoch;
-
     /// <summary>Tells the boat to show this person on board (BoatPassengers), as the same character.</summary>
     void NotifyBoat(Transform boat)
     {
@@ -264,7 +261,7 @@ public class Survivor : MonoBehaviour
         var passengers = boat.GetComponent<BoatPassengers>();
         if (passengers == null) return;
         var visual = GetComponent<SurvivorVisual>();
-        passengers.AddPassenger(visual != null ? visual.Character : null, boardingEpoch, this);
+        passengers.AddPassenger(visual != null ? visual.Character : null, this);
     }
 
     /// <summary>
@@ -320,7 +317,7 @@ public class Survivor : MonoBehaviour
         }
 
         var character = visual.Release();
-        passengers.SeatExisting(character, seat, boardingEpoch, this);
+        passengers.SeatExisting(character, seat, this);
         gameObject.SetActive(false);
     }
 

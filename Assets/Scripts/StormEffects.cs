@@ -17,7 +17,7 @@ public class StormEffects : MonoBehaviour
 
     void Start()
     {
-        material = ProceduralArt.Unlit(Color.white, ProceduralArt.SoftDot(64));
+        material = ProceduralArt.OnWater(Color.white, ProceduralArt.SoftDot(64));
         material.renderQueue = 3005;                        // after the water, or it is painted over
 
         splashes = Make("Splashes", 500, new Color(0.82f, 0.82f, 0.78f, 0.32f), 0.14f, 0.26f, 0.012f, 0.03f);

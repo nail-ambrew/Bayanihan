@@ -208,7 +208,7 @@ public class LiveWireZone : MonoBehaviour
         disc.AddComponent<MeshFilter>().sharedMesh = ProceduralArt.Disc(radius);
         var discRenderer = disc.AddComponent<MeshRenderer>();
         discTexture = ProceduralArt.ZoneRim();
-        discMaterial = ProceduralArt.Unlit(new Color(1f, 0.2f, 0.15f, 0.5f), discTexture);
+        discMaterial = ProceduralArt.OnWater(new Color(1f, 0.2f, 0.15f, 0.5f), discTexture);
         discMaterial.renderQueue = OverTheFlood;
         discRenderer.sharedMaterial = discMaterial;
         discRenderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;

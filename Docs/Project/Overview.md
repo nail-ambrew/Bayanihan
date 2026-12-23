@@ -20,6 +20,7 @@ Not in the build: `Maps/MabuhayMock.unity` (the bare generated map) and `Maps/Ma
 ## The mission
 - Ten residents in trouble (in the water, on posts, on roofs, behind a debris jam), the same roster on both maps.
 - Hazards: a live wire across the street (radio for a power cut), floating wreckage, a debris jam, rising water.
+- Lines are aimed, and at the hall the player helps each person off and sees them go inside: see [[Rescue Flow]].
 - The rescuer starts at the helm and can step off to swim: see [[Swim and Boat Cameras]]. The report at the end scores
   who was saved and how.
 - With *Play Intro* on, a 55 s story film plays first on Mabuhay (SKIP at any time): see [[Cinematics]].

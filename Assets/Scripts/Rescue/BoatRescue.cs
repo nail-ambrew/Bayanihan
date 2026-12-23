@@ -3,9 +3,10 @@ using UnityEngine;
 
 /// <summary>
 /// The boat's side of a throw rescue. Reach, throw, row, go: the safest way to get somebody is the one that keeps
-/// the boat and its crew out of the water. Press T (THROW on a phone) and the crew throw the Floatie or the Rope - whichever
-/// the person needs - to somebody within about 12 m. They take hold, and are brought in to the side of the boat; then E
-/// takes them aboard, as it does for anyone within reach.
+/// the boat and its crew out of the water. THROW is aimed: hold it and drag (hold T and move the mouse) to put a ring where
+/// the line should come down, up to about 12 m off, and let go to throw. Somebody inside the ring catches the Floatie or the
+/// Rope - whichever they need - and is brought in to the side of the boat; then E takes them aboard, as it does for anyone
+/// within reach. A miss is hauled back in and costs only the time. Letting go in the middle of the stick throws nothing.
 ///
 /// A throw needs a clear line to them, a boat that is nearly still beside them, the item they need packed and not
 /// already out, and room on the boat for them. When it cannot be done, the prompt says why.
@@ -24,6 +25,10 @@ public class BoatRescue : MonoBehaviour
     public float throwSpeed = 16f;
     [Tooltip("Seconds before another throw, while the crew get the line ready.")]
     public float throwCooldown = 0.8f;
+    [Tooltip("Somebody this close to where the line comes down can take hold of it (metres). The ring is drawn this big.")]
+    public float catchRadius = 1.5f;
+    [Tooltip("How fast a line nobody caught is hauled back (m/s).")]
+    public float haulSpeed = 7f;
 
     [Header("Bringing them in")]
     [Tooltip("How fast somebody in the water is pulled to the boat (m/s).")]
@@ -38,11 +43,24 @@ public class BoatRescue : MonoBehaviour
     public float maxLineSpeed = 4f;
 
     public SimpleBoat Boat { get; private set; }
-    /// <summary>Who a throw would go to if T were pressed now.</summary>
+    /// <summary>The nearest person in reach of a throw, who the prompt is about. Whether it gets to them is up to the aim.</summary>
     public Survivor Target { get; private set; }
     /// <summary>What the prompt says: how to throw, or why not. Null when there is nobody to throw to.</summary>
     public string Prompt { get; private set; }
     public bool PromptIsWarning { get; private set; }
+
+    /// <summary>THROW is held down and a throw is being lined up.</summary>
+    public bool Aiming { get; private set; }
+    /// <summary>The mouse is moving the aim, so it must not turn the view as well.</summary>
+    public bool AimingWithMouse => Aiming && !(aimingByTouch && InputHelper.TouchActive);
+    /// <summary>How far the mouse moves for a full-length throw (pixels, at normal look speed).</summary>
+    public const float PixelsForFullAim = 220f;
+    /// <summary>Where the THROW stick is, -1..1 each way; up is away from the camera.</summary>
+    public Vector2 Stick => aim;
+    /// <summary>Who would catch the line if THROW were let go now. Null when it would miss.</summary>
+    public Survivor AimedAt { get; private set; }
+    /// <summary>Where the line would come down.</summary>
+    public Vector3 AimPoint { get; private set; }
 
     /// <summary>Lines thrown and lost, for the report.</summary>
     public int Throws { get; private set; }
@@ -68,7 +86,14 @@ public class BoatRescue : MonoBehaviour
     readonly List<RescueLine> lines = new List<RescueLine>();
     BoatPassengers passengers;
     Camera cam;
-    float nextAimAt, nextThrowAt;
+    float nextLookAt, nextThrowAt;
+
+    // aiming
+    const float AimDeadZone = 0.2f;             // of the stick's travel: letting go inside it throws nothing
+    const float NearestThrow = 1.5f;            // metres, with the stick just outside the dead zone
+    ThrowReticle reticle;
+    Vector2 aim;
+    bool aimingByTouch;
 
     void Awake()
     {
@@ -85,22 +110,173 @@ public class BoatRescue : MonoBehaviour
     {
         if (!Boat.IsPlayerAboard)
         {
+            StopAiming();
             Target = null;
             Prompt = null;
             return;
         }
 
-        if (Time.time >= nextAimAt)
+        if (Time.time >= nextLookAt)
         {
-            nextAimAt = Time.time + 0.1f;
-            Aim();
+            nextLookAt = Time.time + 0.1f;
+            LookForSomebody();
         }
 
-        if (Target != null && InputHelper.ThrowPressed()) Throw(Target);
+        if (InputHelper.GameplayLocked) StopAiming();            // paused or over: the throw is called off, not made
+        else if (InputHelper.ThrowPressed())
+        {
+            Aiming = true;
+            aimingByTouch = TouchInput.Pressed(TouchAction.Throw);
+            aim = Vector2.zero;
+        }
+        if (!Aiming) return;
+
+        AimThrow();
+        BuildPrompt();
+        if (!InputHelper.ThrowHeld()) LetFly();
+    }
+
+    void OnDisable() => StopAiming();
+
+    // Losing the window lets go of every key and finger, which would otherwise read as making the throw.
+    void OnApplicationFocus(bool focused) { if (!focused) StopAiming(); }
+
+    void OnDestroy()
+    {
+        if (reticle != null) Destroy(reticle.gameObject);
+    }
+
+    // ------------------------------------------------------------------ aiming
+    /// <summary>
+    /// The way the stick has to be pushed for the line to come down at <paramref name="point"/>. The opposite of what
+    /// aiming does with it; for the tests and the bot, which have no thumb.
+    /// </summary>
+    public Vector2 StickFor(Vector3 point)
+    {
+        Vector3 to = point - ThrowOrigin;
+        to.y = 0f;
+        float reach = Mathf.InverseLerp(NearestThrow, throwRange, to.magnitude);
+        Vector3 local = Quaternion.Inverse(ViewYaw()) * to.normalized;
+        return new Vector2(local.x, local.z) * Mathf.Lerp(AimDeadZone + 0.01f, 1f, reach);
+    }
+
+    /// <summary>Up on the stick is away from the camera, so the ring goes the way the thumb does whatever the boat is doing.</summary>
+    Quaternion ViewYaw()
+    {
+        if (cam == null) cam = Camera.main;
+        Vector3 ahead = cam != null ? cam.transform.forward : Boat.HeadingForward;
+        // Looking almost straight down, "ahead" is the top of the screen.
+        if (cam != null && Mathf.Abs(ahead.y) > 0.98f) ahead = cam.transform.up;
+        ahead.y = 0f;
+        return Quaternion.LookRotation(ahead.sqrMagnitude > 0.0001f ? ahead : Vector3.forward);
+    }
+
+    void AimThrow()
+    {
+        aim = aimingByTouch ? TouchInput.Aim : aim + InputHelper.AimDelta() / PixelsForFullAim;
+        aim = Vector2.ClampMagnitude(aim, 1f);
+        AimedAt = null;
+        if (aim.magnitude < AimDeadZone)
+        {
+            if (reticle != null) reticle.Hide();
+            return;
+        }
+
+        Vector3 origin = ThrowOrigin;
+        float metres = Mathf.Lerp(NearestThrow, throwRange, Mathf.InverseLerp(AimDeadZone, 1f, aim.magnitude));
+        Vector3 point = origin + ViewYaw() * new Vector3(aim.x, 0f, aim.y).normalized * metres;
+
+        float nearest = catchRadius;
+        foreach (var s in Survivor.All)
+        {
+            if (s == null || s.IsRescued || s.IsHeld || !NeedsThrow(s)) continue;
+            Vector3 gap = s.transform.position - point;
+            gap.y = 0f;
+            if (gap.magnitude > nearest) continue;
+            if (Vector3.Distance(origin, s.SightPoint) > throwRange || !LineOfSight.Clear(origin, s.SightPoint)) continue;
+            nearest = gap.magnitude;
+            AimedAt = s;
+        }
+
+        if (AimedAt != null) point.y = AimedAt.transform.position.y;
+        else
+        {
+            // A wall in the way: it comes down at the foot of it. Otherwise on the water, or on whatever stands out of it there.
+            Vector3 level = new Vector3(point.x, origin.y, point.z);
+            if (Physics.Linecast(origin, level, out var wall, ~0, QueryTriggerInteraction.Ignore) && wall.rigidbody == null)
+                point = wall.point + (origin - level).normalized * 0.3f;
+            point.y = WaterSurface.Instance != null ? WaterSurface.Instance.GetHeight(point) : 0f;
+            if (Physics.Raycast(new Vector3(point.x, origin.y, point.z), Vector3.down, out var under, 4f, ~0, QueryTriggerInteraction.Ignore)
+                && under.rigidbody == null)
+                point.y = Mathf.Max(point.y, under.point.y);
+        }
+        AimPoint = point;
+
+        if (reticle == null) reticle = ThrowReticle.Create();
+        bool blocked = AimedAt != null && PromptIsWarning;
+        reticle.Show(origin, point, catchRadius, blocked ? UiTheme.Warning : AimedAt != null ? UiTheme.Green : UiTheme.HudOrange, !blocked && AimedAt != null);
+    }
+
+    void StopAiming()
+    {
+        Aiming = false;
+        AimedAt = null;
+        if (reticle != null) reticle.Hide();
+    }
+
+    /// <summary>THROW was let go: to whoever is in the ring, or into the water.</summary>
+    void LetFly()
+    {
+        var who = AimedAt;
+        bool aimed = aim.magnitude >= AimDeadZone;
+        StopAiming();
+
+        if (!aimed)
+            Boat.SetStatus(InputHelper.TouchActive ? "Hold THROW and drag to aim, then let go." : "Hold T and move the mouse to aim, then let go.", 2.5f);
+        else if (who != null) Throw(who);
+        else ThrowAt(AimPoint);
+        BuildPrompt();
+    }
+
+    /// <summary>A throw nobody will catch: it splashes down there and is hauled back in. Returns whether a line went out.</summary>
+    public bool ThrowAt(Vector3 point)
+    {
+        if (Time.time < nextThrowAt) return false;
+
+        // What the person it was meant for needs; a rope if there is nobody. Failing that, whatever is packed.
+        bool lifebuoy = false, rope = true;
+        if (Target != null) WhatToThrow(Target, out lifebuoy, out rope);
+        lifebuoy &= LoadoutState.Has(RescueItemId.Lifebuoy);
+        rope &= LoadoutState.Has(RescueItemId.Rope);
+        if (!lifebuoy && !rope)
+        {
+            rope = LoadoutState.Has(RescueItemId.Rope);
+            lifebuoy = !rope && LoadoutState.Has(RescueItemId.Lifebuoy);
+        }
+        string block = !lifebuoy && !rope ? "Nothing to throw - no Rope or Floatie packed."
+                     : (lifebuoy && LifebuoyOut) || (rope && RopeOut) ? "The line is already out." : null;
+        if (block != null)
+        {
+            Boat.SetStatus(block, 2.5f);
+            return false;
+        }
+
+        SendOut(RescueLine.LaunchAt(this, point, lifebuoy, rope), lifebuoy, rope);
+        return true;
+    }
+
+    void SendOut(RescueLine line, bool lifebuoy, bool rope)
+    {
+        lines.Add(line);
+        LifebuoyOut |= lifebuoy;
+        RopeOut |= rope;
+        if (lifebuoy && DeckLifebuoy != null) DeckLifebuoy.gameObject.SetActive(false);
+        Throws++;
+        nextThrowAt = Time.time + throwCooldown;
     }
 
     // ------------------------------------------------------------------ who can be thrown to
-    void Aim()
+    void LookForSomebody()
     {
         Vector3 origin = ThrowOrigin;
         if (cam == null) cam = Camera.main;
@@ -174,7 +350,9 @@ public class BoatRescue : MonoBehaviour
         if (lifebuoy && LifebuoyOut) return "the Floatie is already out";
         if (rope && RopeOut) return "the Rope is already out";
 
-        if (Boat.Passengers + lines.Count >= Boat.capacity) return "the boat is full";
+        int comingIn = 0;
+        foreach (var l in lines) if (l.Target != null) comingIn++;      // a line that missed brings nobody
+        if (Boat.Passengers + comingIn >= Boat.capacity) return "the boat is full";
         if (Boat.SpeedRelativeTo(s) > maxThrowSpeed) return "too fast to throw - ease off";
         return null;
     }
@@ -183,12 +361,18 @@ public class BoatRescue : MonoBehaviour
     {
         Prompt = null;
         PromptIsWarning = false;
-        if (Target == null) return;
+        var to = Aiming ? AimedAt : Target;
+        if (to == null)
+        {
+            if (Aiming) Prompt = aim.magnitude < AimDeadZone ? "Drag to aim - let go in the middle to call it off"
+                                                             : "Nobody there - aim the ring at them";
+            return;
+        }
 
-        WhatToThrow(Target, out bool lifebuoy, out bool rope);
-        string block = ThrowBlock(Target, lifebuoy, rope);
-        string who = Target.DisplayName;
-        float distance = Vector3.Distance(ThrowOrigin, Target.SightPoint);
+        WhatToThrow(to, out bool lifebuoy, out bool rope);
+        string block = ThrowBlock(to, lifebuoy, rope);
+        string who = to.DisplayName;
+        float distance = Vector3.Distance(ThrowOrigin, to.SightPoint);
 
         if (block != null)
         {
@@ -199,9 +383,13 @@ public class BoatRescue : MonoBehaviour
         {
             Prompt = "Getting the line ready...";
         }
+        else if (Aiming)
+        {
+            Prompt = "On target - let go to throw to " + who;
+        }
         else
         {
-            Prompt = InputHelper.Key("T", "THROW") + " · throw the " + ItemNames(lifebuoy, rope) + " to " + who + " (" + distance.ToString("0") + " m)";
+            Prompt = InputHelper.Hold("T", "THROW") + " and aim · throw the " + ItemNames(lifebuoy, rope) + " to " + who + " (" + distance.ToString("0") + " m)";
         }
     }
 
@@ -225,14 +413,7 @@ public class BoatRescue : MonoBehaviour
             return false;
         }
 
-        var line = RescueLine.Launch(this, s, lifebuoy, rope);
-        lines.Add(line);
-        LifebuoyOut |= lifebuoy;
-        RopeOut |= rope;
-        if (lifebuoy && DeckLifebuoy != null) DeckLifebuoy.gameObject.SetActive(false);
-
-        Throws++;
-        nextThrowAt = Time.time + throwCooldown;
+        SendOut(RescueLine.Launch(this, s, lifebuoy, rope), lifebuoy, rope);
         Boat.SetStatus("Throwing the " + ItemNames(lifebuoy, rope) + " to " + s.DisplayName + "...", 2f);
         return true;
     }
@@ -247,6 +428,9 @@ public class BoatRescue : MonoBehaviour
     {
         Boat.SetStatus(line.Target.DisplayName + " is alongside - " + (InputHelper.TouchActive ? "tap RESCUE" : "press E") + " to bring them aboard.", 3f);
     }
+
+    /// <summary>It came down with nobody near enough to take it. Not a lost line: nobody was let go of, so it costs no score.</summary>
+    public void OnLineMissed() => Boat.SetStatus("Missed - hauling the line back in.", 2f);
 
     public void OnLineLost(RescueLine line, string why)
     {

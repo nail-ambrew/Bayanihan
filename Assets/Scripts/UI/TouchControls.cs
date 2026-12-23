@@ -94,6 +94,7 @@ public class TouchControls : MonoBehaviour
             radio = TouchButton.Create(rt, "RADIO", TouchAction.Radio, 44f, UiTheme.HudPill, art.FlatItemIcon(RescueItemId.Radio), "Q");
         }
 
+        throwButton.MakeStick();
         Layout();
     }
 
@@ -216,9 +217,17 @@ public class TouchControls : MonoBehaviour
     }
 }
 
-/// <summary>One round on-screen button. Down = press, up or slide off = release.</summary>
-public class TouchButton : MonoBehaviour, IPointerDownHandler, IPointerUpHandler, IPointerExitHandler
+/// <summary>
+/// One round on-screen button. Down = press, up or slide off = release. THROW is a stick as well (<see cref="MakeStick"/>):
+/// it belongs to the finger that pressed it until that lifts, wherever it goes, and how far it was dragged is the aim.
+/// </summary>
+public class TouchButton : MonoBehaviour, IPointerDownHandler, IPointerUpHandler, IPointerExitHandler, IDragHandler
 {
+    /// <summary>How far the thumb travels for a full-length throw, in HUD units.</summary>
+    const float StickTravel = 52f;
+    RectTransform stick, knob;
+    int finger, touch;          // the pointer that pressed it, and the finger behind that
+    Vector2 pressedAt;
     TouchAction action;
     Image disc, cooldown;
     TMP_Text label;
@@ -313,15 +322,50 @@ public class TouchButton : MonoBehaviour, IPointerDownHandler, IPointerUpHandler
 
     public void SetCooldown(float t01) => cooldown.fillAmount = Mathf.Clamp01(t01);
 
+    /// <summary>Makes this button a stick that writes <see cref="TouchInput.Aim"/>. Its ring and knob show while it is held.</summary>
+    public TouchButton MakeStick()
+    {
+        stick = UiKit.Rect("Stick", transform);
+        UiKit.Place(stick, UiKit.Center, Vector2.zero, Vector2.one * (StickTravel * 2f + 34f));
+        var plate = UiKit.Image("Plate", stick, UiTheme.Fade(UiTheme.BrownDark, 0.3f), UiKit.Circle());
+        UiKit.Stretch(plate.rectTransform);
+        var ring = UiKit.Image("Ring", stick, UiTheme.Fade(UiTheme.White, 0.85f), UiKit.Ring(0.03f));
+        UiKit.Stretch(ring.rectTransform);
+        var k = UiKit.Image("Knob", stick, UiTheme.HudOrange, UiKit.Circle());
+        UiKit.Place(k.rectTransform, UiKit.Center, Vector2.zero, new Vector2(34, 34));
+        knob = k.rectTransform;
+        plate.raycastTarget = ring.raycastTarget = k.raycastTarget = false;
+        stick.gameObject.SetActive(false);
+        return this;
+    }
+
     public void OnPointerDown(PointerEventData e)
     {
+        // Held by another finger already; unless that one is gone without a word, which a mouse or a pen can cause.
+        if (stick != null && down && InputHelper.FingerDown(touch)) return;
+        touch = InputHelper.Finger(e);
         down = true;
+        finger = e.pointerId;
+        RectTransformUtility.ScreenPointToLocalPointInRectangle((RectTransform)transform.parent, e.position, e.pressEventCamera, out pressedAt);
         TouchInput.Press(action);
         Paint();
     }
 
-    public void OnPointerUp(PointerEventData e) => Let();
-    public void OnPointerExit(PointerEventData e) { if (down) Let(); }
+    public void OnDrag(PointerEventData e)
+    {
+        if (stick == null || !down || e.pointerId != finger) return;
+        // Measured from where the thumb went down, so a tap near the button's edge aims nowhere.
+        if (!RectTransformUtility.ScreenPointToLocalPointInRectangle((RectTransform)transform.parent, e.position, e.pressEventCamera, out var at)) return;
+        TouchInput.Aim = Vector2.ClampMagnitude((at - pressedAt) / StickTravel, 1f);
+        knob.anchoredPosition = TouchInput.Aim * StickTravel;
+    }
+
+    public void OnPointerUp(PointerEventData e)
+    {
+        if (stick == null || e.pointerId == finger) Let();
+    }
+
+    public void OnPointerExit(PointerEventData e) { if (down && stick == null) Let(); }
 
     void Let()
     {
@@ -336,13 +380,19 @@ public class TouchButton : MonoBehaviour, IPointerDownHandler, IPointerUpHandler
         label.color = UiTheme.On(on && !down ? UiTheme.Notice : colour);
         var icon = transform.Find("Icon");
         if (icon != null) icon.GetComponent<Image>().color = label.color;
-        transform.localScale = down ? Vector3.one * 0.94f : Vector3.one;
+        transform.localScale = down && stick == null ? Vector3.one * 0.94f : Vector3.one;
+        if (stick != null)
+        {
+            stick.gameObject.SetActive(down);
+            if (!down) knob.anchoredPosition = Vector2.zero;
+        }
     }
 
     void OnDisable()
     {
         if (down) TouchInput.Release(action);
         down = false;
+        if (stick != null) stick.gameObject.SetActive(false);
     }
 }
 
@@ -431,12 +481,14 @@ public class LookArea : MonoBehaviour, IPointerDownHandler, IPointerUpHandler, I
     public void OnPointerDown(PointerEventData e)
     {
         fingers[e.pointerId] = e.position;
+        TouchInput.LookHeld = true;
         pinchDistance = -1f;
     }
 
     public void OnPointerUp(PointerEventData e)
     {
         fingers.Remove(e.pointerId);
+        TouchInput.LookHeld = fingers.Count > 0;
         pinchDistance = -1f;
     }
 
@@ -460,6 +512,7 @@ public class LookArea : MonoBehaviour, IPointerDownHandler, IPointerUpHandler, I
     void OnDisable()
     {
         fingers.Clear();
+        TouchInput.LookHeld = false;
         pinchDistance = -1f;
     }
 }

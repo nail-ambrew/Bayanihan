@@ -88,6 +88,14 @@ public static class ProceduralArt
         return material;
     }
 
+    /// <summary>The same for what lies on the flood: foam, splashes, the danger disc. It is not drawn inside the boat.</summary>
+    public static Material OnWater(Color colour, Texture texture = null)
+    {
+        var material = new Material(Resources.Load<Material>("Looks/OnWater")) { color = colour };
+        if (texture != null) material.mainTexture = texture;
+        return material;
+    }
+
     /// <summary>A plain lit material of one colour, for props.</summary>
     public static Material Lit(Color colour)
     {

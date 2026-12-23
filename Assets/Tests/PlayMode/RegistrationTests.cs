@@ -6,7 +6,7 @@ using UnityEngine.TestTools;
 using static GameplayTestHelpers;
 
 /// <summary>
-/// What happens at the Barangay Hall: the boat unloads, everybody steps ashore and joins the line, and the desk writes
+/// What happens at the Barangay Hall: the player helps everybody off, they step ashore and join the line, and the desk writes
 /// them down one at a time. Only then are they safe and scored. Played in the real Gameplay scene, using the
 /// residents it comes with, so these hold however many residents the mission has.
 /// </summary>
@@ -72,10 +72,10 @@ public class RegistrationTests
     public IEnumerator Residents_come_ashore_first_and_are_safe_only_when_the_desk_has_written_them_down()
     {
         var people = First(2);
-        evac.Desk.secondsPerResident = 1.5f;
+        evac.Desk.secondsPerResident = 4f;             // long enough for the second to land while the first is at the desk
         yield return TakeAll(people);
 
-        ArriveAtTheHall(boat);
+        yield return DropOffAtTheHall(boat);
         yield return WaitUntil(() => boat.Passengers == 0, 10f, "the boat to unload");
         yield return WaitUntil(() => evac.Desk.Pending == 2 || mission.Evacuated > 0, 10f, "them to join the line");
 
@@ -88,7 +88,7 @@ public class RegistrationTests
         Assert.AreEqual(0, mission.Evacuated, "ashore, but not yet on the list");
         Assert.AreEqual(0, mission.Score, "and not yet scored");
 
-        yield return WaitUntil(() => mission.Evacuated == 1, 6f, "the first of them to be registered");
+        yield return WaitUntil(() => mission.Evacuated == 1, 10f, "the first of them to be registered");
         Assert.AreEqual(1, evac.Desk.RegisteredCount);
         Assert.AreEqual(1, mission.Roster.CountWith(ResidentStatus.Registered));
         Assert.AreEqual(1, mission.Roster.CountWith(ResidentStatus.Ashore), "the other is still in the line");
@@ -98,7 +98,7 @@ public class RegistrationTests
         Assert.AreEqual(first.points, mission.Score, "their points are in the score as soon as they are registered");
         Assert.GreaterOrEqual(first.registeredAt, first.droppedAt);
 
-        yield return WaitUntil(() => mission.Evacuated == 2, 6f, "the second to be registered");
+        yield return WaitUntil(() => mission.Evacuated == 2, 10f, "the second to be registered");
         Assert.AreEqual(0, evac.Desk.Pending);
     }
 
@@ -109,7 +109,7 @@ public class RegistrationTests
         evac.Desk.secondsPerResident = 1f;
         yield return TakeAll(people);
 
-        ArriveAtTheHall(boat);
+        yield return DropOffAtTheHall(boat);
         yield return WaitUntil(() => mission.Roster.CountWith(ResidentStatus.Registered) == 3, 20f, "all three to be registered");
 
         var times = new List<float>();
@@ -126,7 +126,7 @@ public class RegistrationTests
         evac.Desk.secondsPerResident = 3f;
         yield return TakeAll(people);
 
-        ArriveAtTheHall(boat);
+        yield return DropOffAtTheHall(boat);
         yield return WaitUntil(() => evac.Desk.Current != null, 10f, "somebody to reach the desk");
         yield return WaitUntil(() => mission.Roster.Records.FindAll(r => r.landedAs != null).Count == 2, 10f, "both to land");
 
@@ -154,7 +154,7 @@ public class RegistrationTests
         evac.Desk.secondsPerResident = 0.4f;
         yield return TakeAll(people);
 
-        ArriveAtTheHall(boat);
+        yield return DropOffAtTheHall(boat);
         yield return WaitUntil(() => mission.Evacuated == 2, 20f, "both to be registered");
 
         var sheet = mission.Sheet;
@@ -176,7 +176,7 @@ public class RegistrationTests
 
         // Only two of the three come to the hall.
         yield return TakeAll(people.GetRange(0, 2));
-        ArriveAtTheHall(boat);
+        yield return DropOffAtTheHall(boat);
         yield return WaitUntil(() => mission.Evacuated == 2, 20f, "two to be registered");
 
         var sheet = mission.Sheet;
@@ -198,7 +198,7 @@ public class RegistrationTests
 
         // Two have been delivered; the third is aboard, out in the street, when the clock runs out.
         yield return TakeAll(people.GetRange(0, 2));
-        ArriveAtTheHall(boat);
+        yield return DropOffAtTheHall(boat);
         yield return WaitUntil(() => boat.Passengers == 0, 10f, "the boat to unload");
         yield return WaitUntil(() => evac.Desk.Pending > 0 || mission.Evacuated > 0, 10f, "them to join the line");
 
@@ -244,7 +244,7 @@ public class RegistrationTests
         var people = First(2);
         evac.Desk.secondsPerResident = 0.3f;
         yield return TakeAll(people);
-        ArriveAtTheHall(boat);
+        yield return DropOffAtTheHall(boat);
         yield return WaitUntil(() => mission.Evacuated == 2, 20f, "both to be registered");
 
         var live = mission.Sheet;
@@ -271,7 +271,7 @@ public class RegistrationTests
         yield return TakeAll(people);
 
         boat.Shock(0.1f, "test");                                   // the boat ran into a live wire
-        ArriveAtTheHall(boat);
+        yield return DropOffAtTheHall(boat);
         yield return WaitUntil(() => mission.Evacuated == 1, 20f, "them to be registered");
         SetTimeLeft(0.05f);
         yield return WaitUntil(() => mission.ReportVisible, 20f, "the report");

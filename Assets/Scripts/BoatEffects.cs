@@ -41,12 +41,9 @@ public class BoatEffects : MonoBehaviour
         motor = CharacterRig.FindDeep(transform, motorName);
         if (motor != null) motorRest = motor.localRotation;
 
-        var shader = Shader.Find("Sprites/Default");     // simple unlit alpha shader, works in URP
-        if (shader != null)
-        {
-            foamTexture = Lace();
-            foamMaterial = new Material(shader) { mainTexture = foamTexture, renderQueue = 3005 };    // after the water, or it is painted over
-        }
+        foamTexture = Lace();
+        foamMaterial = ProceduralArt.OnWater(Color.white, foamTexture);
+        foamMaterial.renderQueue = 3005;        // after the water, or it is painted over
 
         var box = GetComponent<BoxCollider>();
         float halfLength = box != null ? Mathf.Abs(Vector3.Dot(box.size * 0.5f, boat.LocalBow)) : 2f;
@@ -161,7 +158,7 @@ public class BoatEffects : MonoBehaviour
         renderer.renderMode = mode;
         renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
         renderer.receiveShadows = false;
-        if (foamMaterial != null) renderer.sharedMaterial = foamMaterial;
+        renderer.sharedMaterial = foamMaterial;
 
         ps.Play();
         return ps;

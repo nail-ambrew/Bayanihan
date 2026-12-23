@@ -43,7 +43,22 @@ public struct GameplayQuality
 
     public static GameplayQuality For(int setting) => setting <= 0 ? Low : setting == 1 ? Medium : High;
 
-    public static GameplayQuality Current => For(GameSettings.Quality);
+    public static GameplayQuality Current => For(GameSettings.Quality).At(GameSettings.RenderDistance);
+
+    /// <summary>
+    /// This preset with the view cut off at <paramref name="metres"/> instead (the RENDER DISTANCE setting; 0 = as it is). The
+    /// fog closes in to match, so the map always fades out before it is cut. Seeing further than the preset also keeps the
+    /// houses further out, up to High's, or they would vanish in plain sight.
+    /// </summary>
+    public GameplayQuality At(int metres)
+    {
+        if (metres <= 0) return this;
+        var q = this;
+        if (farClip > 0f && metres > farClip) q.lodBias = Mathf.Min(High.lodBias, lodBias * metres / farClip);
+        q.farClip = metres;
+        q.fogFloor = 1.75f / metres;            // as on Low and Medium: about 95 % fog at the far clip
+        return q;
+    }
 
     // ------------------------------------------------------------------ applying it
 

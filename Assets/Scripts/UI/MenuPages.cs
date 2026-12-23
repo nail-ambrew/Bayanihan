@@ -28,12 +28,12 @@ public static class MenuPages
             ? "• Joystick: steer the boat, or swim.\n" +
               "• Drag the screen: look around. Pinch: zoom.\n" +
               "• RESCUE: pull someone aboard, board or leave the boat. Hold it to treat the injured.\n" +
-              "• THROW: throw a Floatie or Rope to someone out of reach.\n" +
+              "• THROW: hold it and drag to aim the ring at someone out of reach, then let go. Back to the middle calls it off.\n" +
               "• LIGHT, RADIO, POWER CUT: use the Flashlight and the Radio, when packed.\n" +
               "• Pause button: pause, restart, settings or abort."
             : "• W A S D or arrows: steer the boat, or swim.  Mouse: look around.  Scroll: zoom.\n" +
               "• E: pull someone aboard, board or leave the boat. Hold E to treat the injured.\n" +
-              "• T: throw a Floatie or Rope to someone out of reach.\n" +
+              "• T: hold it and move the mouse to aim the ring at someone out of reach, then let go to throw.\n" +
               "• F: Flashlight.  Q: Radio (find the nearest resident).  C: ask for a live wire to be cut.\n" +
               "• Esc: pause, restart, settings or abort.");
 
@@ -41,7 +41,8 @@ public static class MenuPages
             "• In the water or clinging to a post: slow down, come alongside and rescue them.\n" +
             "• On a roof or behind debris: the boat cannot reach them. Throw them a line, or step off and swim to them, " +
             "take hold and tow them back to the boat.\n" +
-            "• The boat holds four. Unload at the evacuation center to make room.");
+            "• The boat holds four. At the evacuation center, stop alongside and hold " + (touch ? "RESCUE" : "E") + " to help each " +
+            "person off. They register, then go inside.");
 
         Section(content, "TRIAGE",
             "A tag shows over everyone you can see. RED is most urgent, then YELLOW, then GREEN. Children, elders and the " +
@@ -79,6 +80,19 @@ public static class MenuPages
         Row(UiKit.Slider(content, "MUSIC", GameSettings.MusicVolume, v => GameSettings.MusicVolume = v).transform.parent);
         Row(UiKit.Slider(content, "SOUND EFFECTS", GameSettings.SfxVolume, v => GameSettings.SfxVolume = v).transform.parent);
         Row(UiKit.Choice(content, "GRAPHICS", new[] { "LOW", "MEDIUM", "HIGH" }, GameSettings.Quality, i => GameSettings.Quality = i).transform);
+        // How far the mission is drawn: nearer is easier on the device. AUTO leaves it to GRAPHICS.
+        Row(UiKit.Choice(content, "RENDER DISTANCE", Array.ConvertAll(GameSettings.RenderDistances, m => m == 0 ? "AUTO" : m + " M"),
+                         Mathf.Max(0, Array.IndexOf(GameSettings.RenderDistances, GameSettings.RenderDistance)),
+                         i => GameSettings.RenderDistance = GameSettings.RenderDistances[i]).transform);
+        // How wide the cameras see, with the number beside its name as it moves.
+        var fov = UiKit.Slider(content, "FOV", GameSettings.FieldOfView, v => GameSettings.FieldOfView = v,
+                               GameSettings.MinFieldOfView, GameSettings.MaxFieldOfView);
+        fov.wholeNumbers = true;
+        var fovCaption = fov.transform.parent.Find("Caption").GetComponent<TMPro.TMP_Text>();
+        UnityAction<float> showFov = v => fovCaption.text = "FOV  " + v.ToString("0") + "°";
+        fov.onValueChanged.AddListener(showFov);
+        showFov(GameSettings.FieldOfView);
+        Row(fov.transform.parent);
         // The mission's colour grade: changes the picture at once when opened from the pause menu.
         Row(UiKit.Choice(content, "COLOR", ColorGrade.Names, GameSettings.ColorGrade, i => GameSettings.ColorGrade = i).transform);
         Row(UiKit.Slider(content, "LOOK SPEED", GameSettings.LookSensitivity, v => GameSettings.LookSensitivity = v,

@@ -138,18 +138,20 @@ public class RescueManager : MonoBehaviour
         record.broughtBySwimmer = survivor.ArrivedBy == Survivor.Arrival.Swimmer;
     }
 
-    /// <summary>The boat has unloaded at the hall. They are ashore, not yet safe: each still has to be registered.</summary>
-    public void OnDroppedOff(int count, IList<Survivor> residents)
+    /// <summary>Somebody has been helped off the boat at the hall. They are ashore, not yet safe: they still have to be registered.</summary>
+    public void OnDroppedOff(Survivor resident)
     {
-        if (residents == null) return;
-        foreach (var s in residents)
-        {
-            var record = Roster != null ? Roster.Find(s) : null;
-            if (record == null) continue;
-            record.status = ResidentStatus.Ashore;
-            record.droppedAt = Elapsed;
-        }
+        var record = Roster != null ? Roster.Find(resident) : null;
+        if (record == null) return;
+        record.status = ResidentStatus.Ashore;
+        record.droppedAt = Elapsed;
     }
+
+    /// <summary>Raised as each registered resident goes in at the hall's door: the HUD celebrates them.</summary>
+    public event System.Action<ResidentRecord> Rescued;
+
+    /// <summary>A registered resident has gone inside the hall.</summary>
+    public void OnInside(ResidentRecord record) => Rescued?.Invoke(record);
 
     /// <summary>The desk has written this resident on the list: they are safe, and they score.</summary>
     public void OnRegistered(ResidentRecord record)
@@ -212,11 +214,13 @@ public class RescueManager : MonoBehaviour
 
         // The report stops time, so anybody still stepping ashore would be left frozen mid-stride under it, and
         // anybody on the porch not yet written down would never be. They come off one after another and the desk
-        // sees them one at a time, so wait until both are done - but never for ever.
+        // sees them one at a time, so wait until both are done, the last is inside and has been celebrated - but never for ever.
         var riders = boat != null ? boat.GetComponent<BoatPassengers>() : null;
         float giveUpAt = Time.realtimeSinceStartup + maxRegistrationWait;
+        var hud = GetComponent<GameHud>();
         while (Time.realtimeSinceStartup < giveUpAt &&
-               ((riders != null && riders.IsUnloading) || (Desk != null && Desk.Pending > 0)))
+               ((riders != null && riders.IsUnloading) || (Desk != null && Desk.Pending > 0) ||
+                (evac != null && evac.GoingIn > 0) || (hud != null && hud.Celebrating)))
             yield return null;
 
         RefreshScore(true);
@@ -289,6 +293,13 @@ public class RescueManager : MonoBehaviour
         bool canRescue = target != null && target.CanBeRescued(out reason);
 
         if (status != null) { tone = PromptTone.Notice; return status; }
+        if (boat.Berth != null && boat.IsPlayerAboard)
+        {
+            var riders = boat.GetComponent<BoatPassengers>();
+            if (riders.NextAshore == null) return null;         // still being hauled aboard
+            var next = riders.NextAshoreIs;
+            return InputHelper.Hold("E", "RESCUE") + " to help " + (next != null ? next.DisplayName : "them") + " off the boat";
+        }
         if (target != null && boat.IsFull) return "Boat full! Go to the evacuation center";
         if (target != null && !canRescue) { tone = PromptTone.Warning; return reason; }
         if (target != null && boat.TooFastToRescue) { tone = PromptTone.Warning; return "Slow down and come alongside"; }
@@ -304,7 +315,7 @@ public class RescueManager : MonoBehaviour
         get
         {
             if (player == null || GameOver) return null;
-            if (boat != null && (boat.ActiveStatus != null || boat.CurrentTarget != null)) return null;
+            if (boat != null && (boat.ActiveStatus != null || boat.CurrentTarget != null || (boat.Berth != null && boat.IsPlayerAboard))) return null;
             return player.InteractPrompt;
         }
     }

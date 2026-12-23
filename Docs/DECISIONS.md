@@ -66,3 +66,12 @@ Choices made without stopping to ask, newest last. Each says what, why, and how 
 | 58 | No plants float or drift, and none has a collider. | Floating things are debris, which is gameplay. |
 | 59 | Residents, hazards, the hall's landing and the boat's start keep their clear circles. | People to rescue must be seen. |
 | 60 | WalterMart and Macaria get the new greenery as well, in place of the first grass and bushes. The owner asked for it on 2026-12-23. Buildings, walls, ground, trees and positions there are unchanged. | They hold the two largest fields on the map, along the rescue route. |
+| 61 | Water is kept out of the boat, and plants are bent under it, in the shaders only. Floating, waves, weight and collisions are as before. | How the boat rides is gameplay. |
+| 62 | Rain still falls into the boat. | It is open; only the flood stays outside. |
+| 63 | A line that misses costs time (it has to be hauled back), not score. | Asked for: aiming. Scoring needs the owner's say, and a miss is not a danger to anybody. |
+| 64 | A throw is forgiving by 1.5 m, and the ring is drawn that big. | The boat rocks and people drift; a phone's thumb is not a mouse. Change `BoatRescue.catchRadius` to make it harder or easier. |
+| 65 | Helping somebody off takes 1 s of holding RESCUE, and holding on carries over to the next. | Four people should not be four separate chores. The desk (2 s each) is still what a boatload waits for. |
+| 66 | Residents go in after they are registered, not before. | The desk is on the porch, and "safe" has always meant on the list. |
+| 67 | FOV and RENDER DISTANCE default to what the game had. RENDER DISTANCE stops at 400 m; HIGH on AUTO still has no limit. | Nobody's picture changes until they change it. |
+| 68 | The camera swings side-on at the hall while people go in, and returns by itself. With Reduce Motion it cuts instead of swinging; dragging still turns it. | Asked for: the rescued seen going inside. From astern the door is out of the picture. |
+| 69 | The hall's doorway is a warm light while people are brought in, not an opening door. | The doors are part of the hall's model and cannot open. In the reviewer's pictures people vanished at dark glass. |

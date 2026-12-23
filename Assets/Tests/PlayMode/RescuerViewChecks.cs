@@ -110,7 +110,7 @@ public abstract class RescuerViewChecks
         player.SetView(PlayerRescuer.PovMode.FirstPerson);
         var mesh = body.Character.GetComponentInChildren<SkinnedMeshRenderer>();
 
-        foreach (float pitch in new[] { 0f, 10f, 20f, player.firstPersonMaxDown })
+        foreach (float pitch in new[] { 0f, 10f, 20f, 25f, 40f, 55f, player.firstPersonDownLimit })
         {
             LookAt(pitch);
             yield return WaitSeconds(0.2f);
@@ -123,7 +123,7 @@ public abstract class RescuerViewChecks
     [UnityTest]
     public IEnumerator The_checks_would_catch_an_eye_inside_the_head_or_looking_steeply_down()
     {
-        // The controls for the tests above. An eye in the middle of the head must see some of the head, and looking 50°
+        // The controls for the tests above. An eye in the middle of the head must see some of the head, and looking 80°
         // down (past what first person allows) must put the body in the middle of the view. Otherwise the checks prove nothing.
         player.SetView(PlayerRescuer.PovMode.FirstPerson);
         yield return WaitSeconds(0.2f);
@@ -132,11 +132,11 @@ public abstract class RescuerViewChecks
         inside.transform.position = centre;
         Assert.Greater(CountHeadInView(inside), 0, "an eye inside the head should see the head");
 
-        LookAt(50f);                                // past the limit, placed the way the game would place it
+        LookAt(80f);                                // past the limit, placed the way the game would place it
         Invoke(player, "PlaceCamera");
         var eye = SwimmersView();
         int inTheMiddle = CountBodyInTheMiddleOfView(body.Character.GetComponentInChildren<SkinnedMeshRenderer>(), eye);
-        Assert.Greater(inTheMiddle, 0, "looking 50° down should have shown the body in the middle of the view");
+        Assert.Greater(inTheMiddle, 0, "looking 80° down should have shown the body in the middle of the view");
     }
 
     /// <summary>Vertices of his head in front of the eye's near plane (anything there could be drawn across the view).</summary>

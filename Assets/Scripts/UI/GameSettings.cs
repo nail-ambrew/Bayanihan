@@ -24,8 +24,14 @@ public static class GameSettings
     const string IntroKey = "settings.playIntro";
     const string MotionKey = "settings.reduceMotion";
     const string SubtitlesKey = "settings.subtitles";
+    const string FovKey = "settings.fieldOfView";
+    const string DistanceKey = "settings.renderDistance";
 
     public const float MinSensitivity = 0.25f, MaxSensitivity = 2.5f;
+    /// <summary>Degrees, top to bottom of the screen. The default is the boat camera's own lens.</summary>
+    public const float MinFieldOfView = 50f, DefaultFieldOfView = 60f, MaxFieldOfView = 110f;
+    /// <summary>What RENDER DISTANCE offers, in metres; 0 = whatever GRAPHICS picks.</summary>
+    public static readonly int[] RenderDistances = { 0, 100, 200, 400 };
 
     /// <summary>Master volume, 0..1: everything, on top of the music and sound effects volumes.</summary>
     public static float Volume
@@ -60,6 +66,24 @@ public static class GameSettings
     {
         get => PlayerPrefs.GetFloat(SensitivityKey, 1f);
         set => PlayerPrefs.SetFloat(SensitivityKey, Mathf.Clamp(value, MinSensitivity, MaxSensitivity));
+    }
+
+    /// <summary>How wide the mission's cameras see, in degrees. The swimmer's view stays 5 wider than the boat's, as before.</summary>
+    public static float FieldOfView
+    {
+        get => Mathf.Clamp(PlayerPrefs.GetFloat(FovKey, DefaultFieldOfView), MinFieldOfView, MaxFieldOfView);
+        set => PlayerPrefs.SetFloat(FovKey, Mathf.Clamp(value, MinFieldOfView, MaxFieldOfView));
+    }
+
+    /// <summary>How far the mission is drawn, in metres; 0 = whatever GRAPHICS picks (see GameplayQuality.At).</summary>
+    public static int RenderDistance
+    {
+        get
+        {
+            int metres = PlayerPrefs.GetInt(DistanceKey, 0);
+            return System.Array.IndexOf(RenderDistances, metres) >= 0 ? metres : 0;
+        }
+        set { PlayerPrefs.SetInt(DistanceKey, Mathf.Max(0, value)); Apply(); }
     }
 
     public static ControlSide Side
@@ -176,5 +200,7 @@ public static class GameSettings
         PlayerPrefs.DeleteKey(IntroKey);
         PlayerPrefs.DeleteKey(MotionKey);
         PlayerPrefs.DeleteKey(SubtitlesKey);
+        PlayerPrefs.DeleteKey(FovKey);
+        PlayerPrefs.DeleteKey(DistanceKey);
     }
 }

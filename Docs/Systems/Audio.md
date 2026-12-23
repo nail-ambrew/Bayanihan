@@ -11,7 +11,7 @@ is always on top.
 | Sound | Script | Own level | Follows |
 | --- | --- | --- | --- |
 | Menu and gameplay music | `MusicPlayer` (lives across scenes, crossfades 1.5 s) | 0.45 | Music |
-| Interface sounds | `UiSound.Play(UiCue)` | 0.35 | Sound Effects |
+| Interface sounds, and the rescue chime (`UiSoundKind.Celebrate`, made in code) | `UiSound.Play(UiSoundKind)` | 0.35 | Sound Effects |
 | Outboard engine | `BoatEngineSound` (put on every boat as a scene loads) | 0.25 idle to 0.9 full | Sound Effects |
 | Residents calling out | `ResidentCalls` | 1.0 | Sound Effects |
 

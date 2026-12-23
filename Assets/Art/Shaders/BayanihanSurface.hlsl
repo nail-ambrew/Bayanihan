@@ -6,6 +6,10 @@
 #include "Packages/com.unity.render-pipelines.universal/Shaders/LitInput.hlsl"
 #include "Packages/com.unity.render-pipelines.universal/Shaders/LitForwardPass.hlsl"
 #include "BayanihanWeather.hlsl"
+#if defined(BAYANIHAN_PLANT)
+#include "BayanihanHull.hlsl"
+float _BayanihanLoose;          // 1 on plants with nothing solid (set by GrassField and InstancedFoliage), not on trees
+#endif
 
 Varyings BayanihanVertex(Attributes input)
 {
@@ -21,6 +25,7 @@ Varyings BayanihanVertex(Attributes input)
     float t = _Time.y * (1.4 + _BayanihanWind.w);
     float wave = sin(t + ws.x * 0.35 + ws.z * 0.27) + 0.5 * sin(t * 2.7 + ws.x * 1.9 + ws.y * 1.3);
     ws.xz += _BayanihanWind.xz * (wave + 0.8) * reach * reach * 0.11 * _BayanihanWind.w;
+    if (_BayanihanLoose > 0.5) BayanihanBendUnderBoat(ws, TransformObjectToWorld(float3(0, 0, 0)));
     input.positionOS.xyz = TransformWorldToObject(ws);
 #endif
     return LitPassVertex(input);

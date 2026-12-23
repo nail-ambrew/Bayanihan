@@ -14,6 +14,7 @@ public static class HudShortPrompt
     // the first number in the line (a distance or a countdown).
     static readonly (string[] all, PromptGlyph glyph, string word)[] Rules =
     {
+        (new[] { "off the boat" }, PromptGlyph.Rescue, "Hold: help off"),
         (new[] { "thrown clear" }, PromptGlyph.Power, "Shock!"),
         (new[] { "power is off" }, PromptGlyph.Power, "Off"),
         (new[] { "will be cut in" }, PromptGlyph.Power, "Off #s"),
@@ -39,6 +40,12 @@ public static class HudShortPrompt
         (new[] { "nearly ran them down" }, PromptGlyph.Warning, "Slow"),
         (new[] { "too fast" }, PromptGlyph.Warning, "Slow"),
         (new[] { "slow" }, PromptGlyph.Warning, "Slow"),
+        (new[] { "on target" }, PromptGlyph.Rope, "Let go!"),
+        (new[] { "drag to aim" }, PromptGlyph.Rope, "Drag to aim"),
+        (new[] { "mouse to aim" }, PromptGlyph.Rope, "Hold to aim"),
+        (new[] { "nobody there" }, PromptGlyph.Rope, "Aim"),
+        (new[] { "missed" }, PromptGlyph.Rope, "Missed"),
+        (new[] { "nothing to throw" }, PromptGlyph.Rope, "Missing"),
         (new[] { "throw the" }, PromptGlyph.Rope, "Throw #m"),
         (new[] { "throwing the" }, PromptGlyph.Rope, "Throwing"),
         (new[] { "line ready" }, PromptGlyph.Rope, "Wait"),

@@ -84,7 +84,7 @@ public class SwimViewTests
         float near = 0.05f;
         float facing = player.transform.eulerAngles.y;
         foreach (float yaw in new[] { 0f, 60f, 135f, 200f, 300f })
-            foreach (float pitch in new[] { player.pitchRange.x, 0f, 15f, player.firstPersonMaxDown })
+            foreach (float pitch in new[] { player.pitchRange.x, 0f, 15f, 45f, player.firstPersonDownLimit })
             {
                 Look(facing + yaw, pitch, turnTheBody: true);
                 foreach (var p in HeadPoints())
@@ -101,7 +101,7 @@ public class SwimViewTests
         player.SetView(PlayerRescuer.PovMode.FirstPerson);
         typeof(PlayerRescuer).GetField("camPitch", Private).SetValue(player, 80f);
         Invoke(player, "Look");
-        Assert.LessOrEqual((float)typeof(PlayerRescuer).GetField("camPitch", Private).GetValue(player), player.firstPersonMaxDown + 0.01f);
+        Assert.LessOrEqual((float)typeof(PlayerRescuer).GetField("camPitch", Private).GetValue(player), player.firstPersonDownLimit + 0.01f);
 
         float turnTo = player.transform.eulerAngles.y + 120f;
         typeof(PlayerRescuer).GetField("camYaw", Private).SetValue(player, turnTo);

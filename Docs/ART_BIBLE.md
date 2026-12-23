@@ -82,6 +82,9 @@ and the lights warm.
 - Reflects the sky everywhere, and the houses too on PC. Reflection is what stops it looking like sand.
 - Phones on Medium keep the foam and soft edge, but have no mirrored houses. Low has neither, so it gets more sky and darker silt to say it is water.
 - Foam only where water meets something, and behind the boat. Rain rings follow the storm.
+- **None inside the boat.** `BoatHull` gives the shaders the deck's outline each frame, and `BayanihanHull.hlsl` keeps the flood, foam, splashes
+  and the live wire's red water out of it, however the boat leans. Anything new that lies on the flood uses `ProceduralArt.OnWater`
+  (`Bayanihan/OnWater`), not `Unlit`.
 - Waves stay low and simple: the boat's handling depends on them. **The wave maths is gameplay; art does not change it.**
 
 ## Effects

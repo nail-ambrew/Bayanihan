@@ -12,6 +12,7 @@ public class BoatPhysicsTests
     {
         Application.runInBackground = true;
         Time.timeScale = 1f;
+        PlayerRescuer.StartAboardOverride = false;      // these are about the boat without the player at the helm
         yield return SceneManager.LoadSceneAsync("Gameplay", LoadSceneMode.Single);
         yield return null;
     }
@@ -19,6 +20,7 @@ public class BoatPhysicsTests
     [UnityTearDown]
     public IEnumerator Restore()
     {
+        PlayerRescuer.StartAboardOverride = null;
         Time.timeScale = 1f;
         yield return null;
     }

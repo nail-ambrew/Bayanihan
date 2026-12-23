@@ -149,9 +149,9 @@ public class BoatPassengerTests
                            SideOf(boat, boat.transform.InverseTransformPoint(b)),
                            "the first two people to come aboard should not both sit on the same tube");
 
-        // An unload lets go of every seat that was being held.
-        passengers.UnloadAll(null);
-        Assert.AreEqual(first, passengers.ReserveSeat(), "after an unload the seats are free again");
+        // Somebody lost on the way over the side lets go of the seat that was being held for them.
+        passengers.SeatExisting(null, first);
+        Assert.AreEqual(first, passengers.ReserveSeat(), "a seat nobody came for is free again");
         yield break;
     }
 
@@ -161,11 +161,11 @@ public class BoatPassengerTests
         var crew = CrewMember();
         foreach (float side in new[] { +0.95f, -0.95f })
         {
-            passengers.UnloadAll(null);                     // start from an empty boat each time
             crew.transform.localPosition = new Vector3(side, 0.66f, 1.15f);
 
             int seat = passengers.ReserveSeat();
             passengers.SeatPose(seat, out Vector3 world, out _);
+            passengers.SeatExisting(null, seat);            // and the boat is empty again for the next time round
             int seatSide = SideOf(boat, boat.transform.InverseTransformPoint(world));
             Assert.AreNotEqual(SideOf(boat, crew.transform.localPosition), seatSide,
                 "with the only other person aboard on the " + (side > 0f ? "+" : "-") + " tube, the first passenger belongs on the other one");
@@ -182,14 +182,14 @@ public class BoatPassengerTests
         // Two residents are on their way across the water; the second one is closer and arrives first.
         var library = CharacterLibrary.Instance;
         var late = CharacterRig.Spawn(library.RandomCivilian(), boat.transform, CharacterPose.Idle);
-        passengers.SeatExisting(late, seatForSecond, boat.BoardingEpoch);
+        passengers.SeatExisting(late, seatForSecond);
 
         passengers.SeatPose(seatForSecond, out Vector3 expected, out _);
         Assert.Less(Vector3.Distance(late.transform.position, expected), 0.05f,
             "they should sit in the seat they were hauled towards, not jump to whichever is free");
 
         var early = CharacterRig.Spawn(library.RandomCivilian(), boat.transform, CharacterPose.Idle);
-        passengers.SeatExisting(early, seatForFirst, boat.BoardingEpoch);
+        passengers.SeatExisting(early, seatForFirst);
         passengers.SeatPose(seatForFirst, out expected, out _);
         Assert.Less(Vector3.Distance(early.transform.position, expected), 0.05f);
         yield break;

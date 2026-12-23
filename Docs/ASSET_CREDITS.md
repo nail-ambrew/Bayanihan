@@ -41,3 +41,5 @@ sheets) were looked at for the idea only: no part of them is in it.
 
 The greenery (39 grasses, weeds, shrubs and creepers, `Assets/Generated/Grass/Greenery.asset`) is made by code, `GreeneryMesh` and
 `GreeneryPlants`: no model, picture or texture from elsewhere.
+
+The chime when somebody is rescued is made in code (`UiSound`, `UiSoundKind.Celebrate`): no recording is used.

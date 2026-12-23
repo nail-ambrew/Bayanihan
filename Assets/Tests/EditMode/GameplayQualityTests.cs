@@ -25,6 +25,26 @@ public class GameplayQualityTests
     }
 
     [Test]
+    public void Render_distance_cuts_the_view_with_fog_to_match_and_AUTO_leaves_the_preset_alone()
+    {
+        var auto = GameplayQuality.Medium.At(0);
+        Assert.AreEqual(GameplayQuality.Medium.farClip, auto.farClip);
+        Assert.AreEqual(GameplayQuality.Medium.fogFloor, auto.fogFloor);
+
+        foreach (var preset in new[] { GameplayQuality.Low, GameplayQuality.Medium, GameplayQuality.High })
+            foreach (int metres in new[] { 100, 200, 400 })
+            {
+                var q = preset.At(metres);
+                Assert.AreEqual(metres, q.farClip);
+                Assert.Greater(1f - Mathf.Exp(-Mathf.Pow(q.fogFloor * metres, 2f)), 0.9f, "the map has to fade out before it is cut off");
+                Assert.LessOrEqual(q.lodBias, GameplayQuality.High.lodBias, "never more detail than High");
+                Assert.AreEqual(preset.shadows, q.shadows);
+            }
+        Assert.Greater(GameplayQuality.Low.At(400).lodBias, GameplayQuality.Low.lodBias, "seeing further on Low also keeps the houses further out");
+        Assert.AreEqual(GameplayQuality.Medium.lodBias, GameplayQuality.Medium.At(100).lodBias, 1e-4f);
+    }
+
+    [Test]
     public void Each_step_down_draws_less()
     {
         var low = GameplayQuality.Low;

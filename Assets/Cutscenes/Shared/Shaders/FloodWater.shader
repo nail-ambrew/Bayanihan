@@ -6,6 +6,7 @@
 //    depth texture; phones have none (_BayanihanDepth = 0) and get one even murk.
 //  - Ripples from a noise map, plus rain rings near the camera that follow the storm (global _BayanihanRain, 0..1).
 //  - The waves themselves are the WaterSurface mesh (moved on the CPU, the same heights the boat floats on).
+//  - It is not drawn inside the boat (BayanihanHull.hlsl), whatever the waves do.
 // The flood's height is the WaterSurface's, which the shared FloodLevel moves.
 Shader "Bayanihan/FloodWater"
 {
@@ -52,6 +53,7 @@ Shader "Bayanihan/FloodWater"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DeclareDepthTexture.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DeclareOpaqueTexture.hlsl"
             #include "Assets/Art/Shaders/BayanihanWeather.hlsl"
+            #include "Assets/Art/Shaders/BayanihanHull.hlsl"
 
             TEXTURE2D(_NoiseMap); SAMPLER(sampler_NoiseMap);
 
@@ -170,6 +172,7 @@ Shader "Bayanihan/FloodWater"
 
             half4 frag(Varyings i) : SV_Target
             {
+                BayanihanKeepOutOfBoat(i.positionWS);
                 float t = _Time.y;
                 float3 toCam = GetWorldSpaceViewDir(i.positionWS);
                 float dist = length(toCam);

@@ -24,6 +24,8 @@ public class RegistrationDesk : MonoBehaviour
     public int Pending => queue.Count + (Current != null ? 1 : 0);
     /// <summary>How many have been registered here this mission.</summary>
     public int RegisteredCount { get; private set; }
+    /// <summary>Somebody has just been written on the list (after the RescueManager has scored them).</summary>
+    public event System.Action<ResidentRecord> Registered;
 
     readonly List<ResidentRecord> queue = new List<ResidentRecord>();
     float elapsed;
@@ -53,5 +55,6 @@ public class RegistrationDesk : MonoBehaviour
         elapsed = 0f;
         RegisteredCount++;
         if (RescueManager.Instance != null) RescueManager.Instance.OnRegistered(done);
+        Registered?.Invoke(done);
     }
 }

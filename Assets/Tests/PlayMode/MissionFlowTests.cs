@@ -75,7 +75,7 @@ public class MissionFlowTests
 
             // ---- to the Barangay Hall, slowly enough to let them off ----
             int safeAfter = mission.PickedUp;
-            ArriveAtTheHall(boat);
+            yield return DropOffAtTheHall(boat);
             yield return WaitUntil(() => boat.Passengers == 0, 10f, "the boat to unload at the hall");
             Assert.Less(mission.Evacuated, safeAfter, "stepping ashore is not being safe: they still have to be registered");
 

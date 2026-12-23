@@ -127,7 +127,8 @@ Barangay Mabuhay is generated from real map data; nothing on it is placed by han
     - **Not there:** streets, waterways and the places `FoliageBuilder.KeepClearOf` names. WalterMart and Macaria have the new plants too (the owner's
       decision, 2026-12-23); it is the only thing the overhaul changes there.
     - **Cost:** three versions of each plant (near, middle from 24 m, far from 62 m, nearer on phones), one material
-      (`Materials/Foliage/M_GrassGreenery.mat`), one draw call for each kind and version. No colliders: the boat goes through.
+      (`Materials/Foliage/M_GrassGreenery.mat`), one draw call for each kind and version. No colliders: the boat goes over the plants,
+      which lie down under it and lean away beside it (`BayanihanHull.hlsl`; the undergrowth's bananas and vines too, trees not).
     - A new plant is one line in `GreeneryPlants.All` and one method; then refresh, save the scene, and raise the count in `GreeneryPlantsTests`.
 
 **Performance.** All the houses of both packs share one material (`Assets/Materials/BAY_HousePalette_Shared.mat`): the

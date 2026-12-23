@@ -8,6 +8,7 @@ public class HudMarkerTests
 
     Camera cam;
 
+    // Measured against the camera, as HudMarker does: outside Play mode Screen is the size of whichever Editor window drew last.
     [SetUp]
     public void MakeCamera()
     {
@@ -28,8 +29,8 @@ public class HudMarkerTests
     {
         Vector2 at = HudMarker.ScreenPosition(cam, new Vector3(0f, 0f, 10f), Margin);
 
-        Assert.AreEqual(Screen.width * 0.5f, at.x, 1f);
-        Assert.AreEqual(Screen.height * 0.5f, at.y, 1f);
+        Assert.AreEqual(cam.pixelWidth * 0.5f, at.x, 1f);
+        Assert.AreEqual(cam.pixelHeight * 0.5f, at.y, 1f);
     }
 
     [Test]
@@ -37,8 +38,8 @@ public class HudMarkerTests
     {
         Vector2 at = HudMarker.ScreenPosition(cam, new Vector3(0f, 0f, -10f), Margin);
 
-        Assert.AreEqual(Screen.width * 0.5f, at.x, 1f);
-        Assert.AreEqual(Screen.height - Margin, at.y, 1f);
+        Assert.AreEqual(cam.pixelWidth * 0.5f, at.x, 1f);
+        Assert.AreEqual(cam.pixelHeight - Margin, at.y, 1f);
     }
 
     [Test]
@@ -46,7 +47,7 @@ public class HudMarkerTests
     {
         Vector2 at = HudMarker.ScreenPosition(cam, new Vector3(30f, 0f, -5f), Margin);
 
-        Assert.AreEqual(Screen.width - Margin, at.x, 1f);
+        Assert.AreEqual(cam.pixelWidth - Margin, at.x, 1f);
     }
 
     [Test]
@@ -56,7 +57,7 @@ public class HudMarkerTests
 
         Assert.AreEqual(Margin, at.x, 1f);
         Assert.GreaterOrEqual(at.y, Margin - 0.01f);
-        Assert.LessOrEqual(at.y, Screen.height - Margin + 0.01f);
+        Assert.LessOrEqual(at.y, cam.pixelHeight - Margin + 0.01f);
     }
 
     [Test]

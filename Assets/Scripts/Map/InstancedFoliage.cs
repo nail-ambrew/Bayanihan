@@ -79,6 +79,17 @@ public class InstancedFoliage : MonoBehaviour
     /// </summary>
     public static float DensityScale = 1f;
 
+    static MaterialPropertyBlock loose;
+    /// <summary>Tells the plant shader that these have nothing solid and lie down under the boat; trees do not get it.</summary>
+    public static MaterialPropertyBlock Loose
+    {
+        get
+        {
+            if (loose == null) { loose = new MaterialPropertyBlock(); loose.SetFloat("_BayanihanLoose", 1f); }
+            return loose;
+        }
+    }
+
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     static void ResetScale() { DistanceScale = 1f; QualityScale = 1f; DensityScale = 1f; }
 
@@ -190,7 +201,7 @@ public class InstancedFoliage : MonoBehaviour
                 var part = parts[kv.Key];
                 if (part.shadows && nearShadows)
                 {
-                    var rp = new RenderParams(part.material) { shadowCastingMode = ShadowCastingMode.On, receiveShadows = true, worldBounds = t.bounds };
+                    var rp = new RenderParams(part.material) { matProps = Loose, shadowCastingMode = ShadowCastingMode.On, receiveShadows = true, worldBounds = t.bounds };
                     Graphics.RenderMeshInstanced(rp, part.mesh, part.submesh, kv.Value, drawn);
                     continue;
                 }
@@ -203,7 +214,7 @@ public class InstancedFoliage : MonoBehaviour
         }
         for (int i = 0; i < parts.Count; i++)
         {
-            var rp = new RenderParams(parts[i].material) { shadowCastingMode = ShadowCastingMode.Off, receiveShadows = true, worldBounds = batches[i].bounds };
+            var rp = new RenderParams(parts[i].material) { matProps = Loose, shadowCastingMode = ShadowCastingMode.Off, receiveShadows = true, worldBounds = batches[i].bounds };
             for (int from = 0; from < batches[i].count; from += MostPerCall)
                 Graphics.RenderMeshInstanced(rp, parts[i].mesh, parts[i].submesh, batches[i].at, Mathf.Min(MostPerCall, batches[i].count - from), from);
         }

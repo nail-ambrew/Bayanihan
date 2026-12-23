@@ -30,7 +30,9 @@ public enum UiSoundKind
     /// <summary>The pause menu opens.</summary>
     PauseOpen,
     /// <summary>The pause menu closes.</summary>
-    PauseClose
+    PauseClose,
+    /// <summary>A resident is safe inside the hall.</summary>
+    Celebrate
 }
 
 /// <summary>
@@ -83,8 +85,34 @@ public static class UiSound
             case UiSoundKind.PackOut:    return a.packOutSound;
             case UiSoundKind.PauseOpen:  return a.pauseOpenSound;
             case UiSoundKind.PauseClose: return a.pauseCloseSound;
+            case UiSoundKind.Celebrate:  return Fanfare();
             default:                     return null;
         }
+    }
+
+    static AudioClip fanfare;
+
+    /// <summary>Four rising bell notes (C E G C), worked out here: the team's own, so there is no file and no licence to keep.</summary>
+    static AudioClip Fanfare()
+    {
+        if (fanfare != null) return fanfare;
+        const int rate = 44100;
+        float[] notes = { 523.25f, 659.25f, 783.99f, 1046.5f };
+        const float step = 0.11f, ring = 0.7f;
+        var samples = new float[(int)(rate * (step * notes.Length + ring))];
+        for (int n = 0; n < notes.Length; n++)
+        {
+            int from = (int)(rate * step * n);
+            for (int i = from; i < samples.Length; i++)
+            {
+                float t = (i - from) / (float)rate;
+                float bell = Mathf.Sin(2f * Mathf.PI * notes[n] * t) + 0.35f * Mathf.Sin(2f * Mathf.PI * notes[n] * 2f * t);
+                samples[i] += bell * Mathf.Min(1f, t * 200f) * Mathf.Exp(-6f * t) * 0.22f;     // a soft start, so it does not click
+            }
+        }
+        fanfare = AudioClip.Create("Rescued", samples.Length, 1, rate, false);
+        fanfare.SetData(samples, 0);
+        return fanfare;
     }
 
     static AudioSource Source()
