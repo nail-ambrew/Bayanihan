@@ -157,7 +157,7 @@ public class MabuhayPropTests
         var sheet = FloatingDebris.Spawn(DebrisKind.RoofSheet, ahead + boat.transform.forward * 3f);
 
         Assert.IsTrue(bucket.GetComponentsInChildren<MeshFilter>().Any(f => f.name.StartsWith("Bucket_")), "the bucket is the pack's model");
-        Assert.IsTrue(sheet.GetComponentsInChildren<MeshFilter>().Any(f => f.name.StartsWith("RoofSheet_")), "the sheet is the pack's model");
+        Assert.IsTrue(sheet.GetComponentsInChildren<MeshRenderer>().Any(r => r.sharedMaterial == RoadsideMesh.Material && r.sharedMaterial != null), "the sheet wears the roadside texture");
         Assert.IsTrue(FloatingDebris.IsSoft(DebrisKind.Bucket) && !FloatingDebris.IsSoft(DebrisKind.RoofSheet), "a bucket is soft, a sheet of iron is not");
 
         yield return WaitSeconds(2f);

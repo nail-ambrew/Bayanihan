@@ -125,10 +125,12 @@ public static class MabuhayGameplayBuilder
         int reopenedOnTerrain = RowBuilder.KeepReach(scene, settings);
         terrain += " " + reopenedOnTerrain + " more row units taken out to keep the boat's ways open on the terrain. " + RowBuilder.Census(scene, settings);
         terrain += " " + MabuhayLevelBuilder.KeepJamShut(scene, settings);
-        // Sorted by category (Terrain, Roads, Residential, Commercial, Landmarks) and the NavMesh baked: nothing may be
-        // built after this.
+        // Sorted by category (Terrain, Roads, Residential, Commercial, Landmarks) and the NavMesh baked: only the
+        // look and the roadsides come after this.
         terrain += "\n" + MapFinisher.Finish(scene, settings);
         terrain += "\n" + LookBuilder.DressMap();
+        // The walls, kerbs and lines along the roads, where the finished map leaves room; it bakes the NavMesh again.
+        terrain += "\n" + RoadsideBuilder.Build(scene, settings);
 
         EditorSceneManager.MarkSceneDirty(scene);
         EditorSceneManager.SaveScene(scene);

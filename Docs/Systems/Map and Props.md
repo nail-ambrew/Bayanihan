@@ -81,7 +81,7 @@ Barangay Mabuhay is generated from real map data; nothing on it is placed by han
    and raises the levee's crest above the edge. At the flood's start about 60 % of the map is under water: the east and
    the creek valley are deep, and the west and south are dry.
 
-9. **Sorting and NavMesh**: `MapFinisher` runs last of all.
+9. **Sorting and NavMesh**: `MapFinisher`. Only the materials (`LookBuilder.DressMap`) and the roadsides come after it.
    - **Sorting:** it files the finished map by category under `BarangayMock`:
      - `Terrain`: the ground, the lot tints, the streams, and `Foundations` (the plinths);
      - `Roads`: the surfaces and paint, plus `Street Furniture`;
@@ -96,7 +96,25 @@ Barangay Mabuhay is generated from real map data; nothing on it is placed by han
      named like the mesh with its own collider (`MeshTiler`, `Tiled_Meshes.asset`).
    - **NavMesh:** it bakes a `NavMeshSurface` (humanoid, from the colliders) to
      `Assets/Generated/MabuhayGameplay/MabuhayNavMesh.asset`. Everything under the flood's starting level is marked not
-     walkable, so it covers only the dry land (about 29 ha). Nothing walks on it yet.
+     walkable, so it covers only the dry land (about 28 ha). Nothing walks on it yet.
+10. **Roadsides**: `RoadsideBuilder` (`Roads/Roadside`), on the finished map and on its own from `Bayanihan > Roads > Dress Roadsides`. It
+    moves nothing that stands and bakes the NavMesh again.
+    - **Walls** 0.3 m off the edge of every street (service lanes and up) wherever no building is within 3 m, and across gaps up to
+      4 m wide between two houses' fronts: hollow blocks (some a course short, bars showing) or old roofing sheets on posts, changing every
+      few bays. 2.25 m over the ground, so about 1.2 m over the starting flood on the mission route.
+    - **No wall** on a street, path or stream, along a landmark or walled compound (they have their own front), near the boat,
+      the hall, a resident's place or a post, or in the WalterMart and Macaria zones. The open land across Bagumbayan Street from the hall
+      is Macaria's, so it stays open.
+    - **Ways stay open:** a flood fill from the boat, before and after, with stand-ins for the debris jams (solid only while the game runs).
+      Everybody must stay reachable by boat and swimmer, by a way as wide as it was (up to 6 m, so floating debris can be passed), from as
+      easy a throw, and not more than about 15 % + 12 m longer; so must the hall and the open water of the big lots. Walls in the way are
+      left out; the build prints each way's length.
+    - **Kerbs:** a gutter, a worn yellow kerb and a raised sidewalk along both sides (plain concrete on service lanes), stopping where another
+      street joins. Drain covers every 7–21 m, about half of them broken or gone; none where the flood hides them.
+    - **Lines:** poles where a street had none for 23 m, a sagging bundle of three cables from pole to pole, coils of spare cable, and lines
+      to the nearest houses.
+    - **Cost:** one material (`Resources/Looks/Roadside.mat`) on one texture sheet, drawn by `Docs/Roadside/make_roadside_atlas.py`; one mesh a
+      tile in `Roadside_Meshes.asset`. Kerbs, covers and lines have no colliders. Walls go at 75 m on Low, kerbs and lines at 65 m, in the fog.
 
 **Performance.** All the houses of both packs share one material (`Assets/Materials/BAY_HousePalette_Shared.mat`): the
 180 models each carried an identical copy. Static batching therefore merges the rows. The 155 street models have a material
@@ -121,7 +139,7 @@ proportion. The Mabuhay flood uses its own murky, see-through material (`Water_M
 
 Keep in mind: the ground level is y −1 and the water y 0, but the ground rises and falls from that level
 (`MapHeightField.Sample`). On the mission route it is −1. Anything shorter than about 1.2 m on flooded ground is under
-water: put it on a roof or the levee, or make it debris. Tests: `MabuhayLevelTests`, `MabuhaySmokeTests`, `MabuhayPropTests`, `MabuhayGroundTests`, `MabuhayRowsTests`, `MabuhayLandmarkTests`, EditMode `RoadNetworkTests`.
+water: put it on a roof or the levee, or make it debris. Tests: `MabuhayLevelTests`, `MabuhaySmokeTests`, `MabuhayPropTests`, `MabuhayGroundTests`, `MabuhayRowsTests`, `MabuhayLandmarkTests`, `MabuhayRoadsideTests`, EditMode `RoadNetworkTests`.
 
 ## Manila: merged for drawing
 

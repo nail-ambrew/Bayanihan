@@ -747,7 +747,7 @@ public static class MabuhayLevelBuilder
     /// The wreckage is made when the scene plays, so this stands in for a barrier while the water is measured: solid to the
     /// boat, and (being a kinematic body, like the real pieces) not in the way of a sight line.
     /// </summary>
-    static GameObject StandIn(DebrisBarrier barrier)
+    public static GameObject StandIn(DebrisBarrier barrier)
     {
         var stand = new GameObject("Jam stand-in");
         var box = stand.AddComponent<BoxCollider>();

@@ -111,7 +111,6 @@ public static class PropPackImporter
         EditorUtility.SetDirty(lib);
 
         debris.buckets = new List<GameObject>(lib.buckets);
-        debris.roofSheets = new List<GameObject>(lib.roofSheets);
         EditorUtility.SetDirty(debris);
 
         int trees2 = AddLowPolyTrees(AssetDatabase.LoadAssetAtPath<FoliageLibrary>(FoliageImporter.LibraryPath));

@@ -55,3 +55,9 @@ Choices made without stopping to ask, newest last. Each says what, why, and how 
 | 47 | WalterMart and Macaria keep their materials; only the light, fog colour and grading reach them. | The hard limit on those two areas. |
 | 48 | PC shadows reach 70 m (was 40), phones 30 m (was 40). | Longer shadows cost Medium 12 % more triangles; 30 m puts it back within its budget. |
 | 49 | STORMY is no longer grey: less desaturated and exposed higher than before. | It took the colour out of the new light. It is still the darkest look. |
+| 50 | Walls, kerbs and lines are added to the finished map by their own last step (`RoadsideBuilder`), not by changing the road builder. | Nothing that stands moves, and it can be undone alone: delete `Roads/Roadside` and rebuild. |
+| 51 | A wall is left out where it would cut the boat or a swimmer off, or make a way much longer or narrower than it was (34 pieces). | Mission flow must not change. A first version left Rosa and Migo a way only just wide enough, and the bot's full mission rescued 8 of 10; now 10 of 10. |
+| 52 | Footpaths, dirt tracks and bridges get no walls or kerbs; WalterMart and Macaria (with the land across from the hall) get nothing. | They are not streets, and the hard limit on those two areas. |
+| 53 | Landmarks and walled compounds keep their own front instead of a new wall. | They have walls and gates already. |
+| 54 | The mission's two streets get poles too, on the sidewalk's outer edge, clear of residents and the boat. | They had none of the lines the other streets have. |
+| 55 | Floating debris looks different but weighs, measures and floats as before. | Hull strikes and the jam are gameplay. |

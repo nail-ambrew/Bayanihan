@@ -111,7 +111,7 @@ public static class MapFinisher
 
     // ------------------------------------------------------------------ the NavMesh
 
-    static string BakeNavMesh(GameObject root, BarangayMockSettings settings)
+    public static string BakeNavMesh(GameObject root, BarangayMockSettings settings)
     {
         foreach (var old in root.GetComponents<NavMeshSurface>()) Object.DestroyImmediate(old);
         foreach (var old in root.GetComponents<NavMeshModifierVolume>()) Object.DestroyImmediate(old);

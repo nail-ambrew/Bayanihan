@@ -13,8 +13,10 @@ Change the builder, then rebuild — never edit `MabuhayGameplay.unity` by hand.
 | Asset Output > Import New And Changed | models arrived in `Source Assets/Asset Output` (see below) |
 | Asset Output > Import And Rebuild Mabuhay | the same, then the whole map, then the map sheet |
 | Asset Output > Write Map Sheet | to see what is on the map now (`Source Assets/Map Layout`) |
-| **Build Mabuhay Gameplay Scene** | everything else: map and streets, the rows of houses and shops, level, murky water, street furniture, walls, foliage, props, then the terrain (everything is draped over the real elevation), in that order, then saves |
+| **Build Mabuhay Gameplay Scene** | everything else: map and streets, the rows of houses and shops, level, murky water, street furniture, walls, foliage, props, then the terrain (everything is draped over the real elevation), and last the roadsides, in that order, then saves |
 | (outside Unity) `python3 -I Docs/Maps/fetch_mabuhay_elevation.py` | to refresh the elevation (`--offline` rebuilds from `Docs/Maps/raw`) |
+| Roads > Dress Roadsides | only the walls, kerbs, drain covers and lines along the streets, on the open scene (save it afterwards) |
+| (outside Unity) `python3 Docs/Roadside/make_roadside_atlas.py` | to redraw their texture sheet |
 | Props > Place On Open Map | only the props, on the open scene |
 
 From the Unity MCP or the `unity` CLI: `MabuhayGameplayBuilder.BuildAndSave(false)` in an eval does the same as the menu. The
