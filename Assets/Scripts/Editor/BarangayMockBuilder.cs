@@ -316,7 +316,7 @@ public static class BarangayMockBuilder
         switch (k)
         {
             case AreaKind.Residential:   return new Color(0.62f, 0.70f, 0.52f);
-            case AreaKind.Commercial:    return new Color(0.78f, 0.66f, 0.66f);
+            case AreaKind.Commercial:    return new Color(0.36f, 0.29f, 0.21f);      // wet soil: this ground shows in the game
             case AreaKind.Industrial:    return new Color(0.66f, 0.63f, 0.72f);
             case AreaKind.Institutional: return new Color(0.60f, 0.72f, 0.74f);
             case AreaKind.Green:         return new Color(0.45f, 0.62f, 0.38f);
