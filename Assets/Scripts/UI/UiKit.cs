@@ -520,7 +520,7 @@ public static class UiKit
         area.offsetMax = new Vector2(-4, 6);
 
         // a 6-high bar: rounded at half its height, a true pill
-        var track = Panel("Track", area, UiTheme.Fade(UiTheme.Ink, 0.55f), UiTheme.RadiusSmall);
+        var track = Panel("Track", area, UiTheme.Fade(UiTheme.Ink, 0.8f), UiTheme.RadiusSmall);
         Inset(track.rectTransform, 0, 3, 0, 3);
         var fillArea = Rect("FillArea", area);
         Inset(fillArea, 0, 3, 0, 3);

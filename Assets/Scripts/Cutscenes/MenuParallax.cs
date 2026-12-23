@@ -50,7 +50,7 @@ public class MenuParallax : MonoBehaviour
     }
 
     /// <summary>A full-screen vignette behind the menu's UI and over the picture.</summary>
-    public static Image Vignette(Transform canvasRoot, float strength = 0.68f)
+    public static Image Vignette(Transform canvasRoot, float strength = 0.82f)
     {
         var img = UiKit.Image("Vignette", canvasRoot, new Color(0, 0, 0, strength), VignetteSprite());
         UiKit.Stretch(img.rectTransform);

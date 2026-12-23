@@ -70,8 +70,8 @@ Shader "Bayanihan/FloodWater"
                 half _Smoothness;
                 float _Surface;
             CBUFFER_END
-
             half _BayanihanDepth;   // global: 1 when the camera has a depth texture
+
 
             struct Attributes { float4 positionOS : POSITION; float3 normalOS : NORMAL; };
             struct Varyings
@@ -216,7 +216,7 @@ Shader "Bayanihan/FloodWater"
                 {
                     mirrored = BayanihanSky(normalize(r), sun.direction, TEXTURE2D_ARGS(_NoiseMap, sampler_NoiseMap));
                     mirrored *= lerp(0.55h, 1.0h, smoothstep(0.02h, 0.22h, r.y));
-                    mirrored *= lerp(half3(1.0h, 0.90h, 0.76h), half3(1.02h, 0.88h, 0.68h), _BayanihanDepth);     // silt browns the grey sky; less on phones, whose water has no foam or shore to say it is water
+                    mirrored *= half3(1.02h, 0.88h, 0.68h);     // silt browns the grey sky
                 }
                 else mirrored = SampleSH(r);
             #if defined(_BAYANIHAN_MIRROR)
