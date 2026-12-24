@@ -5,22 +5,22 @@ using UnityEngine;
 
 /// <summary>
 /// Swaps houses along the route for ruined ones out of the kit (<see cref="RuinKitBuilder"/>): about 45% cracked, 25% broken
-/// and 12% collapsed within 60 m, the same every time. Nothing in the protected areas is touched.
+/// and 12% collapsed within 32 m, the same every time. Nothing in the protected areas is touched.
 /// </summary>
 public static class QuakeRuins
 {
-    const float Reach = 60f, Apart = 25f;
+    const float Reach = 32f, Apart = 25f;
 
     public static void Place(EarthquakeSceneBuilder.Site site)
     {
         if (RuinKitBuilder.All().Count == 0) RuinKitBuilder.BuildAll();
         var kit = RuinKitBuilder.All();
-        var group = site.map.Find(MapGroups.Residential);
-        if (kit.Count == 0 || group == null) { Debug.LogWarning("QuakeRuins: there is no ruin kit, or no houses."); return; }
+        var groups = new[] { MapGroups.Residential, MapGroups.Commercial }.Select(n => site.map.Find(n)).Where(g => g != null).ToList();
+        if (kit.Count == 0 || groups.Count == 0) { Debug.LogWarning("QuakeRuins: there is no ruin kit, or no houses."); return; }
 
         var root = new GameObject("Ruins").transform;
         var houses = new List<Transform>();
-        foreach (Transform t in group)
+        foreach (var t in groups.SelectMany(g => g.Cast<Transform>()))
         {
             if (!t.name.StartsWith("House ")) continue;
             var at = Flat(t.position);
@@ -58,6 +58,7 @@ public static class QuakeRuins
             var pick = fits[random.Next(fits.Count)];
             var ruin = (GameObject)PrefabUtility.InstantiatePrefab(pick.prefab, root);
             ruin.transform.SetPositionAndRotation(house.position, house.rotation);
+            if (InTheWay(site, ruin)) { Object.DestroyImmediate(ruin); count[0]++; continue; }
             Object.DestroyImmediate(house.gameObject);
             placed.Add((at, pick.prefab, grade));
             count[grade]++;
@@ -67,12 +68,29 @@ public static class QuakeRuins
         site.notes.Add("Houses within " + Reach + " m: " + houses.Count + ", of them " + string.Join(", ", new[] { "standing", "cracked", "broken", "collapsed" }.Select((n, i) => count[i] + " " + n + " (" + 100 * count[i] / all + "%)")) + ".");
     }
 
+    /// <summary>Whether what fell off a house lies where vehicles drive. (High up it may reach out over the street.)</summary>
+    static bool InTheWay(EarthquakeSceneBuilder.Site site, GameObject ruin)
+    {
+        foreach (var c in ruin.GetComponentsInChildren<MeshCollider>())
+            foreach (var v in c.sharedMesh != null ? c.sharedMesh.vertices : new Vector3[0])
+            {
+                Vector3 p = c.transform.TransformPoint(v);
+                if (p.y < ruin.transform.position.y + 2.6f && site.FromRoute(Flat(p)) < 2.6f) return true;
+            }
+        return false;
+    }
+
     static Vector2 Flat(Vector3 p) => new Vector2(p.x, p.z);
 
     static float Along(EarthquakeSceneBuilder.Site site, Vector3 p)
     {
-        float b = site.bagumbayan.Project(Flat(p), out float a), m = site.mapalad.Project(Flat(p), out float c);
-        return a <= c ? b : 1000f + m;
+        float nearest = float.MaxValue, along = 0f;
+        foreach (var (way, street) in site.streets)
+        {
+            float s = street.Project(Flat(p), out float away);
+            if (away < nearest) { nearest = away; along = 1000f * (int)way + s; }
+        }
+        return along;
     }
 
     /// <summary>Any corner of it on protected ground.</summary>

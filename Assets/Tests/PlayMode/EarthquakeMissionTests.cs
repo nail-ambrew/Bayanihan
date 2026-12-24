@@ -19,6 +19,8 @@ public class EarthquakeMissionTests
     static RescueVehicle Truck => LandMission.Vehicle(VehicleKind.FireTruck);
     static RescueVehicle Tractor => LandMission.Vehicle(VehicleKind.Tractor);
 
+    internal static float ShakesAt => MissionDefinition.Current.aftershockAt;
+
     [UnitySetUp]
     public IEnumerator Load() => LoadQuake(RescueItemId.Radio, RescueItemId.FirstAid, RescueItemId.Stretcher, RescueItemId.Wedge);
 
@@ -63,7 +65,7 @@ public class EarthquakeMissionTests
     }
 
     [UnityTest]
-    public IEnumerator Every_station_the_hall_the_field_and_the_exit_are_joined_on_foot()
+    public IEnumerator Every_resident_the_station_the_school_and_the_exit_are_joined_on_foot()
     {
         var goals = HandoverPoint.All.Select(h => (h.shortName, h.transform.position))
             .Concat(LandCase.All.Where(c => c.Carrier == null).Select(c => (c.id, Obstacle.Holding(c.id) is Obstacle o && o.comeOutTo != null ? o.comeOutTo.position : c.transform.position)));
@@ -81,14 +83,14 @@ public class EarthquakeMissionTests
     // ------------------------------------------------------------------ on foot
 
     [UnityTest]
-    [Timeout(240000)]
+    [Timeout(400000)]
     public IEnumerator The_whole_route_can_be_run()
     {
         var bot = new QuakeBot { onLog = l => Debug.Log("[quake] " + l) };
-        foreach (var id in new[] { "rosing", "nida", "ben", "mila", "dodong", "tonyo" })
+        foreach (var id in new[] { "rosing", "nida", "tonyo", "ben", "mila", "dodong" })
         {
             Vector3 at = Obstacle.Holding(id) is Obstacle o && o.comeOutTo != null ? o.comeOutTo.position : Case(id).transform.position;
-            yield return bot.WalkTo(() => at, 2.6f, id, null, 60f);
+            yield return bot.WalkTo(() => at, 2.6f, id, null, 100f);
             Assert.Less(Vector3.ProjectOnPlane(Me.transform.position - at, Vector3.up).magnitude, 2.7f, "did not get to " + id);
         }
         Assert.AreEqual(0, QuakeBot.Transcript.Count(l => l.Contains("stuck")), string.Join("\n", QuakeBot.Transcript));
@@ -125,8 +127,8 @@ public class EarthquakeMissionTests
     }
 
     [UnityTest]
-    [Timeout(300000)]
-    public IEnumerator Each_vehicle_drives_from_the_hall_to_its_furthest_job()
+    [Timeout(500000)]
+    public IEnumerator Each_vehicle_drives_from_the_station_to_its_furthest_job()
     {
         var bot = new QuakeBot { onLog = l => Debug.Log("[quake] " + l) };
         // The tree lies over the street until the tractor has been there; here only the driving is tried.
@@ -140,7 +142,7 @@ public class EarthquakeMissionTests
             Assert.IsFalse(Me.IsMounted);
             if (kind != VehicleKind.Tractor) continue;
             Put(Tractor, Land.road[Land.road.Length - 1], Vector3.right);       // out of the others' way
-            Me.Teleport(Land.road[Land.road.Length - 20], 0f);
+            Me.Teleport(Truck.transform.position + Truck.transform.right * 2.6f, 0f);
         }
     }
 
@@ -185,6 +187,22 @@ public class EarthquakeMissionTests
     }
 
     [UnityTest]
+    public IEnumerator A_vehicle_that_only_shuffles_back_and_forth_is_offered_the_road_too()
+    {
+        yield return Take(Ambulance);
+        float until = Time.time + 45f;
+        while (!Ambulance.IsWedged && Time.time < until)
+        {
+            TouchInput.Stick = new Vector2(0f, Mathf.Repeat(Time.time, 4f) < 2f ? 1f : -1f);
+            yield return null;
+        }
+        TouchInput.Stick = Vector2.zero;
+        Assert.IsTrue(Ambulance.IsWedged, "it never left the place");
+        yield return null;
+        StringAssert.Contains("reset", Land.Action.text);
+    }
+
+    [UnityTest]
     public IEnumerator The_ambulance_takes_two_and_not_three()
     {
         foreach (var id in new[] { "mila", "rosing" }) Case(id).Load(Ambulance);
@@ -202,8 +220,9 @@ public class EarthquakeMissionTests
     public IEnumerator The_fire_goes_out_under_the_hose_and_the_tank_empties()
     {
         var fire = QuakeBot.Find<KitchenFire>("lorna");
-        Vector3 road = Land.road.OrderBy(p => Vector3.Distance(p, fire.transform.position)).First();
-        Put(Truck, road + Truck.transform.forward * -5f, Truck.transform.forward);
+        var near = Land.road.OrderBy(p => Vector3.Distance(p, fire.transform.position)).Take(2).ToArray();
+        Vector3 along = (near[1] - near[0]).normalized;
+        Put(Truck, near[0] - along * 5f, along);
         var bot = new QuakeBot();
         yield return Take(Truck);
         float full = Truck.Hose.SecondsLeft;
@@ -234,7 +253,7 @@ public class EarthquakeMissionTests
         yield return null;
         TouchInput.Press(TouchAction.Throw);
         yield return WaitUntil(() => wall.Progress > 0.4f, 6f, "the lift to be under way");
-        JumpTo(240.5f);
+        JumpTo(ShakesAt + 0.5f);
         yield return WaitUntil(() => Aftershock.Shaking, 3f, "the aftershock");
         yield return null;
         float held = wall.Progress;
@@ -276,6 +295,7 @@ public class EarthquakeMissionTests
             Assert.AreEqual(tag, c.GoesTo, id);
             var place = HandoverPoint.For(tag);
             int before = RescueManager.Instance.Score;
+            c.transform.position = place.transform.position + place.transform.forward * 3f;      // people are only ever given over at the place itself
             c.HandOver(place, null);
             Assert.IsFalse(c.Record.IsSafe, "not before the desk has written them down");
             yield return WaitUntil(() => c.State == LandCase.Step.Safe, 40f, id + " to be safe");
@@ -295,18 +315,18 @@ public class EarthquakeMissionTests
 
     [UnityTest]
     [Timeout(120000)]
-    public IEnumerator The_aftershock_comes_at_240_lasts_ten_seconds_stops_the_vehicles_and_cuts_nobody_off()
+    public IEnumerator The_aftershock_comes_on_time_lasts_ten_seconds_stops_the_vehicles_and_cuts_nobody_off()
     {
-        // By the damaged houses, where loose pieces hang; there are none near the hall.
-        Vector3 road = Land.road.OrderBy(p => Vector3.Distance(p, Case("nida").transform.position)).First();
+        // By the damaged houses, where loose pieces hang; there are none near the station.
+        Vector3 road = Land.road.OrderBy(p => Vector3.Distance(p, Case("mila").transform.position)).First();
         Put(Ambulance, road, Ambulance.transform.forward);
         yield return Take(Ambulance);
-        JumpTo(234.5f);
+        JumpTo(ShakesAt - 5.5f);
         yield return WaitUntil(() => Aftershock.Warning, 3f, "the warning");
-        Assert.That(RescueManager.Instance.Elapsed, Is.InRange(234.9f, 236f));
+        Assert.That(RescueManager.Instance.Elapsed, Is.InRange(ShakesAt - 5.1f, ShakesAt - 4f));
         TouchInput.Stick = new Vector2(0f, 1f);
         yield return WaitUntil(() => Aftershock.Shaking, 8f, "the shaking");
-        Assert.That(RescueManager.Instance.Elapsed, Is.InRange(239.9f, 241f));
+        Assert.That(RescueManager.Instance.Elapsed, Is.InRange(ShakesAt - 0.1f, ShakesAt + 1f));
         yield return WaitSeconds(1.5f);
         Assert.Less(Ambulance.Speed, 0.3f, "nobody drives while the ground shakes");
 
@@ -318,19 +338,19 @@ public class EarthquakeMissionTests
         GamePause.Resume();
         yield return WaitUntil(() => Aftershock.IsOver, 14f, "the end of it");
         Assert.GreaterOrEqual(Object.FindObjectsByType<LooseDebris>(FindObjectsSortMode.None).Sum(d => d.Dropped), 3, "loose pieces come down while it shakes");
-        Assert.That(RescueManager.Instance.Elapsed, Is.InRange(249.5f, 251.5f));
+        Assert.That(RescueManager.Instance.Elapsed, Is.InRange(ShakesAt + 9.5f, ShakesAt + 11.5f));
         TouchInput.Stick = Vector2.zero;
         yield return WaitSeconds(2f);
         Ambulance.Exit(Me);
         yield return WaitSeconds(0.5f);
-        yield return Every_station_the_hall_the_field_and_the_exit_are_joined_on_foot();
+        yield return Every_resident_the_station_the_school_and_the_exit_are_joined_on_foot();
     }
 
     [UnityTest]
     public IEnumerator With_Reduce_Motion_the_camera_does_not_shake()
     {
         GameSettings.ReduceMotion = true;
-        JumpTo(240.2f);
+        JumpTo(ShakesAt + 0.2f);
         yield return WaitUntil(() => Aftershock.Shaking, 4f, "the shaking");
         for (int i = 0; i < 30; i++)
         {
@@ -342,7 +362,7 @@ public class EarthquakeMissionTests
     // ------------------------------------------------------------------ the whole mission
 
     [UnityTest]
-    [Explicit("Plays the whole mission in real time, up to ten minutes: run it by name, with the Game view showing.")]
+    [Explicit("Plays the whole mission in real time, up to eighteen minutes: run it by name, with the Game view showing.")]
     [Timeout(1500000)]
     public IEnumerator The_bot_saves_all_ten_with_a_minute_to_spare()
     {

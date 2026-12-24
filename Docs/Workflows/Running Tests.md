@@ -38,7 +38,7 @@ A filter that is a class name also starts its `[Explicit]` tests. Two copies can
 share saved settings.
 
 ## The earthquake mission
-`EarthquakeMissionTests.The_bot_saves_all_ten_with_a_minute_to_spare` plays the whole mission (up to ten minutes). Run it by name; its account of
+`EarthquakeMissionTests.The_bot_saves_all_ten_with_a_minute_to_spare` plays the whole mission (up to eighteen minutes). Run it by name; its account of
 what it did is in the log, on lines that begin `[quake]`.
 
 ## Other

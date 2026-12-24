@@ -259,7 +259,7 @@ public class RescueManager : MonoBehaviour
             if (onLand != null)
             {
                 var led = onLand.Carrier != null ? onLand.Carrier : onLand;
-                record.byAmbulance = led.CameByAmbulance;
+                record.cameIn = led.CameIn;
                 record.byStretcher = led.CameByStretcher;
                 record.freedBy = onLand.FreedBy;
             }

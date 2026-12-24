@@ -184,7 +184,7 @@ public static class AfterActionReport
     /// <summary>"by ambulance, on the stretcher, freed by the tractor".</summary>
     static string OnLand(ResidentRecord r)
     {
-        string how = r.byAmbulance ? "by ambulance" : "on foot";
+        string how = r.cameIn == VehicleKind.Ambulance ? "by ambulance" : r.cameIn == VehicleKind.FireTruck ? "by fire truck" : "on foot";
         if (r.byStretcher) how += ", on the stretcher";
         if ((r.freedBy & VehicleKind.Tractor) != 0) how += ", freed by the tractor";
         if ((r.freedBy & VehicleKind.FireTruck) != 0) how += ", freed by the fire truck";

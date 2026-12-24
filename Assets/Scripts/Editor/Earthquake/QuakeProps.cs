@@ -155,7 +155,7 @@ public sealed class QuakeProps
     {
         var p = new QuakeProps().Box(Wood, new Vector3(-w * 0.42f, 0.9f, -0.04f), new Vector3(0.07f, 1.8f, 0.07f)).Box(Wood, new Vector3(w * 0.42f, 0.9f, -0.04f), new Vector3(0.07f, 1.8f, 0.07f));
         p.Box(colour, new Vector3(0f, 1.55f, 0f), new Vector3(w, 0.72f, 0.04f)).Box(White, new Vector3(0f, 1.55f, 0.022f), new Vector3(w - 0.12f, 0.6f, 0.01f));
-        var go = p.Make("Sign " + words.Split(' ')[0], on, at, yaw, true);
+        var go = p.Make("Sign " + words.Split(' ')[0], on, at, yaw, false);      // not solid: with the house beside it, it held vehicles fast
         var text = new GameObject("Words", typeof(TextMeshPro)).GetComponent<TextMeshPro>();
         text.transform.SetParent(go.transform, false);
         // Text is read from behind its own forward, so it is turned about to face out of the board.
@@ -220,6 +220,8 @@ public sealed class QuakeProps
             .Box(kitchen ? Red : Navy, new Vector3(0f, high + 0.1f, -deep * 0.5f + 0.2f), new Vector3(width + 0.4f, 0.05f, deep + 0.9f), Quaternion.Euler(-4f, 0f, 0f))
             // The crack the shock left, from the corner of the door up.
             .Box(Dark, new Vector3(wing - 0.25f, 1.95f, 0.004f), new Vector3(0.03f, 0.75f, 0.012f), Quaternion.Euler(0f, 0f, 34f)).Box(Dark, new Vector3(wing + 0.1f, 1.45f, 0.004f), new Vector3(0.025f, 0.5f, 0.012f), Quaternion.Euler(0f, 0f, -22f));
+        // Sooty inside, so the flames in the door stand out.
+        if (kitchen) p.Box(Dark, new Vector3(0f, high * 0.5f, -deep + thick + 0.01f), new Vector3(width - thick * 2f, high, 0.02f)).Box(Dark, new Vector3(-width * 0.5f + thick + 0.01f, high * 0.5f, -deep * 0.5f), new Vector3(0.02f, high, deep - thick * 2f)).Box(Dark, new Vector3(width * 0.5f - thick - 0.01f, high * 0.5f, -deep * 0.5f), new Vector3(0.02f, high, deep - thick * 2f));
         if (kitchen) p.Box(Dark, new Vector3(-width * 0.5f + 0.45f, 0.4f, -deep + 0.6f), new Vector3(0.6f, 0.8f, 0.9f)).Round(Water, new Vector3(-width * 0.5f + 0.45f, 0.8f, -deep + 0.6f), 0.16f, 0.18f, 0.18f);
         else p.Box(Wood, new Vector3(-door * 0.5f - 0.02f, 1.02f, -0.62f), new Vector3(0.05f, 2f, 1.05f));          // the door, swung in
         return p.Make(kitchen ? "Kitchen" : "Room", on, Vector3.zero, 0f, true);

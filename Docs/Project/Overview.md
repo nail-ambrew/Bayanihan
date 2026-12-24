@@ -28,7 +28,7 @@ Not in the build: `Maps/MabuhayMock.unity` (the bare generated map) and `Maps/Ma
 
 ## The earthquake mission
 On foot with a partner, and at the wheel of an ambulance, a fire truck and a tractor: ten residents of five households, a kitchen
-fire, a live wire, things to lift, and an aftershock at four minutes. See [[Earthquake Mission]].
+fire, a live wire, things to lift, and an aftershock at seven minutes. See [[Earthquake Mission]].
 
 ## Code layout (`Assets/Scripts`)
 | Folder | What |

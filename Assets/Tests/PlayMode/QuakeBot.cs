@@ -8,7 +8,7 @@ using UnityEngine.AI;
 /// <summary>
 /// Plays Earthquake Mission 1 the way a person with a phone would: it only pushes the joystick and presses the on-screen
 /// buttons (through TouchInput, as the buttons do), and only does what the prompt offers. It walks along the NavMesh, which is
-/// what the eye does for a person, and drives along the middle of the two streets.
+/// what the eye does for a person, and drives along the middle of the streets by the shortest way, as the minimap shows it.
 /// </summary>
 public sealed class QuakeBot
 {
@@ -146,18 +146,59 @@ public sealed class QuakeBot
         if (Did) Say("out of the " + v.displayName + " at " + v.transform.position);
     }
 
-    /// <summary>The middle of the road, from the far end of A. Mapalad to the hospital exit, as the mission keeps it.</summary>
+    /// <summary>The middle of every street, a point each four metres, as the mission keeps it.</summary>
     Vector3[] Road => Land.road;
 
     /// <summary>
-    /// A point of the road, to the side a driver would take past what is parked there: the middle if it is free, then either side.
-    /// The fire truck pulls over to the south kerb near the end, so the tractor can still pass it.
+    /// For each point of the road, the next one on the shortest way to <paramref name="there"/> (Dijkstra's search). The fire truck is longer
+    /// than the street is wide: it never sets off backwards, but goes on round the block.
     /// </summary>
-    Vector3 Lane(int i, bool pullOver)
+    int[] WayTo(int there, int here)
     {
-        Vector3 along = (Road[Mathf.Min(i + 1, Road.Length - 1)] - Road[Mathf.Max(i - 1, 0)]).normalized;
+        bool onward = Me.Vehicle.kind == VehicleKind.FireTruck;
+        if (wayTo == there && (!onward || wayFrom == here)) return way;
+        wayTo = there;
+        wayFrom = here;
+        Search(there, onward);
+        if (onward && here != there && way[here] == here) Search(there, false);     // the end of a dead end
+        return way;
+    }
+
+    void Search(int there, bool onward)
+    {
+        Vector3 at0 = Me.Vehicle.transform.position, ahead = Me.Vehicle.transform.forward;
+        bool Backwards(int from, int to) => Flat(Road[from], at0) < 8f && Vector3.Angle(ahead, Vector3.ProjectOnPlane(Road[to] - Road[from], Vector3.up)) > 100f;
+        way = new int[Road.Length];
+        var far = Enumerable.Repeat(float.MaxValue, Road.Length).ToArray();
+        var open = new HashSet<int>(Enumerable.Range(0, Road.Length));
+        far[there] = 0f;
+        way[there] = there;
+        while (open.Count > 0)
+        {
+            int at = open.OrderBy(i => far[i]).First();
+            open.Remove(at);
+            if (far[at] == float.MaxValue) { way[at] = at; continue; }
+            // Streets meet where their points come this near each other.
+            foreach (int i in open)
+            {
+                float d = Flat(Road[i], Road[at]);
+                if (d < 5.7f && far[at] + d < far[i] && !(onward && Backwards(i, at))) { far[i] = far[at] + d; way[i] = at; }
+            }
+        }
+    }
+
+    int wayTo = -1, wayFrom = -1;
+    int[] way;
+
+    /// <summary>
+    /// A point of the road, to the side a driver would take past what is parked there: the middle if it is free, then either side.
+    /// The fire truck pulls over to the right near the end, so others can still pass it.
+    /// </summary>
+    Vector3 Lane(int before, int i, int after, bool pullOver)
+    {
+        Vector3 along = (Road[after] - Road[before]).normalized;
         var left = new Vector3(-along.z, 0f, along.x);
-        if (pullOver) return Road[i] - left * 1.9f;
+        if (pullOver) return Road[i] - left * 1.4f;
         foreach (float room in new[] { 5f, 2f, 0.5f })
         foreach (float side in new[] { 0f, 1.2f, -1.2f, 2.2f, -2.2f, 3.2f, -3.2f })
         {
@@ -178,12 +219,13 @@ public sealed class QuakeBot
     /// Along the road until within <paramref name="near"/> metres of <paramref name="to"/> or <paramref name="done"/>. Turns round first if it has to,
     /// backwards and forwards the way a driver does in a narrow street.
     /// </summary>
-    public IEnumerator DriveTo(Func<Vector3> to, float near, string what, Func<bool> done = null, float timeout = 100f, bool mayReverse = false)
+    public IEnumerator DriveTo(Func<Vector3> to, float near, string what, Func<bool> done = null, float timeout = 240f, bool mayReverse = false)
     {
         var v = Me.Vehicle;
         if (v == null) { Say("not in a vehicle"); yield break; }
         float end = Now + timeout, stillSince = Now;
-        Vector3 stillAt = v.transform.position;
+        Vector3 stillAt = v.transform.position, stuckAt = Vector3.zero;
+        int again = 0;
         while (Now < end && !Over && Me.Vehicle == v)
         {
             if (done != null && done()) break;
@@ -192,23 +234,24 @@ public sealed class QuakeBot
             if (left <= near) break;
             int here = Nearest(Road, v.transform.position), there = Nearest(Road, goal);
             // A few metres on along the road; the last stretch straight at the place.
-            int step = there > here ? 1 : there < here ? -1 : 0, next = Mathf.Clamp(here + step, 0, Road.Length - 1), ahead = Mathf.Clamp(next + step, 0, Road.Length - 1);
+            var on = WayTo(there, here);
+            int next = on[here], ahead = on[next];
             // Round a corner, not across it; what has wheels starts to turn before it gets there.
-            if (Vector3.Angle(Road[next] - Road[here], Road[ahead] - Road[next]) > 30f && Flat(Road[next], v.transform.position) > (v.spinRate > 0f ? 2f : 5f)) ahead = next;
+            if (Vector3.Angle(Road[next] - Road[here], Road[ahead] - Road[next]) > 30f && Flat(Road[next], v.transform.position) > (v.spinRate > 0f ? 2f : v.kind == VehicleKind.FireTruck ? 8f : 5f)) ahead = next;
             bool truck = v.kind == VehicleKind.FireTruck;
-            Vector3 aim = Mathf.Abs(there - here) <= 2 && !truck ? goal : Lane(ahead, truck && left < 24f);
+            Vector3 aim = ahead == there && !truck ? goal : Lane(here, ahead, on[ahead] != ahead ? on[ahead] : ahead, truck && left < 24f);
             float error = Vector3.SignedAngle(v.transform.forward, Vector3.ProjectOnPlane(aim - v.transform.position, Vector3.up), Vector3.up);
             bool back = mayReverse && Mathf.Abs(error) > 110f;
             if (!back && Mathf.Abs(error) > 95f && v.spinRate <= 0f)
             {
-                yield return TurnRound(() => Vector3.SignedAngle(v.transform.forward, Vector3.ProjectOnPlane(Road[Mathf.Clamp(Nearest(Road, v.transform.position) + (there > here ? 2 : -2), 0, Road.Length - 1)] - v.transform.position, Vector3.up), Vector3.up));
+                yield return TurnRound(() => { int at = Nearest(Road, v.transform.position); return Vector3.SignedAngle(v.transform.forward, Vector3.ProjectOnPlane(Road[on[on[at]]] - v.transform.position, Vector3.up), Vector3.up); });
                 stillSince = Now;
                 continue;
             }
             if (back) error = Mathf.DeltaAngle(180f, error);
             float speed = Mathf.Abs(error) > 45f ? 0.45f : Mathf.Clamp(left / 7f, 0.3f, 1f);
             // Slower into a corner, as anybody would.
-            int beyond = Mathf.Clamp(ahead + step * 2, 0, Road.Length - 1);
+            int beyond = on[on[ahead]];
             if (beyond != ahead && Vector3.Angle(Road[ahead] - Road[here], Road[beyond] - Road[ahead]) > 40f) speed = Mathf.Min(speed, 0.5f);
             if (v.spinRate > 0f && Mathf.Abs(error) > 30f) speed = 0f;
             TouchInput.Stick = back ? new Vector2(Mathf.Clamp(-error / 25f, -1f, 1f), -speed) : new Vector2(Mathf.Clamp(error / 25f, -1f, 1f), speed);
@@ -217,9 +260,12 @@ public sealed class QuakeBot
             if (Flat(v.transform.position, stillAt) > 0.8f || Aftershock.Shaking) { stillAt = v.transform.position; stillSince = Now; }
             else if (Now - stillSince > (v.HeldForPeople ? 5f : 3f))
             {
-                var who = LandCase.All.Cast<Component>().Concat(Neighbour.All).OrderBy(p => Flat(p.transform.position, v.transform.position)).First();
-                Say((v.HeldForPeople ? "held up by " + who.name + " at " + who.transform.position + ", " : "stuck ") + "driving at " + stillAt + " heading " + v.transform.eulerAngles.y.ToString("0"));
-                float until = Now + 1.5f;
+                var who = LandCase.All.Where(c => c.IsOnTheStreet).Cast<Component>().Concat(Neighbour.All).OrderBy(p => Flat(p.transform.position, v.transform.position)).First();
+                Say((v.HeldForPeople ? "held up by " + who.name + " at " + who.transform.position + ", " : "stuck against " + Touching(v) + ", ") + "driving at " + stillAt + " heading " + v.transform.eulerAngles.y.ToString("0"));
+                // The same place again: further back each time.
+                again = Flat(stuckAt, v.transform.position) < 3f ? Mathf.Min(again + 1, 4) : 0;
+                stuckAt = v.transform.position;
+                float until = Now + 1.5f + again;
                 while (Now < until) { TouchInput.Stick = new Vector2(v.spinRate > 0f ? 0f : error > 0f ? -1f : 1f, -1f); yield return null; }
                 stillSince = Now;
             }
@@ -227,6 +273,14 @@ public sealed class QuakeBot
         }
         yield return Brake();
         if (Now >= end) Say("gave up driving to " + what + " at " + v.transform.position);
+    }
+
+    /// <summary>What a vehicle is up against, for the log.</summary>
+    static string Touching(RescueVehicle v)
+    {
+        var what = Physics.OverlapBox(v.transform.TransformPoint(v.hull.center), v.hull.size * 0.5f + Vector3.one * 0.15f, v.transform.rotation, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)
+            .Where(c => !c.transform.IsChildOf(v.transform)).Select(c => c.name).Distinct().ToArray();
+        return (what.Length == 0 ? "nothing" : string.Join(" + ", what)) + " at " + v.Speed.ToString("0.0") + " m/s, stick " + TouchInput.Stick;
     }
 
     public IEnumerator Brake()
@@ -244,13 +298,13 @@ public sealed class QuakeBot
         float way = error() > 0f ? 1f : -1f, end = Now + 30f;
         bool forward = true;
         int legs = 0;
-        while (Mathf.Abs(error()) > 40f && Now < end && !Over)
+        while (Mathf.Abs(error()) > 40f && Now < end && !Over && !v.IsWedged)
         {
             float leg = Now + 2.2f, stopped = 0f;
             legs++;
             while (Now < leg && Mathf.Abs(error()) > 40f)
             {
-                TouchInput.Stick = forward ? new Vector2(way, 0.55f) : new Vector2(-way, -0.7f);
+                TouchInput.Stick = forward ? new Vector2(way, 0.3f) : new Vector2(-way, -0.7f);
                 stopped = v.Speed < 0.3f ? stopped + Time.unscaledDeltaTime : 0f;
                 if (stopped > 0.7f) break;
                 yield return null;
@@ -297,11 +351,22 @@ public sealed class QuakeBot
         if (Did) Say(id + " in the ambulance (" + a.Patients.Count + "/2)");
     }
 
-    /// <summary>Drives whoever is on board to where their tag sends them, the most urgent first.</summary>
-    public IEnumerator Deliver()
+    /// <summary>Takes somebody who can walk along to a vehicle, and in.</summary>
+    public IEnumerator Ride(string id, VehicleKind kind)
     {
-        var a = Vehicle(VehicleKind.Ambulance);
-        yield return GetIn(VehicleKind.Ambulance);
+        var c = Case(id);
+        var v = Vehicle(kind);
+        yield return Lead(id);
+        yield return WalkTo(() => v.RearPoint, 0.5f, "the " + v.displayName, () => Land.Action.text != null && Land.Action.text.Contains("to load"), 40f);
+        yield return Do("to load", () => c.State == LandCase.Step.Loaded);
+        if (Did) Say(id + " rides in the " + v.displayName);
+    }
+
+    /// <summary>Drives whoever is on board to where their tag sends them, the most urgent first.</summary>
+    public IEnumerator Deliver(VehicleKind kind = VehicleKind.Ambulance)
+    {
+        var a = Vehicle(kind);
+        yield return GetIn(kind);
         foreach (var c in a.Patients.OrderByDescending(p => (int)p.GoesTo).ToArray())
         {
             var place = HandoverPoint.For(c.GoesTo);
@@ -350,78 +415,54 @@ public sealed class QuakeBot
 
     public static T Find<T>(string holds) where T : Obstacle => Obstacle.All.OfType<T>().First(o => o.holds.Contains(holds));
 
-    /// <summary>The whole mission. The order is the one a crew that knows the street would take: the two who cannot wait come first.</summary>
+    /// <summary>The whole mission, in the order a crew that knows the streets would take.</summary>
     public IEnumerator PlayMission()
     {
         yield return Moment("start");
-        // The fire first: it is on the way, and what it does to Lorna and Ella is the quickest harm on the street.
+        // The fire first: what it does to Lorna and Ella is the quickest harm. They ride back in the truck.
         yield return PutOut(Find<KitchenFire>("lorna"));
         yield return Moment("fire");
         yield return GetOut();
+        yield return Ride("lorna", VehicleKind.FireTruck);
+        yield return Deliver(VehicleKind.FireTruck);
+        yield return GetOut();
 
-        // The tractor down the whole street: Ben's door, the wall, the tree.
+        // Once round with the tractor: the tree, Ben's door, the wall, and home over the creek.
+        var tree = Find<LiftTarget>("tonyo");
         var wall = Find<LiftTarget>("dodong");
+        Vector3 stood = Vehicle(VehicleKind.Tractor).transform.position;
+        yield return GetIn(VehicleKind.Tractor);
+        yield return DriveTo(() => tree.GrabPoint, 9f, "the tree");
+        if (tree.line.IsLive && !tree.line.CutRequested) yield return Tap(TouchAction.PowerCut);
+        yield return Lift(tree);
+        yield return Moment("tree");
         yield return Lift(Find<LiftTarget>("ben"));
         yield return Moment("slab");
         yield return DriveTo(() => wall.StandAt, 8f, "Dodong");
         yield return GetOut();
         yield return WalkTo(() => wall.StandAt, 1.2f, "the wall");
         yield return Do("Kalso", () => wall.Wedged);
-        yield return Tap(TouchAction.PowerCut);
+        yield return Tap(TouchAction.PowerCut);         // the hospital's slot
         yield return Lift(wall);
         yield return Moment("wall");
-        var tree = Find<LiftTarget>("tonyo");
-        yield return DriveTo(() => tree.GrabPoint, 9f, "the tree");
-        if (tree.line.IsLive && !tree.line.CutRequested) yield return Tap(TouchAction.PowerCut);
-        yield return Lift(tree);
-        yield return Moment("tree");
-        // On past Tonyo, so the ambulance has the road to him.
-        yield return DriveTo(() => Road[4], 4f, "a place to leave the tractor");
+        yield return DriveTo(() => stood, 1.5f, "where the tractor stood", timeout: 100f);        // out of everybody's way
         yield return GetOut();
 
-        // Back for the ambulance, taking along whoever can walk.
-        yield return Lead("ben");
-        yield return GetIn(VehicleKind.Ambulance);
-
-        // The two reds.
-        yield return DriveTo(() => Case("tonyo").Middle, 9f, "Tonyo");
-        yield return GetOut();
-        yield return Load("tonyo");
-        yield return GetIn(VehicleKind.Ambulance);
-        yield return DriveTo(() => Case("dodong").Middle, 8f, "Dodong");
-        yield return GetOut();
-        yield return Load("dodong");
-        yield return Moment("stretcher");
-        yield return Deliver();
-
-        // The three who have to ride, then those who walk.
-        foreach (var pair in new[] { new[] { "mila", "kiko" }, new[] { "rosing" } })
+        // The two reds, then each pair on the way back to where they go.
+        foreach (var trip in new[] { new[] { "tonyo", "dodong" }, new[] { "mila", "kiko" }, new[] { "ben", "rosing" }, new[] { "nida", "nico" } })
         {
-            yield return GetIn(VehicleKind.Ambulance);
-            foreach (var id in pair)
+            foreach (var id in trip)
             {
                 yield return GetIn(VehicleKind.Ambulance);
-                yield return DriveTo(() => Case(id).Middle, 8f, id);
+                yield return DriveTo(() => Case(id).Middle, 7f, id);
                 yield return GetOut();
-                yield return Load(id);
+                if (Case(id).NeedsAmbulance) yield return Load(id);
+                else yield return Ride(id, VehicleKind.Ambulance);
             }
+            if (trip[0] == "tonyo") yield return Moment("stretcher");
             yield return Deliver();
         }
         yield return GetOut();
-        yield return Lead("lorna");
-        yield return Lead("nida");
-        var nico = Case("nico");
-        yield return Lead("nico");
-        // Each to where their tag sends them: some have got worse since the start.
-        foreach (var tag in new[] { Triage.Yellow, Triage.Green })
-        {
-            var place = HandoverPoint.For(tag);
-            bool Any() => LandCase.All.Any(c => c.InTow && c.GoesTo == tag);
-            if (!Any()) continue;
-            yield return WalkTo(() => place.transform.position, 1.5f, place.shortName, () => !Any());
-            float wait = Now + 12f;
-            while (Any() && Now < wait) yield return null;
-        }
         Say("safe: " + RescueManager.Instance.Evacuated + "; not yet: " + string.Join(", ", LandCase.All.Where(c => !c.Record.IsSafe).Select(c => c.id + " " + c.State)));
         float end = Now + 60f;
         while (!Over && Now < end) yield return null;

@@ -14,18 +14,18 @@ MonoBehaviour:
   m_EditorClassIdentifier: Bayanihan::MissionDefinition
   title: "Unang Yanig \xB7 The First Tremor"
   briefing: A magnitude 6.2 earthquake has shaken Barangay Mabuhay, Carmona. Families
-    are hurt and trapped along Bagumbayan Street. Bring everyone to safety before
-    the clock runs out.
+    are hurt and trapped from Hebron Street to Espiritu. Bring everyone to safety
+    before the clock runs out.
   setting: "Daytime \xB7 Earthquake"
   reports:
-  - Smoke from a kitchen on Bagumbayan Street. The fire truck is by the hall.
-  - A tree and a live line block A. Mapalad Street. Only the Radyo can have the power
-    cut.
-  - A man is pinned under a wall at the corner. Set the Kalso before the tractor
-    lifts it.
+  - Smoke from a kitchen on A. Laurora Street, over the creek. Take the fire truck.
+  - A tree and a live line block R. Capanayan Street. Only the Radyo can have the
+    power cut.
+  - A man is pinned under a wall past the San Jose bridge. Set the Kalso before the
+    tractor lifts it.
   - No gas mains reported.
   - Expect an aftershock. Stop, and hold on.
-  timeLimit: 600
+  timeLimit: 1080
   stormIntensity: 0
   waterRisePerMinute: 0
   maxWaterRise: 0
@@ -34,11 +34,11 @@ MonoBehaviour:
     drainClinging: 0.2
     drainTrapped: 0.16
     drainRooftop: 0.08
-    drainOutdoors: 0.02
-    drainAtHome: 0.03
-    drainFire: 0.1
-    drainBehindDebris: 0.04
-    drainPinned: 0.05
+    drainOutdoors: 0.011
+    drainAtHome: 0.0167
+    drainFire: 0.0555
+    drainBehindDebris: 0.0222
+    drainPinned: 0.0278
     treatedFactor: 0.35
     kidFactor: 1.5
     teenFactor: 1
@@ -76,7 +76,7 @@ MonoBehaviour:
     text: 'Shuts gas valves. Dispatch: no gas mains reported.'
   onLand: 1
   quakeStrength: 0.5
-  aftershockAt: 240
+  aftershockAt: 420
   aftershockSeconds: 10
   tips:
   - 'Bayanihan: when a community lifts together, no one is left behind.'
@@ -85,11 +85,14 @@ MonoBehaviour:
     area.
   - Treat the hurt before you move them.
   - The ambulance takes two. Plan your trips.
+  - People who can walk may ride in the fire truck too.
+  - The fire truck is too long to turn round in a street. Go on round the block.
+  - A ? on the map is somebody who called for help. Go and look.
   - Set the Kalso first. A wall that shifts hurts whoever is under it.
   - Never step near a downed line. Pack the Radyo and have the power cut.
   - Aftershocks bring down what is already cracked. Keep clear of damaged walls.
   - Dust trickling from a wall means something is about to fall.
-  - The fire truck's tank is small. Fill it at the hydrant by the hall.
+  - The fire truck's tank is small. Fill it at the hydrant on Hebron Street.
   advice: 'During shaking: duck, cover and hold. Aftershocks can bring down what
     is already cracked.'
   residents:

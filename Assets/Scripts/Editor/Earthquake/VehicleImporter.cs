@@ -54,7 +54,7 @@ public static class VehicleImporter
         var fl = m.Hub("Wheel_FL");
         var fr = m.Hub("Wheel_FR");
         var v = m.Vehicle(VehicleKind.Ambulance, "ambulance", new Vector3(1.9f, 2.06f, 5.66f));
-        v.topSpeed = v.roughSpeed = 9f;
+        v.topSpeed = v.roughSpeed = 12f;
         v.wheelBase = 3.11f;
         v.maxSteer = 42f;
         v.capacity = 2;
@@ -80,12 +80,13 @@ public static class VehicleImporter
         m.Turned("WaterCannon_Barrel", Quaternion.Euler(-18f, 0f, 0f));     // the tube points up a little as it is drawn
         m.Build();
         var v = m.Vehicle(VehicleKind.FireTruck, "fire truck", new Vector3(2.5f, 2.5f, 10.1f));
-        v.topSpeed = 7f;
-        v.roughSpeed = 4f;
+        v.topSpeed = 10f;
+        v.roughSpeed = 5.5f;
+        v.capacity = 2;           // people who can walk may ride along
         v.reverseSpeed = 3f;
         v.acceleration = 3.5f;
         v.wheelBase = 5.6f;
-        v.maxSteer = 44f;
+        v.maxSteer = 52f;         // more than a real one: the streets here are narrow and a thumb is not a wheel
         v.wheelRadius = 0.55f;
         v.wheels = m.Parts("Wheel_FL", "Wheel_FR", "Wheel_RL", "Wheel_RR");
         v.steered = m.Parts("Steer_FL", "Steer_FR");
@@ -111,9 +112,9 @@ public static class VehicleImporter
         m.Move("Bucket arm", r => r.GetComponentsInParent<Transform>(true).Any(p => p.name == "Quick_Coupler"), "Quick_Coupler", "Stick");
         m.Build();
         var v = m.Vehicle(VehicleKind.Tractor, "tractor", new Vector3(3.0f, 2.2f, 4.9f));
-        v.topSpeed = v.roughSpeed = 3f;
-        v.reverseSpeed = 2f;
-        v.acceleration = 3f;
+        v.topSpeed = v.roughSpeed = 6f;
+        v.reverseSpeed = 2.5f;
+        v.acceleration = 3.5f;
         v.spinRate = 45f;
         v.wheelRadius = 0.5f;
         v.tracks = m.Drawn("Track_Belt_L", "Track_Belt_R");
@@ -428,9 +429,11 @@ public static class VehicleImporter
                 else b.Encapsulate(r.bounds);
             }
             var hull = root.AddComponent<BoxCollider>();
-            hull.size = size;
+            // Well clear of the road: with less, the long nose met every kerb where the street also dips.
+            const float clear = 0.55f, top = 0.35f;
+            hull.size = new Vector3(size.x, size.y + top - clear, size.z);
             // The digger's arm reaches far out in front of its tracks; the box is only the machine.
-            hull.center = new Vector3(0f, 0.35f + size.y * 0.5f, kind == VehicleKind.Tractor ? 0f : b.center.z);
+            hull.center = new Vector3(0f, clear + hull.size.y * 0.5f, kind == VehicleKind.Tractor ? 0f : b.center.z);
             hull.sharedMaterial = BarangayMockBuilder.SlipperySurface();
             var v = root.AddComponent<RescueVehicle>();
             v.kind = kind;

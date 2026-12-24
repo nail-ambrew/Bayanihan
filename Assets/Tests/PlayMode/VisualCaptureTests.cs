@@ -48,18 +48,18 @@ public class VisualCaptureTests
     // The same for the earthquake's street: dry ground is at about y = -1.
     static readonly View[] Quake =
     {
-        new View("01_hall_camp", new Vector3(-19.1f, 1.7f, 7.4f), new Vector3(3.1f, 0.4f, 8.2f)),
-        new View("02_west_along_the_street", new Vector3(-9.5f, 1.8f, 10.1f), new Vector3(-66.1f, 0f, -15.2f)),
-        new View("03_rosing", new Vector3(-20.1f, 0.9f, 4.3f), new Vector3(-25.3f, 0f, -4.2f)),
-        new View("04_store_and_fire", new Vector3(-33.6f, 1.3f, 0.5f), new Vector3(-45.7f, 0.3f, -12.4f)),
-        new View("05_ben_slab", new Vector3(-82f, 1.3f, -20.4f), new Vector3(-86.6f, 0f, -27f)),
-        new View("06_corner", new Vector3(-99.3f, 1.6f, -36.2f), new Vector3(-92.6f, 0f, -44.8f)),
-        new View("07_dodong_wall", new Vector3(-92.4f, 1.2f, -50.4f), new Vector3(-84.3f, -0.3f, -40.9f)),
-        new View("08_mapalad_tree_and_line", new Vector3(-72.2f, 1.4f, -44.3f), new Vector3(-49.1f, -0.3f, -37.9f)),
-        new View("09_tonyo", new Vector3(-45.7f, 1f, -39.2f), new Vector3(-39.2f, -0.4f, -31.6f)),
-        new View("10_field", new Vector3(57f, 1.8f, 35.1f), new Vector3(72.6f, 0f, 28.4f)),
-        new View("11_exit", new Vector3(64.1f, 1.2f, 39f), new Vector3(81.7f, 0.2f, 46f)),
-        new View("12_skyline", new Vector3(-7.6f, 9f, 13.6f), new Vector3(-75.2f, 1f, -32.8f)),
+        new View("01_station_on_hebron", new Vector3(-6.6f, 1.7f, -141.7f), new Vector3(-2.7f, 0.4f, -124.2f)),
+        new View("02_down_hebron", new Vector3(-6.4f, 1.9f, -125.2f), new Vector3(5.8f, 1.4f, -178.8f)),
+        new View("03_rosing", new Vector3(39.6f, 1.4f, -80.4f), new Vector3(49.2f, 0f, -84.7f)),
+        new View("04_kitchen_fire", new Vector3(88.1f, 1.5f, -252.4f), new Vector3(91.5f, 0.3f, -239.7f)),
+        new View("05_ben_slab", new Vector3(195.2f, 1.5f, -59.9f), new Vector3(187.3f, 0f, -68.1f)),
+        new View("06_espiritu", new Vector3(250.4f, 1.8f, -56.5f), new Vector3(265.6f, 0f, -98.9f)),
+        new View("07_dodong_wall", new Vector3(188.5f, 1.5f, -176.3f), new Vector3(179.0f, 0f, -175.2f)),
+        new View("08_capanayan_tree_and_line", new Vector3(127.3f, 1.7f, -72.3f), new Vector3(133.9f, 0f, -94.4f)),
+        new View("09_tonyo", new Vector3(133.2f, 1.3f, -95.6f), new Vector3(139.1f, 0f, -100.6f)),
+        new View("10_school", new Vector3(68.3f, 1.8f, -179.6f), new Vector3(58.5f, 0.5f, -165.1f)),
+        new View("11_exit", new Vector3(260.0f, 1.6f, -44.7f), new Vector3(276.8f, 0.5f, -33.6f)),
+        new View("12_skyline", new Vector3(89.9f, 9f, -244.5f), new Vector3(54.3f, 1f, -207.9f)),
     };
 
     static readonly View[] Manila =
@@ -91,7 +91,7 @@ public class VisualCaptureTests
         yield return EarthquakeMissionTests.LoadQuake(RescueItemId.Radio, RescueItemId.FirstAid, RescueItemId.Stretcher, RescueItemId.Wedge);
         yield return WaitSeconds(1.5f);
         yield return WithUi(Path.Combine(Folder(), "screen_quake_hud" + Phone + ".png"));
-        EarthquakeMissionTests.JumpTo(241f);
+        EarthquakeMissionTests.JumpTo(MissionDefinition.Current.aftershockAt + 1f);
         yield return WaitUntil(() => Aftershock.Shaking, 4f, "the shaking");
         yield return WaitSeconds(6f);
         yield return WithUi(Path.Combine(Folder(), "screen_quake_aftershock" + Phone + ".png"));

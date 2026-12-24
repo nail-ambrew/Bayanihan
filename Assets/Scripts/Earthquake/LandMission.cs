@@ -172,16 +172,19 @@ public class LandMission : MonoBehaviour
         LandAction a;
         foreach (var c in LandCase.All) if (c.Offer(player, out a)) offers.Add(a);
         foreach (var o in Obstacle.All) if (o.Offer(player, out a)) offers.Add(a);
-        // Somebody who walks may ride too, if there is room.
-        var ambulance = Vehicle(VehicleKind.Ambulance);
-        if (ambulance != null && !ambulance.IsFull && Flat(player.transform.position, ambulance.RearPoint) < 2.2f)
+        // Somebody who walks may ride too, in any vehicle that has room.
+        foreach (var v in RescueVehicle.All)
+        {
+            if (v.IsFull || Flat(player.transform.position, v.RearPoint) > 2.2f) continue;
             foreach (var c in LandCase.All)
-                if (c.State == LandCase.Step.Following && c.Carrier == null && Flat(c.transform.position, ambulance.RearPoint) < 6f)
+                if (c.State == LandCase.Step.Following && c.Carrier == null && Flat(c.transform.position, v.RearPoint) < 6f)
                 {
                     var rider = c;
-                    offers.Add(new LandAction { text = "to load " + c.FirstName, hold = 1f, at = ambulance.RearPoint, done = () => rider.Load(ambulance) });
+                    var ride = v;
+                    offers.Add(new LandAction { text = "to load " + c.FirstName, hold = 1f, at = v.RearPoint, done = () => rider.Load(ride) });
                     break;
                 }
+        }
 
         bool found = false;
         float best = float.MaxValue;
@@ -208,8 +211,8 @@ public class LandMission : MonoBehaviour
 
     LandAction InVehicle(RescueVehicle v)
     {
-        if (v.IsWedged) return new LandAction { text = "to reset the " + v.displayName, hold = 1.5f, done = v.PutBack };
-        if (!v.IsStopped || v.IsWorking) return default;
+        var reset = new LandAction { text = "to reset the " + v.displayName, hold = 1.5f, done = v.PutBack };
+        if (!v.IsStopped || v.IsWorking) return v.IsWedged ? reset : default;
         foreach (var p in HandoverPoint.All)
         {
             if (p.DistanceTo(v.transform.position) > p.vehicleRange) continue;
@@ -221,7 +224,7 @@ public class LandMission : MonoBehaviour
                 return new LandAction { text = "to hand over " + c.FirstName, hold = 1f, done = () => who.HandOver(to, v) };
             }
         }
-        return new LandAction { text = "to get out", done = () => v.Exit(player) };
+        return v.IsWedged ? reset : new LandAction { text = "to get out", done = () => v.Exit(player) };
     }
 
     LandAction WithSomebody()

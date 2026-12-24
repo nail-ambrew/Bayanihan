@@ -47,11 +47,11 @@ public static class QuakeStaging
         Rough(site);
     }
 
-    /// <summary>The middle of the road from end to end, every four metres: where a stuck vehicle is put back.</summary>
+    /// <summary>The middle of every street of the mission, a point each four metres: where a stuck vehicle is put back.</summary>
     static IEnumerable<Vector3> RoadPoints(EarthquakeSceneBuilder.Site site)
     {
-        for (float s = 262f; s >= 182f; s -= 4f) yield return site.On(site.mapalad.At(s));
-        for (float s = 2f; s <= 212f; s += 4f) yield return site.On(site.bagumbayan.At(s));
+        foreach (var (way, street) in site.streets)
+            for (float s = 2f, end = QuakeRoute.Used(way, street.Length); s <= end - 2f; s += 4f) yield return site.On(street.At(s));
     }
 
     // ------------------------------------------------------------------ where people are given over
@@ -59,9 +59,10 @@ public static class QuakeStaging
     static void Handovers(EarthquakeSceneBuilder.Site site, System.Func<string, Transform> place)
     {
         var medical = Point(place("Place_Medical"), Triage.Yellow, "the Field Medical Station", "MEDICAL", 5);
-        // Their way in is the hall's own door.
-        medical.inside = EarthquakeSceneBuilder.New("Inside", medical.transform);
-        medical.inside.position = site.On(site.hall.FrontCentre - site.hall.front * 0.6f);
+        medical.staysInSight = true;
+        medical.inside = EarthquakeSceneBuilder.New("Mats", medical.transform);
+        medical.inside.localPosition = new Vector3(0f, 0f, -4.6f);
+        medical.vehicleRange = 10f;
         medical.staff = new[] { Staff(medical.transform, "C21", new Vector3(-2.6f, 0f, -0.6f)), Staff(medical.transform, "C23", new Vector3(2.6f, 0f, -0.6f)) };
 
         var field = Point(place("Place_Field"), Triage.Green, "the evacuation area", "FIELD", 6);
@@ -73,7 +74,8 @@ public static class QuakeStaging
 
         var exit = Point(place("Place_Exit"), Triage.Red, "the hospital crew", "HOSPITAL", 3);
         exit.unconfirmedWait = 8f;
-        exit.staff = new[] { Staff(exit.transform, "C23", new Vector3(-1.4f, 0f, -1.2f)), Staff(exit.transform, "C21", new Vector3(1.4f, 0f, -1.2f)) };
+        // Beside their ambulance: in the middle of the street they stood where the crew's has to turn round.
+        exit.staff = new[] { Staff(exit.transform, "C23", new Vector3(-2.6f, 0f, -4f)), Staff(exit.transform, "C21", new Vector3(2.6f, 0f, -4f)) };
         // The hospital's own ambulance waits with its back to the street. It is only looked at, so it keeps nothing but its shape.
         var other = (GameObject)PrefabUtility.InstantiatePrefab(VehicleImporter.Prefab("Ambulance"), exit.transform);
         PrefabUtility.UnpackPrefabInstance(other, PrefabUnpackMode.Completely, InteractionMode.AutomatedAction);
@@ -136,8 +138,8 @@ public static class QuakeStaging
         var slab = Lift(site, root, "Slab at the door", QuakeRoute.Set["Slab"], QuakeRoute.Set["Slab_Aside"], "slab");
         slab.holds = new[] { "ben", "kiko" };
         slab.comeOutTo = Out(site, slab.transform, QuakeRoute.Set["Slab_Out"]);
-        Piece("Debris_Slab_Large", slab.piece, new Vector3(0f, 0.95f, 0f), new Vector3(0f, 90f, 62f), 1f);
-        Piece("Debris_Wood_Beam", slab.piece, new Vector3(0.1f, 1.15f, 0.35f), new Vector3(18f, 90f, 0f), 1f);
+        Rest(Piece("Debris_Slab_Large", slab.piece, new Vector3(0f, 0.95f, 0f), new Vector3(0f, 90f, 62f), 1f), slab.transform.position.y);
+        Rest(Piece("Debris_Wood_Beam", slab.piece, new Vector3(0.1f, 1.15f, 0.35f), new Vector3(35f, 90f, 0f), 1f), slab.transform.position.y);
         Piece("Debris_Slab_Small", slab.piece, new Vector3(-0.8f, 0f, 0.55f), new Vector3(0f, 24f, 0f), 1f);
         slab.grab.localPosition = new Vector3(0f, 1.6f, 0.1f);
         slab.liftHeight = 1.4f;
@@ -149,7 +151,7 @@ public static class QuakeStaging
         wall.needsWedge = true;
         wall.wedgeAt = EarthquakeSceneBuilder.New("Kalso here", wall.transform);
         wall.wedgeAt.localPosition = new Vector3(1.35f, 0f, 0.1f);
-        BlockWall(wall.piece, new Vector3(2.4f, 1.7f, 0.15f), new Vector3(0f, 0.34f, -0.6f), Quaternion.Euler(-72f, 0f, 0f));      // on his legs: his face and chest are free
+        BlockWall(wall.piece, new Vector3(2.4f, 1.7f, 0.15f), new Vector3(0f, 0.42f, -0.6f), Quaternion.Euler(72f, 0f, 0f));      // its broken top lies on his legs: his face and chest are free
         wall.grab.localPosition = new Vector3(0f, 0.55f, -0.4f);
 
         // Tonyo: a tree right across the street, and a live line lying past it.
@@ -201,6 +203,13 @@ public static class QuakeStaging
         go.transform.localRotation = Quaternion.Euler(turn);
         go.transform.localScale = Vector3.one * scale;
         return go;
+    }
+
+    /// <summary>Down until its lowest edge is just in the ground.</summary>
+    static void Rest(GameObject piece, float ground)
+    {
+        float low = piece.GetComponentsInChildren<Renderer>().Min(r => r.bounds.min.y);
+        piece.transform.position += Vector3.up * (ground - 0.04f - low);
     }
 
     /// <summary>A panel of hollow blocks that came down in one piece, with its top edge broken in steps.</summary>

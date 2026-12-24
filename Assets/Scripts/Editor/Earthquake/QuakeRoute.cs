@@ -2,86 +2,135 @@ using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
-/// Where everything of Earthquake Mission 1 stands, in metres along the two streets and to their side, never as world
-/// coordinates: move the mission by changing the numbers here and rebuilding. Side is to the left going up the street's
-/// line, so on Bagumbayan plus is north (the protected side) and minus is south. The hall's front is at about s = 127, the
-/// corner at 24, and Bagumbayan's south end meets A. Mapalad at about 180 of that street.
+/// Where everything of Earthquake Mission 1 stands, in metres along its streets and to their side, never as world
+/// coordinates: move the mission by changing the numbers here and rebuilding. Side is to the left going up the street's line.
+/// The way round is 833 m and starts where Hebron Street meets J. M. Loyola: Loyola to 266, Espiritu to 335, San Jose and its
+/// bridge to 423, A. Laurora to 628, then Hebron over the creek and back north. Minus is the inside of the loop.
 /// </summary>
 public static class QuakeRoute
 {
+    /// <summary>The streets of the mission, each one line made of the map's own roads (<see cref="Roads"/>).</summary>
+    public enum Way
+    {
+        /// <summary>The way round: J. M. Loyola, Espiritu, San Jose over the bridge, A. Laurora, Hebron and back.</summary>
+        Loop,
+        /// <summary>R. Capanayan Street, a dead end off J. M. Loyola.</summary>
+        Capanayan,
+        /// <summary>The short cut past the school: P. Barabat Street, then the concrete lane up to J. M. Loyola.</summary>
+        School,
+        /// <summary>J. M. Loyola on to the east, the way to the hospital.</summary>
+        East
+    }
+
+    /// <summary>The OpenStreetMap roads each line is made of, one after the other. Every one is turned to start where the last ended; a minus in front turns the first.</summary>
+    public static readonly Dictionary<Way, string[]> Roads = new Dictionary<Way, string[]>
+    {
+        { Way.Loop,      new[] { "w774668028", "w860980577", "w145889366", "w145886060", "w145886091", "w1064426216", "w1064426215", "w145886108" } },
+        { Way.Capanayan, new[] { "w902593729" } },
+        { Way.School,    new[] { "-w902588269", "w1149367890" } },
+        { Way.East,      new[] { "-w754820329" } },
+    };
+
+    /// <summary>How much of a street belongs to the mission (metres from its start): a little of the way to the hospital, all of the others.</summary>
+    public static float Used(Way way, float length) => way == Way.East ? 32f : length;
+
     /// <summary>One place: a street, how far along it, how far to its side, and which way it faces.</summary>
     public readonly struct Spot
     {
-        public readonly bool mapalad;
+        public readonly Way way;
         public readonly float s, side;
         /// <summary>Degrees from "towards the street's middle": 0 faces the street, 90 faces down the line (towards its start), -90 up it.</summary>
         public readonly float turn;
-        public Spot(bool mapalad, float s, float side, float turn = 0f) { this.mapalad = mapalad; this.s = s; this.side = side; this.turn = turn; }
+        public Spot(Way way, float s, float side, float turn = 0f) { this.way = way; this.s = s; this.side = side; this.turn = turn; }
     }
 
-    static Spot B(float s, float side, float turn = 0f) => new Spot(false, s, side, turn);
-    static Spot M(float s, float side, float turn = 0f) => new Spot(true, s, side, turn);
+    internal static Spot L(float s, float side, float turn = 0f) => new Spot(Way.Loop, s, side, turn);
+    internal static Spot C(float s, float side, float turn = 0f) => new Spot(Way.Capanayan, s, side, turn);
+    internal static Spot P(float s, float side, float turn = 0f) => new Spot(Way.School, s, side, turn);
+    internal static Spot E(float s, float side, float turn = 0f) => new Spot(Way.East, s, side, turn);
 
-    /// <summary>The residents' places. The six houses of the set pieces stand round these.</summary>
+    /// <summary>The residents' places, about a hundred metres from one to the next all the way round.</summary>
     public static readonly Dictionary<string, Spot> Residents = new Dictionary<string, Spot>
     {
-        { "nico",   B(166f, -3.3f) },
-        { "rosing", B(103f, -6.2f) },
-        { "nida",   B(79f, -5.6f) },
-        { "lorna",  B(86.4f, -6.5f) },
-        { "ella",   B(86.4f, -6.5f) },
-        { "ben",    B(31.9f, -6.2f) },
-        { "kiko",   B(32.3f, -7.1f) },
-        { "mila",   B(9f, -5.2f) },
-        { "dodong", M(190f, 5.2f) },
-        { "tonyo",  M(230.5f, 2.9f) },
+        { "nico",   L(692f, 4.6f) },            // Hebron, at the mouth of the alley by the creek
+        { "rosing", L(65f, -4.1f) },            // J. M. Loyola
+        { "nida",   P(174f, 3.9f) },            // the lane beside the school
+        { "lorna",  L(557f, -7.5f) },           // A. Laurora
+        { "ella",   L(557f, -7.5f) },
+        { "ben",    L(206.3f, -7.7f) },         // J. M. Loyola, near Espiritu
+        { "kiko",   L(206.7f, -8.6f) },
+        { "mila",   L(299f, 4.1f) },            // Espiritu
+        { "dodong", L(446f, -6.2f) },           // the corner past the San Jose bridge
+        { "tonyo",  C(33f, 2.7f) },           // R. Capanayan
     };
 
     /// <summary>The other places of the mission, by the name of the object that marks them.</summary>
     public static readonly Dictionary<string, Spot> Places = new Dictionary<string, Spot>
     {
-        { "Start",          B(125.5f, -2.2f, 90f) },
-        { "Start_Partner",  B(127f, -3.2f, 90f) },
-        // Parked nose to the west along the south kerb, so the street stays open past them, and behind the crew, so the
-        // first thing they see is the street. The two behind stand nose out, with room to pull past. The hall's front stays clear.
-        { "Park_Tractor",   B(145.5f, -2.2f, 68f) },
-        { "Park_Ambulance", B(134f, -2.1f, 90f) },
-        { "Park_FireTruck", B(156f, -1.9f, 80f) },
-        { "Hydrant",        B(131f, -3.9f) },
-        { "Place_Medical",  B(127f, -5f) },
-        { "Place_Field",    B(203f, -9f) },
-        { "Place_Exit",     B(213f, 0f, 90f) },
-        // The tree and the line that cut Tonyo off.
-        // It leaves the north sidewalk open: people can pass it, vehicles cannot.
-        { "Tree",           M(214f, -2.6f) },
-        { "Line",           M(222f, 1.5f) },
+        // On Hebron Street between the chapel and the school, half way between the two ends of the job.
+        { "Start",          L(781f, -1.2f, -90f) },
+        { "Start_Partner",  L(779.5f, -2.2f, -90f) },
+        // Parked on the right of the way they face: two to the north, the ambulance first, and the fire truck to the south, where the smoke is.
+        { "Park_Ambulance", L(816f, -2.2f, -90f) },
+        { "Park_Tractor",   L(803f, -1.6f, -90f) },
+        { "Park_FireTruck", L(769f, 2.1f, 90f) },
+        { "Hydrant",        L(763f, 4.1f) },
+        { "Place_Medical",  L(790.5f, -6.4f) },
+        { "Place_Field",    P(57f, 6.6f) },     // before the school's gate
+        { "Place_Exit",     E(36f, 0f, 90f) },
+        // The tree and the line that cut Tonyo off. The tree leaves the far sidewalk open: people can pass it, vehicles cannot.
+        { "Tree",           C(14f, -2.6f) },
+        { "Line",           C(22f, 1.5f) },
     };
 
     /// <summary>The set pieces: what is in the way, where it is put down, and where those behind it come out to.</summary>
     public static readonly Dictionary<string, Spot> Set = new Dictionary<string, Spot>
     {
-        { "Fire",       B(86.4f, -5.1f) },
-        { "Fire_Out",   B(86.4f, -3.7f) },
-        { "Slab",       B(31.6f, -4.9f) },
-        { "Slab_Aside", B(27.8f, -6f, 20f) },
-        { "Slab_Out",   B(31.6f, -3.7f) },
-        { "Wall",       M(190f, 5.6f) },
-        { "Wall_Aside", M(193.6f, 6f, 8f) },
-        // Laid along the south sidewalk, clear of the carriageway.
-        { "Tree_Aside", M(220.3f, -3.9f, 86f) },
+        { "Fire",       L(557f, -6.1f) },
+        { "Fire_Out",   L(557f, -4.7f) },
+        { "Slab",       L(206f, -6.4f) },
+        { "Slab_Aside", L(202.2f, -7.5f, 20f) },
+        { "Slab_Out",   L(206f, -5f) },
+        { "Wall",       L(446f, -6.6f) },
+        { "Wall_Aside", L(449.6f, -7f, 8f) },
+        // Laid along the sidewalk, clear of the carriageway.
+        { "Tree_Aside", C(20.3f, -3.9f, 86f) },
     };
 
     /// <summary>Broken stretches of road (the middle of each).</summary>
-    public static readonly Spot[] Rough = { B(96f, 0f), B(66f, 0f), B(45f, 0f), M(186f, 0f), M(206f, 0f) };
+    public static readonly Spot[] Rough = { L(120f, 0f), L(190f, 0f), L(318f, 0f), L(430f, 0f), L(490f, 0f), L(575f, 0f), C(9f, 0f), P(90f, 0f) };
 
-    /// <summary>The two small rooms that hold people, built on free ground: Lorna's outdoor kitchen and Ben's. The middle of the front, and the width.</summary>
-    public static readonly (Spot front, float width, bool kitchen)[] Rooms = { (B(86.4f, -5.2f), 3.2f, true), (B(31.6f, -5.2f), 3.2f, false) };
+    /// <summary>The two small rooms that hold people, built on cleared lots: Lorna's outdoor kitchen and Ben's. The middle of the front, and the width.</summary>
+    public static readonly (Spot front, float width, bool kitchen)[] Rooms = { (L(557f, -6.2f), 3.2f, true), (L(206f, -6.7f), 3.2f, false) };
 
-    /// <summary>Houses stood on free ground, so that everybody's place has one behind it: where, what kind (part of its name), and how badly it was hit.</summary>
-    public static readonly (Spot at, string kind, int grade)[] Houses =
+    /// <summary>Houses stood on cleared lots: where, what kind (part of its name), and how badly it was hit.</summary>
+    public static readonly (Spot at, string kind, int grade)[] Houses = { (L(446f, -13f), "Shanty2F", 2) };
+
+    /// <summary>
+    /// Ground the mission needs free: the houses, walls and plants of the flood's map are left out of it. From where to where along
+    /// the street, and from how far to how far to its side.
+    /// </summary>
+    public static readonly (Way way, float from, float to, float near, float far)[] Lots =
     {
-        (B(103.5f, -10.5f), "Out_Street", 1),      // Rosing's
-        (B(80.5f, -8.8f), "SariSari", 1),           // Nida's store
-        (M(191f, 10.5f), "Shanty2F", 2),            // beside Dodong
+        (Way.Loop, 783.4f, 797.6f, -3.6f, -16f),        // the medical station
+        (Way.School, 49f, 64.5f, 3f, 21f),              // from P. Barabat up to the school's gate
+        (Way.Loop, 552.6f, 561.4f, -4.2f, -13f),        // Lorna's
+        (Way.Loop, 200.4f, 211.4f, -4.4f, -13f),        // Ben's
+        (Way.Loop, 441.8f, 451f, -4f, -17f),            // Dodong's
+        (Way.Loop, 538f, 543f, 4f, 5.6f),               // the wall the aftershock brings down
     };
+
+    /// <summary>The loop's two bridges, from and to.</summary>
+    public static readonly (float from, float to)[] Bridges = { (376f, 426f), (650f, 668f) };
+
+    /// <summary>From the middle of the street to the far edge of its sidewalk.</summary>
+    public static float Edge(Way way, float s) => way == Way.Loop ? (s < 335f ? 4.5f : 4f) : way == Way.East ? 4.5f : 3f;
+
+    /// <summary>Whether something of the mission stands within this many metres along or beside the spot.</summary>
+    public static bool IsTaken(Spot at, float room)
+    {
+        foreach (var some in new[] { Residents.Values, Places.Values, Set.Values })
+            foreach (var q in some) if (q.way == at.way && Mathf.Abs(q.s - at.s) < room) return true;
+        return false;
+    }
 }

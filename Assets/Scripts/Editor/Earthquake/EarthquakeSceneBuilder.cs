@@ -9,7 +9,7 @@ using UnityEngine.SceneManagement;
 /// <summary>
 /// Makes the scene of Earthquake Mission 1 out of the finished flood map: Bayanihan > Earthquake > Build Mission 1 Scene. It
 /// opens MabuhayGameplay, saves it as MabuhayEarthquake before it changes anything, takes the flood out, drops what is too
-/// far away to be seen, plants the ground the flood used to hide, and puts the mission's places along the two streets
+/// far away to be seen, plants the ground the flood used to hide, and puts the mission's places along its streets
 /// (<see cref="QuakeRoute"/>). Building it again gives the same scene. The flood's scene is only ever read.
 /// </summary>
 public static class EarthquakeSceneBuilder
@@ -45,14 +45,13 @@ public static class EarthquakeSceneBuilder
         public BarangayLayout layout;
         public MapHeightField heights;
         public Transform map;
-        internal MabuhayLevelBuilder.Street bagumbayan, mapalad;
-        internal MabuhayLevelBuilder.HallPose hall;
+        public Dictionary<QuakeRoute.Way, MabuhayLevelBuilder.Street> streets;
         public readonly List<string> notes = new List<string>();
 
         /// <summary>The ground's height at a place on the map (world x, z).</summary>
         public float Ground(Vector2 p) => settings.groundHeight + (heights != null ? heights.Sample(p) : 0f);
         public Vector3 On(Vector2 p) => new Vector3(p.x, Ground(p), p.y);
-        internal MabuhayLevelBuilder.Street StreetOf(QuakeRoute.Spot q) => q.mapalad ? mapalad : bagumbayan;
+        internal MabuhayLevelBuilder.Street StreetOf(QuakeRoute.Spot q) => streets[q.way];
         public Vector2 Flat(QuakeRoute.Spot q) => StreetOf(q).At(q.s, q.side);
 
         /// <summary>A spot in the world, standing on the ground and facing the way it says.</summary>
@@ -65,12 +64,20 @@ public static class EarthquakeSceneBuilder
             t.rotation = Quaternion.Euler(0f, MapGeometry.Heading(towards) - q.turn * (q.side > 0f ? -1f : 1f), 0f);
         }
 
+        /// <summary>Onto what is underfoot: the road and the sidewalks lie above the ground a place is on, and people sank into them.</summary>
+        public void StepUp(Transform t)
+        {
+            if (Physics.Raycast(t.position + Vector3.up * 0.6f, Vector3.down, out var hit, 0.75f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore) && hit.normal.y > 0.7f)
+                t.position = hit.point;
+        }
+
         /// <summary>Metres to the nearest point of the mission's route.</summary>
         public float FromRoute(Vector2 p)
         {
-            bagumbayan.Project(p, out float a);
-            float m = Mathf.Clamp(mapalad.Project(p, out _), 150f, 262f);
-            return Mathf.Min(a, Vector2.Distance(p, mapalad.At(m)));
+            float nearest = float.MaxValue;
+            foreach (var (way, street) in streets)
+                nearest = Mathf.Min(nearest, Vector2.Distance(p, street.At(Mathf.Min(street.Project(p, out _), QuakeRoute.Used(way, street.Length)))));
+            return nearest;
         }
 
         public bool Protected(Vector2 p) => OutputAssetImporter.ProtectedZone(layout, p) != null;
@@ -95,6 +102,8 @@ public static class EarthquakeSceneBuilder
 
         Drain(site);
         Thin(site);
+        Clear(site);
+        Kerbs(site);
         Mark(site);
         AssignMission(mission);
         if (VehicleImporter.Prefab("Tractor") == null) VehicleImporter.ImportAll();
@@ -105,6 +114,7 @@ public static class EarthquakeSceneBuilder
         QuakeStreet.Dress(site);
         QuakeRuins.Place(site);
         Physics.SyncTransforms();
+        foreach (var n in Object.FindObjectsByType<Neighbour>(FindObjectsSortMode.None)) site.StepUp(n.transform);
         CheckClear(site);
         site.notes.Add(MapFinisher.BakeNavMesh(site.map.gameObject, NavMeshPath, null));
 
@@ -119,16 +129,37 @@ public static class EarthquakeSceneBuilder
         var settings = MabuhayGameplayBuilder.EnsureSettings();
         var map = scene.GetRootGameObjects().FirstOrDefault(g => g.name == "BarangayMock");
         var layout = settings.Layout;
-        var bagumbayan = MabuhayLevelBuilder.FindStreet(layout, MabuhayLevelBuilder.BagumbayanId, "Bagumbayan");
-        var mapalad = MabuhayLevelBuilder.FindStreet(layout, MabuhayLevelBuilder.MapaladId, "Mapalad");
-        if (map == null || bagumbayan == null || mapalad == null) return null;
-        var plan = BarangayMockPlanner.Plan(layout, settings.Region(layout), settings.library);
+        var streets = QuakeRoute.Roads.ToDictionary(r => r.Key, r => Line(layout, r.Value));
+        if (map == null || streets.Values.Any(s => s == null)) return null;
         return new Site
         {
-            scene = scene, settings = settings, layout = layout, map = map.transform, bagumbayan = bagumbayan, mapalad = mapalad,
-            hall = MabuhayLevelBuilder.FindHall(layout, plan, bagumbayan),
+            scene = scene, settings = settings, layout = layout, map = map.transform, streets = streets,
             heights = AssetDatabase.LoadAssetAtPath<MapHeightField>(settings.generatedFolder + "/" + TerrainBuilder.FieldName)
         };
+    }
+
+    /// <summary>Roads of the map joined end to end into one line. Null if one is missing or they do not meet.</summary>
+    static MabuhayLevelBuilder.Street Line(BarangayLayout layout, string[] ids)
+    {
+        var points = new List<Vector2>();
+        for (int i = 0; i < ids.Length; i++)
+        {
+            var road = layout.roads.FirstOrDefault(r => r.osmId == ids[i].TrimStart('-'));
+            if (road == null) { Debug.LogWarning("EarthquakeSceneBuilder: the map has no road " + ids[i] + "."); return null; }
+            var next = new List<Vector2>(road.points);
+            if (ids[i][0] == '-') next.Reverse();
+            if (points.Count > 0)
+            {
+                Vector2 end = points[points.Count - 1];
+                if ((next[next.Count - 1] - end).sqrMagnitude < (next[0] - end).sqrMagnitude) next.Reverse();
+                // A road can meet the last one somewhere along its length: the part before that is not on the way.
+                int at = next.FindIndex(p => (p - end).sqrMagnitude < 1f);
+                if (at < 0) { Debug.LogWarning("EarthquakeSceneBuilder: road " + ids[i] + " does not meet " + ids[i - 1] + "."); return null; }
+                next.RemoveRange(0, at + 1);
+            }
+            points.AddRange(next);
+        }
+        return new MabuhayLevelBuilder.Street(new MapRoad { name = string.Join("+", ids), points = points });
     }
 
     // ------------------------------------------------------------------ taking away
@@ -151,14 +182,30 @@ public static class EarthquakeSceneBuilder
             afloat++;
         }
         // The flood hid the court; what it and the flagpoles wore under there was only the map's marker colour, which here is kept for people.
-        string court = Folder + "/Court.mat";
-        var worn = AssetDatabase.LoadAssetAtPath<Material>(court);
-        if (worn == null) AssetDatabase.CreateAsset(worn = new Material(Shader.Find("Bayanihan/Surface")), court);
-        worn.SetColor("_BaseColor", new Color32(0x9A, 0x94, 0x88, 0xFF));
-        EditorUtility.SetDirty(worn);
+        Material Plain(string name, Color32 colour)
+        {
+            string path = Folder + "/" + name + ".mat";
+            var m = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (m == null) AssetDatabase.CreateAsset(m = new Material(Shader.Find("Bayanihan/Surface")), path);
+            m.SetColor("_BaseColor", colour);
+            EditorUtility.SetDirty(m);
+            return m;
+        }
+        var worn = Plain("Court", new Color32(0x9A, 0x94, 0x88, 0xFF));
+        // So it did the creek, which was still the map's blue: the art bible's muddy water.
+        var creek = Plain("Creek", new Color32(0x74, 0x57, 0x37, 0xFF));
         foreach (var r in site.map.GetComponentsInChildren<MeshRenderer>(true))
             if (r.sharedMaterial != null && r.sharedMaterial.name is "Mock_Block_ff801a" or "Mock_Block_ff8c1a") r.sharedMaterial = worn;
+            else if (r.sharedMaterial != null && r.sharedMaterial.name == "Mock_Water") r.sharedMaterial = creek;
         site.notes.Add("The flood, the storm and the boat are out" + (afloat > 0 ? ", with " + afloat + " floating things." : "."));
+    }
+
+    /// <summary>The raised sidewalks are only drawn on the flood map, where they lie under water. Here people walk on them.</summary>
+    static void Kerbs(Site site)
+    {
+        foreach (var f in site.map.GetComponentsInChildren<MeshFilter>(true))
+            if (f.name.StartsWith("Sidewalks ") && f.GetComponent<Collider>() == null) f.gameObject.AddComponent<MeshCollider>().sharedMesh = f.sharedMesh;
+        Physics.SyncTransforms();
     }
 
     /// <summary>Drops what is too far from the route to be seen through the dust. Landmarks and everything in the protected areas stay.</summary>
@@ -210,16 +257,18 @@ public static class EarthquakeSceneBuilder
     {
         var anchors = new GameObject(AnchorsName).transform;
         foreach (var (id, spot) in QuakeRoute.Residents.Select(k => (k.Key, k.Value)))
-            site.Place(New("Anchor_" + id, anchors), spot);
+        {
+            var anchor = New("Anchor_" + id, anchors);
+            site.Place(anchor, spot);
+            site.StepUp(anchor);
+        }
         var places = new GameObject(PlacesName).transform;
         foreach (var (name, spot) in QuakeRoute.Places.Select(k => (k.Key, k.Value)))
             site.Place(New(name, places), spot);
 
         var air = new GameObject("Quake Atmosphere").AddComponent<QuakeAtmosphere>();
         air.look = LightLook.Load("Earthquake");
-        site.notes.Add(QuakeRoute.Residents.Count + " residents and " + QuakeRoute.Places.Count + " places marked. The hall faces " +
-                       MapGeometry.Heading(site.hall.front).ToString("0") + " degrees; its front is at " + site.bagumbayan.Project(site.hall.FrontCentre, out float gap).ToString("0.0") +
-                       " m along Bagumbayan, " + gap.ToString("0.0") + " m from the middle of the street.");
+        site.notes.Add(QuakeRoute.Residents.Count + " residents and " + QuakeRoute.Places.Count + " places marked.");
     }
 
     internal static Transform New(string name, Transform parent)
@@ -237,7 +286,8 @@ public static class EarthquakeSceneBuilder
         {
             Vector3 at = site.On(site.Flat(spot));
             foreach (var c in Physics.OverlapCapsule(at + Vector3.up * 0.6f, at + Vector3.up * 1.5f, 0.3f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
-                if (c.GetComponent<CharacterController>() == null) { site.notes.Add("!! " + name + " stands in " + c.transform.root.name + "/" + (c.transform.parent != null ? c.transform.parent.name + "/" : "") + c.name); break; }
+                // Dodong is the one who does lie under his obstacle.
+                if (c.GetComponent<CharacterController>() == null && !(name == "dodong" && c.transform.root.name == "Obstacles")) { site.notes.Add("!! " + name + " stands in " + c.transform.root.name + "/" + (c.transform.parent != null ? c.transform.parent.name + "/" : "") + c.name); break; }
         }
     }
 
@@ -249,12 +299,14 @@ public static class EarthquakeSceneBuilder
         for (int i = 0; i < road.Length * 2 - 1; i++)
         {
             Vector3 from = road[i / 2], to = road[Mathf.Min(i / 2 + 1, road.Length - 1)], at = i % 2 == 0 ? from : (from + to) * 0.5f;
+            if ((to - from).sqrMagnitude > 36f) { to = from; if (i % 2 == 1) continue; }        // from the end of one street to the start of the next
             Vector3 along = to != from ? (to - from).normalized : (from - road[i / 2 - 1]).normalized, left = Vector3.Cross(along, Vector3.up);
             string what = null;
             foreach (float side in new[] { 0f, 1.3f, -1.3f })
             {
                 var hit = Physics.OverlapBox(at + left * side + Vector3.up * 1.4f, new Vector3(1.6f, 0.95f, 1.5f), Quaternion.LookRotation(along), Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)
-                    .FirstOrDefault(c => c.GetComponentInParent<RescueVehicle>() == null && c.GetComponentInParent<LiftTarget>() == null && !(c is CharacterController));
+                    .FirstOrDefault(c => c.GetComponentInParent<RescueVehicle>() == null && c.GetComponentInParent<LiftTarget>() == null && !(c is CharacterController)
+                                      && !c.name.StartsWith("Sidewalks "));      // on a slope the kerb reaches this box, but vehicles drive over kerbs
                 if (hit == null) { what = null; break; }
                 what = hit.transform.parent != null ? hit.transform.parent.name + "/" + hit.name : hit.name;
             }
@@ -265,7 +317,7 @@ public static class EarthquakeSceneBuilder
             .Concat(QuakeRoute.Residents.Select(r => (r.Key, site.Flat(r.Value))));
         foreach (var (who, at) in people)
         {
-            float away = Enumerable.Range(0, road.Length - 1).Min(i => HandleUtility.DistancePointToLineSegment(at, new Vector2(road[i].x, road[i].z), new Vector2(road[i + 1].x, road[i + 1].z)));
+            float away = Enumerable.Range(0, road.Length - 1).Where(i => (road[i + 1] - road[i]).sqrMagnitude < 36f).Min(i => HandleUtility.DistancePointToLineSegment(at, new Vector2(road[i].x, road[i].z), new Vector2(road[i + 1].x, road[i + 1].z)));
             if (away < 2.4f) site.notes.Add("!! " + who + " stands in the vehicles' way at " + at + ", " + away.ToString("0.0") + " m from the middle of the road");
         }
     }
@@ -321,10 +373,90 @@ public static class EarthquakeSceneBuilder
     static Rect PlayArea(Site site)
     {
         var points = new List<Vector2>();
-        for (float s = 0f; s <= site.bagumbayan.Length; s += 5f) points.Add(site.bagumbayan.At(s));
-        for (float s = 150f; s <= 262f; s += 5f) points.Add(site.mapalad.At(s));
+        foreach (var (way, street) in site.streets)
+            for (float s = 0f; s <= QuakeRoute.Used(way, street.Length); s += 5f) points.Add(street.At(s));
         var r = MapGeometry.BoundsOf(points);
         return Rect.MinMaxRect(r.xMin - Planted, r.yMin - Planted, r.xMax + Planted, r.yMax + Planted);
+    }
+
+    /// <summary>Takes the houses, walls and plants off the lots the mission stands on. The walls are one mesh a tile: a copy is cut.</summary>
+    static void Clear(Site site)
+    {
+        bool InLot(Vector2 p, float grow)
+        {
+            foreach (var lot in QuakeRoute.Lots)
+            {
+                var street = site.streets[lot.way];
+                float middle = (lot.from + lot.to) * 0.5f;
+                Vector2 d = p - street.At(middle), along = street.Tangent(middle);
+                float s = Vector2.Dot(d, along), side = Vector2.Dot(d, MapGeometry.Left(along));
+                if (Mathf.Abs(s) < (lot.to - lot.from) * 0.5f + grow && side > Mathf.Min(lot.near, lot.far) - grow && side < Mathf.Max(lot.near, lot.far) + grow) return true;
+            }
+            return false;
+        }
+
+        int gone = 0;
+        var loose = new List<Transform>();
+        foreach (var name in new[] { MapGroups.Residential, MapGroups.Commercial })
+            if (site.map.Find(name) is Transform g) loose.AddRange(g.Cast<Transform>().Where(t => t.name.StartsWith("House ")));
+        if (site.map.Find(FoliageBuilder.GroupName) is Transform foliage) loose.AddRange(foliage.Cast<Transform>().Where(t => t.name.StartsWith("Tile ")).SelectMany(t => t.Cast<Transform>()));
+        if (site.map.Find(PropBuilder.GroupName) is Transform props) loose.AddRange(props.Cast<Transform>().SelectMany(t => t.Cast<Transform>()));
+        foreach (var t in loose)
+        {
+            // A house by its middle: its own origin can be at its front.
+            var r = t.GetComponentsInChildren<Renderer>();
+            if (r.Length == 0) continue;
+            var b = r[0].bounds;
+            foreach (var x in r) b.Encapsulate(x.bounds);
+            var at = new Vector2(b.center.x, b.center.z);
+            if (!InLot(at, 0f) || site.Protected(at)) continue;
+            Object.DestroyImmediate(t.gameObject);
+            gone++;
+        }
+
+        Mesh Cut(Mesh from, Transform on, string name, float grow)
+        {
+            var v = from.vertices;
+            var world = v.Select(p => on.TransformPoint(p)).ToArray();
+            var mesh = Object.Instantiate(from);
+            int before = 0, after = 0;
+            for (int i = 0; i < from.subMeshCount; i++)
+            {
+                var tri = from.GetTriangles(i);
+                var keep = new List<int>();
+                for (int k = 0; k < tri.Length; k += 3)
+                {
+                    Vector3 m = (world[tri[k]] + world[tri[k + 1]] + world[tri[k + 2]]) / 3f;
+                    if (!InLot(new Vector2(m.x, m.z), grow)) keep.AddRange(new[] { tri[k], tri[k + 1], tri[k + 2] });
+                }
+                before += tri.Length;
+                after += keep.Count;
+                mesh.SetTriangles(keep, i, false);
+            }
+            if (after == before) { Object.DestroyImmediate(mesh); return from; }
+            mesh.name = name;
+            string path = Folder + "/" + name + ".asset";
+            AssetDatabase.DeleteAsset(path);
+            AssetDatabase.CreateAsset(mesh, path);
+            return mesh;
+        }
+
+        // The walls beside the streets, and the plinths the houses stood on.
+        var walls = site.map.Find(MapGroups.Roads + "/" + RoadsideBuilder.GroupName);
+        var plinths = site.map.Find(MapGroups.Foundations);
+        var merged = new List<MeshFilter>();
+        if (walls != null) merged.AddRange(walls.GetComponentsInChildren<MeshFilter>().Where(f => f.name.StartsWith("Walls ")));
+        if (plinths != null) merged.AddRange(plinths.GetComponentsInChildren<MeshFilter>());
+        for (int i = 0; i < merged.Count; i++)
+        {
+            var t = merged[i];
+            string name = "Cut_" + i + "_" + t.name.Replace(' ', '_').Replace(',', '_');
+            // A plinth is two large triangles, so it goes whole.
+            float grow = plinths != null && t.transform.IsChildOf(plinths) ? 2.5f : 0.2f;
+            t.sharedMesh = Cut(t.sharedMesh, t.transform, name, grow);
+            foreach (var c in t.GetComponents<MeshCollider>()) c.sharedMesh = Cut(c.sharedMesh, t.transform, name + "_Solid", grow);
+        }
+        site.notes.Add(gone + " houses, plants and props taken off the mission's lots.");
     }
 
     /// <summary>
@@ -341,11 +473,11 @@ public static class EarthquakeSceneBuilder
             for (int i = 0; i < field.instances.Count; i++)
             {
                 var p = new Vector2(field.instances[i].x, field.instances[i].y);
-                if ((!area.Contains(p) && site.FromRoute(p) < KeepSmall) || (area.Contains(p) && site.Protected(p)))
+                if ((!area.Contains(p) && site.FromRoute(p) < KeepSmall) || (area.Contains(p) && (site.Protected(p) || site.FromRoute(p) > Planted)))
                     kept.Add((field.instances[i], field.heights[i], field.sizes[i]));
             }
 
-        site.notes.Add(GreeneryBuilder.Build(site.scene, site.settings, area, p => site.Protected(p) || Trodden(site, p), 1.8f));
+        site.notes.Add(GreeneryBuilder.Build(site.scene, site.settings, area, p => site.Protected(p) || site.FromRoute(p) > Planted || Trodden(site, p), 1.8f));
 
         field = site.map.Find(FoliageBuilder.GroupName + "/" + GreeneryBuilder.FieldName).GetComponent<GrassField>();
         foreach (var (at, height, size) in kept)

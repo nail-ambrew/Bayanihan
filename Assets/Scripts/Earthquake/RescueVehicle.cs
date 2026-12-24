@@ -71,13 +71,13 @@ public class RescueVehicle : MonoBehaviour
     public FireHose Hose { get; private set; }
     public LiftArm Arm { get; private set; }
 
-    const float WedgedAfter = 8f, StrikeSpeed = 3.5f;
+    const float WedgedAfter = 8f, ShufflingAfter = 30f, ShufflingIn = 10f, StrikeSpeed = 3.5f;
 
     Rigidbody rb;
     NavMeshObstacle carve;
     Light[] beams;
-    float forwardSpeed, steer, spin, doorsUntil, doorAngle, tryingFor, nextStrikeAt, nextBlinkAt, blinkUntil, trackRoll;
-    Vector3 triedFrom, home;
+    float forwardSpeed, steer, spin, doorsUntil, doorAngle, tryingFor, shufflingFor, nextStrikeAt, nextBlinkAt, blinkUntil, trackRoll;
+    Vector3 triedFrom, shufflesFrom, home;
     Quaternion homeFacing, lean = Quaternion.identity;
     MaterialPropertyBlock block;
     AudioSource engine, siren;
@@ -134,7 +134,7 @@ public class RescueVehicle : MonoBehaviour
         carve.enabled = false;
         rb.isKinematic = false;
         forwardSpeed = 0f;
-        ClearWedge();
+        ForgetWedge();
         sirenLeft = 5f;
         driver.Mount(this, driverSeat);
     }
@@ -156,7 +156,7 @@ public class RescueVehicle : MonoBehaviour
         if (!rb.isKinematic) { rb.linearVelocity = Vector3.zero; rb.angularVelocity = Vector3.zero; }
         rb.isKinematic = true;
         carve.enabled = true;
-        ClearWedge();
+        ForgetWedge();
     }
 
     /// <summary>
@@ -305,8 +305,11 @@ public class RescueVehicle : MonoBehaviour
 
     void WatchForWedging(Vector2 stick, float dt)
     {
-        // A tracked vehicle turning on the spot is not stuck.
-        if (stick.sqrMagnitude < 0.1f || HeldForPeople || Mathf.Abs(rb.angularVelocity.y) > 0.25f || (transform.position - triedFrom).sqrMagnitude > 1.2f * 1.2f)
+        // Going back and forth in one place and never getting out of it is being stuck too.
+        if ((transform.position - shufflesFrom).sqrMagnitude > ShufflingIn * ShufflingIn) { shufflesFrom = transform.position; shufflingFor = 0f; }
+        else if (stick.sqrMagnitude >= 0.1f && !IsWorking) shufflingFor += dt;
+        // A tracked vehicle turning on the spot is not stuck. One between a pole and somebody who stands there is.
+        if (stick.sqrMagnitude < 0.1f || Mathf.Abs(rb.angularVelocity.y) > 0.25f || (transform.position - triedFrom).sqrMagnitude > 1.2f * 1.2f)
         {
             if (stick.sqrMagnitude >= 0.1f || (transform.position - triedFrom).sqrMagnitude > 1.5f * 1.5f) ClearWedge();
             return;                 // letting go of the stick does not take the offer away
@@ -317,9 +320,17 @@ public class RescueVehicle : MonoBehaviour
 
     void ClearWedge()
     {
-        IsWedged = false;
+        IsWedged = shufflingFor >= ShufflingAfter;
         tryingFor = 0f;
         triedFrom = transform.position;
+    }
+
+    /// <summary>Somebody new drives, or it stands somewhere else: nothing counts any more.</summary>
+    void ForgetWedge()
+    {
+        shufflingFor = 0f;
+        shufflesFrom = transform.position;
+        ClearWedge();
     }
 
     /// <summary>Puts it back on the nearest clear stretch of road, pointing the way it was nearest to pointing.</summary>
@@ -351,7 +362,7 @@ public class RescueVehicle : MonoBehaviour
         transform.SetPositionAndRotation(rb.position, facing);
         if (!rb.isKinematic) { rb.linearVelocity = Vector3.zero; rb.angularVelocity = Vector3.zero; }
         forwardSpeed = 0f;
-        ClearWedge();
+        ForgetWedge();
     }
 
     // ------------------------------------------------------------------ what it looks and sounds like

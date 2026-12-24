@@ -49,7 +49,7 @@ public class LandCase : MonoBehaviour
     /// <summary>The vehicle that freed them, for the report.</summary>
     public VehicleKind FreedBy { get; private set; }
     /// <summary>How they came in, for the report.</summary>
-    public bool CameByAmbulance { get; private set; }
+    public VehicleKind CameIn { get; private set; }
     public bool CameByStretcher { get; private set; }
     public string FirstName => Survivor.DisplayName.Split(' ')[0];
     public bool NeedsAmbulance => (vehicles & VehicleKind.Ambulance) != 0 || Survivor.NeedsStretcher;
@@ -339,21 +339,21 @@ public class LandCase : MonoBehaviour
         if (FootRescuer.Instance.Animator != null) FootRescuer.Instance.Animator.Overlays &= ~(PoseOverlay.Support | PoseOverlay.Carry);
     }
 
-    /// <summary>Into the back of the ambulance.</summary>
-    public void Load(RescueVehicle ambulance)
+    /// <summary>Into a vehicle that carries people.</summary>
+    public void Load(RescueVehicle vehicle)
     {
-        if (ambulance.IsFull) return;
+        if (vehicle.IsFull) return;
         bool onStretcher = State == Step.OnStretcher;
         LetGo();
         Walk(false);
         Lies = onStretcher;
-        CameByAmbulance = true;
-        ambulance.Patients.Add(this);
-        ambulance.OpenDoors(1.6f);
+        CameIn = vehicle.kind;
+        vehicle.Patients.Add(this);
+        vehicle.OpenDoors(1.6f);
         Go(Step.Loaded);
-        transform.SetParent(ambulance.transform, true);
+        transform.SetParent(vehicle.transform, true);
         ShowBody(false);
-        QuakeSounds.At(QuakeSound.Debris, ambulance.RearPoint, 0.4f);
+        QuakeSounds.At(QuakeSound.Debris, vehicle.RearPoint, 0.4f);
         Mission.SetStatus(FirstName + " is aboard. " + Where, 3f);
     }
 
@@ -441,9 +441,8 @@ public class LandCase : MonoBehaviour
     {
         var player = FootRescuer.Instance;
         var to = HandoverPoint.For(GoesTo);
-        var hall = HandoverPoint.For(Triage.Yellow);
-        // Near the hall or their own place somebody waves them in, and they manage the rest alone.
-        if ((to != null && to.DistanceTo(transform.position) < WavedInFrom) || (hall != null && hall.DistanceTo(transform.position) < WavedInFrom))
+        // Near their own place somebody waves them in, and they manage the rest alone.
+        if (to != null && to.DistanceTo(transform.position) < WavedInFrom)
         {
             point = to;
             spot = to.NextSpot();

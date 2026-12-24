@@ -39,27 +39,28 @@ public static class EarthquakeMissionBuilder
         d.title = "Unang Yanig · The First Tremor";
         // The loadout screen has room for about 200 characters.
         d.briefing =
-            "A magnitude 6.2 earthquake has shaken Barangay Mabuhay, Carmona. Families are hurt and trapped along Bagumbayan Street. " +
+            "A magnitude 6.2 earthquake has shaken Barangay Mabuhay, Carmona. Families are hurt and trapped from Hebron Street to Espiritu. " +
             "Bring everyone to safety before the clock runs out.";
         d.setting = "Daytime · Earthquake";
         d.reports = new[]
         {
-            "Smoke from a kitchen on Bagumbayan Street. The fire truck is by the hall.",
-            "A tree and a live line block A. Mapalad Street. Only the Radyo can have the power cut.",
-            "A man is pinned under a wall at the corner. Set the Kalso before the tractor lifts it.",
+            "Smoke from a kitchen on A. Laurora Street, over the creek. Take the fire truck.",
+            "A tree and a live line block R. Capanayan Street. Only the Radyo can have the power cut.",
+            "A man is pinned under a wall past the San Jose bridge. Set the Kalso before the tractor lifts it.",
             "No gas mains reported.",
             "Expect an aftershock. Stop, and hold on."
         };
 
         d.onLand = true;
         d.quakeStrength = 0.5f;
-        d.timeLimit = 600f;
-        d.aftershockAt = 240f;
+        d.timeLimit = 1080f;
+        d.aftershockAt = 420f;
         d.aftershockSeconds = 10f;
         d.stormIntensity = 0f;
         d.waterRisePerMinute = 0f;
         d.maxWaterRise = 0f;
-        d.rules = new RescueRules();
+        // The rules' own numbers are for ten minutes; the clock here is 1.8 times that, so people hold out as much longer.
+        d.rules = new RescueRules { drainOutdoors = 0.011f, drainAtHome = 0.0167f, drainFire = 0.0555f, drainBehindDebris = 0.0222f, drainPinned = 0.0278f };
 
         d.items = new[]
         {
@@ -82,11 +83,14 @@ public static class EarthquakeMissionBuilder
             "Red tags go to the hospital, Yellow to the medical station, Green to the evacuation area.",
             "Treat the hurt before you move them.",
             "The ambulance takes two. Plan your trips.",
+            "People who can walk may ride in the fire truck too.",
+            "The fire truck is too long to turn round in a street. Go on round the block.",
+            "A ? on the map is somebody who called for help. Go and look.",
             "Set the Kalso first. A wall that shifts hurts whoever is under it.",
             "Never step near a downed line. Pack the Radyo and have the power cut.",
             "Aftershocks bring down what is already cracked. Keep clear of damaged walls.",
             "Dust trickling from a wall means something is about to fall.",
-            "The fire truck's tank is small. Fill it at the hydrant by the hall."
+            "The fire truck's tank is small. Fill it at the hydrant on Hebron Street."
         };
         d.advice = "During shaking: duck, cover and hold. Aftershocks can bring down what is already cracked.";
 

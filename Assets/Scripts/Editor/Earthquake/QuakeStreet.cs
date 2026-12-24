@@ -3,9 +3,10 @@ using System.Linq;
 using Unity.AI.Navigation;
 using UnityEditor;
 using UnityEngine;
+using static QuakeRoute;
 
 /// <summary>
-/// Dresses the street after the shock: the two camps, broken road, leaning poles, spilled goods, neighbours, what the
+/// Dresses the streets after the shock: the two camps, broken road, leaning poles, spilled goods, neighbours, what the
 /// aftershock brings down, and the spots loose pieces fall from. Nothing solid may stand in the protected areas: every solid
 /// thing goes through <see cref="Put"/>, which refuses it there.
 /// </summary>
@@ -15,12 +16,10 @@ public static class QuakeStreet
 
     static EarthquakeSceneBuilder.Site site;
 
-    static QuakeRoute.Spot B(float s, float side, float turn = 0f) => new QuakeRoute.Spot(false, s, side, turn);
-    static QuakeRoute.Spot M(float s, float side, float turn = 0f) => new QuakeRoute.Spot(true, s, side, turn);
-
     public static void Dress(EarthquakeSceneBuilder.Site at)
     {
         site = at;
+        folk = 0;
         var root = new GameObject("Quake Street").transform;
         Camps(root);
         Road(root);
@@ -51,11 +50,33 @@ public static class QuakeStreet
         go.transform.localScale *= scale;
     }
 
+    /// <summary>
+    /// Spots all along the loop and the school's street, on one side and then the other, as far out as asked from the sidewalk's
+    /// far edge; none on a bridge, at a crossing, on a cleared lot or where the mission has something of its own.
+    /// </summary>
+    static IEnumerable<Spot> Along(float first, float apart, float fromEdge, float room)
+    {
+        int n = 0;
+        foreach (var way in new[] { Way.Loop, Way.School })
+            for (float s = first; s < site.streets[way].Length - 12f; s += apart * (0.8f + n * 7 % 5 * 0.1f))
+            {
+                float side = (Edge(way, s) + fromEdge) * (n % 2 == 0 ? 1f : -1f);
+                var at = new Spot(way, s, side, n * 67 % 360);
+                n++;
+                if (IsTaken(at, room) || Bridges.Any(b => way == Way.Loop && s > b.from - 4f && s < b.to + 4f)) continue;
+                if (Lots.Any(l => l.way == way && s > l.from - 2f && s < l.to + 2f && side * l.near > 0f)) continue;
+                Vector2 p = site.Flat(at);
+                // The mouth of a street that joins here is somebody's way.
+                if (site.layout.roads.Any(r => MapGeometry.DistanceToPolyline(r.points, p, out _) < 2.6f)) continue;
+                yield return at;
+            }
+    }
+
     // ------------------------------------------------------------------ the camps
 
     static void Camps(Transform root)
     {
-        // By the hall: everything stands against its front, east of the way in, so the way in and the vehicles stay clear.
+        // On its own cleared lot beside Hebron Street, open to the sidewalk.
         var medical = Put(root, "Field Medical Station", QuakeRoute.Places["Place_Medical"]);
         QuakeProps.Desk(medical, new Vector3(-3.6f, 0f, -0.9f), 0f);
         QuakeProps.Tent(medical, new Vector3(-4.2f, 0f, -1.6f), 0f, QuakeProps.Blue);
@@ -68,10 +89,9 @@ public static class QuakeStreet
         QuakeProps.Sign(field, new Vector3(-4.4f, 0f, 1.6f), 14f, "EVACUATION AREA", QuakeProps.Green);
         QuakeProps.Tent(field, new Vector3(-3.4f, 0f, -5.5f), 6f, QuakeProps.Green, 4f, 3f);
         QuakeProps.Tent(field, new Vector3(3.6f, 0f, -6.2f), -8f, QuakeProps.Cream, 4f, 3f);
-        const float court = 0.12f;             // the slab of the basketball court the mats are laid out on
-        QuakeProps.Mats(field, new Vector3(-3.4f, court, -5.5f), 6f, QuakeProps.Blue);
-        QuakeProps.Mats(field, new Vector3(3.6f, court, -6.2f), -8f, QuakeProps.Green);
-        QuakeProps.Mats(field, new Vector3(0f, court, -8.6f), 0f, QuakeProps.Straw);
+        QuakeProps.Mats(field, new Vector3(-3.4f, 0f, -5.5f), 6f, QuakeProps.Blue);
+        QuakeProps.Mats(field, new Vector3(3.6f, 0f, -6.2f), -8f, QuakeProps.Green);
+        QuakeProps.Mats(field, new Vector3(0f, 0f, -8.6f), 0f, QuakeProps.Straw);
         QuakeProps.Belongings(field, new Vector3(-5.9f, 0f, -4.4f), 40f);
         QuakeProps.Belongings(field, new Vector3(6.3f, 0f, -4.9f), 160f);
         QuakeProps.Jugs(field, new Vector3(6.2f, 0f, -2.2f), -70f);
@@ -80,6 +100,7 @@ public static class QuakeStreet
         Seated(field, "", new Vector3(3.2f, 0f, -5.2f), 10f);
         Seated(field, "", new Vector3(4.8f, 0f, -5.4f), -40f);
         Seated(field, "", new Vector3(0.2f, 0f, -8f), 0f);
+        foreach (Transform t in field) site.StepUp(t);      // the lawn is not flat, and the mats lay under it
 
         var exit = Put(root, "Hospital exit", QuakeRoute.Places["Place_Exit"], true);
         QuakeProps.Sign(exit, new Vector3(3.6f, 0f, 0.4f), -20f, "OSPITAL", QuakeProps.Red, 2f);
@@ -87,13 +108,17 @@ public static class QuakeStreet
         foreach (float x in new[] { -2.4f, 2.4f }) QuakeStaging.Model(RoadKit + "Props/TrafficCone.glb", exit, new Vector3(x, 0f, -2.6f), 0f, false);
     }
 
+    /// <summary>Who the neighbours are: nobody in orange, which is kept for residents and rescuers, and no resident twice.</summary>
+    static readonly string[] Folk = { "C16", "C26", "C09", "C27", "C30", "C08", "C03", "C07" };
+    static int folk;
+
     static void Seated(Transform on, string id, Vector3 at, float yaw)
     {
         var n = new GameObject("Neighbour", typeof(Neighbour)).GetComponent<Neighbour>();
         n.transform.SetParent(on, false);
         n.transform.localPosition = at;
         n.transform.localRotation = Quaternion.Euler(0f, yaw, 0f);
-        n.characterId = id;
+        n.characterId = id != "" ? id : Folk[folk++ % Folk.Length];
         n.sits = true;
     }
 
@@ -106,21 +131,20 @@ public static class QuakeStreet
             var t = Put(root, name, at, true);              // paint on the carriageway, nothing that stands
             QuakeStaging.Model(RoadKit + "Damage/" + name + ".glb", t, new Vector3(0f, RoadBuilder.PaintY + 0.01f, 0f), 0f, false);      // the road lies above the ground a place is on
         }
-        foreach (var (s, side, turn) in new[] { (160f, 0.6f, 20f), (118f, -0.8f, 200f), (98f, 0.4f, 70f), (93f, -1.4f, 150f), (68f, 0.8f, 10f), (62f, -0.8f, 95f), (47f, 0.3f, 210f), (41f, -1.2f, 30f), (28f, 0.2f, 120f), (12f, 0.4f, 0f) })
-            Decal((int)(s + side) % 2 == 0 ? "Decal_Cracks_A" : "Decal_Cracks_B", B(s, side, turn));
-        foreach (var (s, side, turn) in new[] { (176f, 0.5f, 40f), (184f, -0.6f, 100f), (196f, 0.8f, 10f), (205f, -0.5f, 160f), (209f, 0.7f, 80f), (228f, 0f, 60f) })
-            Decal((int)s % 2 == 0 ? "Decal_Cracks_A" : "Decal_Cracks_B", M(s, side, turn));
-        Decal("Decal_Pothole_Large", B(65f, 1f, 30f));
-        Decal("Decal_Pothole_Medium", B(44.5f, -1f, 80f));
-        Decal("Decal_Pothole_Medium", M(187f, 1f, 10f));
-        Decal("Decal_Pothole_Large", M(206f, -1f, 200f));
-        foreach (var at in new[] { B(67f, -1.1f, 8f), M(203f, 1.1f, -10f) })
+        int n = 0;
+        foreach (var at in Along(14f, 17f, 0f, 3f))
         {
-            var t = Put(root, "Lifted slab", at, true);
+            // On the carriageway, left, middle or right of it.
+            var on = new Spot(at.way, at.s, (n % 3 - 1) * 0.9f, at.turn);
+            string name = n % 9 == 4 ? "Decal_Pothole_Large" : n % 9 == 8 ? "Decal_Pothole_Medium" : n % 2 == 0 ? "Decal_Cracks_A" : "Decal_Cracks_B";
+            if (site.Protected(site.Flat(on))) continue;
+            Decal(name, on);
+            if (n++ % 11 != 5) continue;
+            var t = Put(root, "Lifted slab", new Spot(at.way, at.s + 3f, -on.side, 8f), true);
             QuakeProps.LiftedSlab(t, new Vector3(0f, RoadBuilder.CarriageY - 0.02f, 0f), 0f);
         }
         // Barriers keep people off the live line, on the side the crew comes from.
-        foreach (var (at, yaw) in new[] { (M(211.4f, -3.7f, 90f), -6f) })
+        foreach (var (at, yaw) in new[] { (C(19.6f, 2.8f, 90f), -6f) })
         {
             var t = Put(root, "Barrier", at);
             if (t != null) QuakeStaging.Model(RoadKit + "Props/Barrier_Sawhorse.glb", t, Vector3.zero, yaw, true);
@@ -131,43 +155,37 @@ public static class QuakeStreet
 
     static void Loose(Transform root)
     {
-        // Rubble at the feet of the houses, off the carriageway. (Along the road, to the side, how large.)
-        var heaps = new[]
-        {
-            B(114.5f, -6f, 15f), B(97f, -5.4f, 40f), B(83f, -6.4f, 200f), B(75f, -5.2f, 90f), B(57f, -5.4f, 10f), B(50f, -5.8f, 130f), B(64.5f, -8f, 70f),
-            M(187f, 8.2f, 10f), M(229f, -5.6f, 160f), M(243f, 5.8f, 300f)
-        };
-        for (int i = 0; i < heaps.Length; i++) Prop(root, i % 2 == 0 ? "Concrete_Rubble_A" : "Concrete_Rubble_B", heaps[i], 0.8f + i % 3 * 0.15f);
-        Prop(root, "Concrete_BlockStack_Half", B(67.5f, -8.4f, 25f));
-        Prop(root, "Concrete_BlockStack_Low", M(193.4f, 7.6f, 70f));
-        int sheet = 1;
-        foreach (var at in new[] { B(112f, -5f, 60f), B(99.6f, -5.2f, 30f), B(82f, -5.2f, 80f), B(59.5f, -4.9f, 140f), B(22.5f, -4.8f, 200f), B(12.5f, -6.4f, 60f), M(194.2f, 4.1f, 15f), M(224.6f, 3.8f, 250f) })
-            Prop(root, "RoofSheet_" + (sheet++).ToString("00"), at);
+        // Rubble at the feet of the houses, off the carriageway, and sheets that slid off the roofs.
+        int i = 0;
+        foreach (var at in Along(30f, 34f, -0.5f, 5f)) if (at.way == Way.Loop) Prop(root, i % 2 == 0 ? "Concrete_Rubble_A" : "Concrete_Rubble_B", at, 0.6f + i++ % 3 * 0.12f);      // the school's street has no room for it
+        foreach (var at in Along(46f, 41f, -0.5f, 5f)) Prop(root, "RoofSheet_" + (i++ % 8 + 1).ToString("00"), at);
+        Prop(root, "Concrete_BlockStack_Half", L(201.2f, -9.4f, 25f));
+        Prop(root, "Concrete_BlockStack_Low", L(450f, -11f, 70f));
 
-        // Outside Nida's store.
-        var goods = Put(root, "Spilled goods", B(80.5f, -4.9f));
+        // Outside a store on J. M. Loyola Street, and by the station.
+        var goods = Put(root, "Spilled goods", L(37.5f, -4.6f));
         if (goods != null) QuakeProps.Spilled(goods, Vector3.zero, 0f);
-        var bags = Put(root, "Belongings", B(105.5f, -5.6f));
+        var bags = Put(root, "Belongings", L(797f, -5.2f));
         if (bags != null) QuakeProps.Belongings(bags, Vector3.zero, 20f);
 
         // A jeepney with a wall down on its back.
-        Prop(root, "Jeepney_jeepney_1_standard_stretched", M(198.5f, -2.5f, 90f));
-        var wall = Put(root, "Wall on the jeepney", M(200.6f, -3.2f, 84f));
+        Prop(root, "Jeepney_jeepney_1_standard_stretched", L(236f, 2.9f, 90f));
+        var wall = Put(root, "Wall on the jeepney", L(238.1f, 3.6f, 84f));
         if (wall != null) QuakeStaging.BlockWall(wall, new Vector3(3.2f, 1.9f, 0.15f), new Vector3(0f, 1.75f, 0f), Quaternion.Euler(-58f, 0f, 0f), 9);
         var tricycle = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Cutscenes/Intro/Prefabs/Prop_Tricycle.prefab");
-        var stopped = Put(root, "Stopped tricycle", B(73.5f, -3.4f, 80f));
+        var stopped = Put(root, "Stopped tricycle", L(498f, -2.4f, 80f));
         if (tricycle != null && stopped != null) PrefabUtility.InstantiatePrefab(tricycle, stopped);
 
         // Poles that lean, with a wire that stirs.
-        foreach (var (at, lean) in new[] { (B(63f, -5.2f, 90f), 9f), (B(47f, -3.9f, 90f), -8f), (M(218.5f, 4f, 90f), 11f) })
+        foreach (var (at, lean) in new[] { (L(98f, 4.4f, 90f), 9f), (L(172f, -4.4f, 90f), -8f), (L(361f, 3.7f, 90f), 9f), (L(602f, -3.7f, 90f), -8f), (C(22f, 2.7f, 90f), 11f) })
         {
             var t = Put(root, "Leaning pole", at);
             if (t == null) continue;
             var pole = QuakeStaging.Model(RoadKit + "Props/Pole_Utility_Wood.glb", t, new Vector3(0f, -0.15f, 0f), 0f, true);
             pole.transform.localRotation = Quaternion.Euler(0f, 0f, lean);
             // The live line comes off the pole beside it.
-            var top = at.mapalad ? GameObject.Find("Obstacles/Live line/Pole top") : null;
-            if (top != null) top.transform.position = t.TransformPoint(Quaternion.Euler(0f, 0f, lean) * new Vector3(0.8f, 7.1f, 0f));
+            var top = at.way == QuakeRoute.Way.Capanayan ? GameObject.Find("Obstacles/Live line/Pole top") : null;
+            if (top != null) top.transform.position = t.TransformPoint(Quaternion.Euler(0f, 0f, lean) * new Vector3(0.8f, 8.4f, 0f));
             var hang = EarthquakeSceneBuilder.New("Hanging wire", t);
             hang.localPosition = Quaternion.Euler(0f, 0f, lean) * new Vector3(0f, 6.6f, 0f);
             new QuakeProps().Box(QuakeProps.Black, new Vector3(0f, -1.3f, 0f), new Vector3(0.03f, 2.6f, 0.03f)).Make("Wire", hang, Vector3.zero, 0f, false);
@@ -182,24 +200,33 @@ public static class QuakeStreet
         void Stand(QuakeRoute.Spot at, bool works = false)
         {
             var t = Put(root, "Neighbour", at);
-            if (t != null) t.gameObject.AddComponent<Neighbour>().works = works;
+            if (t == null) return;
+            var n = t.gameObject.AddComponent<Neighbour>();
+            n.works = works;
+            n.characterId = Folk[folk++ % Folk.Length];
         }
         // Watching from a safe distance, and one with his hands in the rubble: this is bayanihan.
-        Stand(B(109f, -5.8f));
-        Stand(B(110.2f, -6.2f));
-        Stand(B(95.4f, -4.8f, 60f));
-        Stand(B(57f, -4.4f, 180f), true);
-        Stand(B(40.5f, -3.4f, 60f));
-        Stand(B(11f, -5.6f, 60f));
-        Stand(M(187.4f, 5.4f, -90f), true);
+        Stand(L(774f, -4f));
+        Stand(L(775.2f, -4.3f));
+        Stand(L(708f, 3.6f, 60f));
+        Stand(L(606f, 3.7f, 60f));
+        Stand(L(551f, -3.6f, 60f));
+        Stand(L(453f, -3.6f, 180f));
+        Stand(L(303f, 4f, 60f));
+        Stand(L(213f, -4.3f, 180f), true);
+        Stand(L(146f, 4.2f));
+        Stand(L(60f, -4.3f, 60f));
+        Stand(C(5f, 2.4f, -60f));
+        Stand(P(76f, 2.6f, 60f));
+        Stand(P(169f, 2.6f, 60f));
     }
 
     // ------------------------------------------------------------------ the aftershock's three events
 
     static void Events(Transform root)
     {
-        // A wall that already leans falls outwards. It ends on the south edge of the street, with the rest of the road open.
-        var wall = Put(root, "Aftershock wall", B(66f, -5f));
+        // A wall that already leans falls outwards. It ends on the near edge of the street, with the rest of the road open.
+        var wall = Put(root, "Aftershock wall", L(540.5f, 4.6f));
         if (wall != null)
         {
             var c = wall.gameObject.AddComponent<Crumble>();
@@ -212,7 +239,7 @@ public static class QuakeStreet
             c.endRotation = Quaternion.Euler(87f, 0f, 0f);
         }
         // New smoke, away from the houses anybody has to go into.
-        var smoke = Put(root, "Aftershock smoke", B(60f, -24f));
+        var smoke = Put(root, "Aftershock smoke", L(585f, -26f));
         if (smoke != null)
         {
             var c = smoke.gameObject.AddComponent<Crumble>();
@@ -228,7 +255,7 @@ public static class QuakeStreet
         var t = EarthquakeSceneBuilder.New("Loose debris", root);
         var loose = t.gameObject.AddComponent<LooseDebris>();
         loose.pieces = new[] { "Debris_Cinder_Block", "Debris_Metal_Sheet", "Debris_Wood_Beam" }.Select(VehicleImporter.Prefab).Where(p => p != null).ToArray();
-        foreach (var at in new[] { B(96f, -4.4f), B(84f, -4.4f), B(74f, -4.3f), B(65f, -4.3f), B(56f, -4.3f), B(47f, -4.3f), B(33f, -4.3f), M(167f, 4.6f), M(182f, 4.4f), M(196f, 4.6f), M(203f, -4.6f), M(209f, 4.6f), M(229f, 4.6f) })
+        foreach (var at in Along(22f, 24f, 0.1f, 7f))
         {
             var s = Put(t, "Eave", at);
             if (s != null) s.position += Vector3.up * 3.4f;
@@ -238,7 +265,7 @@ public static class QuakeStreet
     /// <summary>Two tall columns on the skyline, far off and only looked at.</summary>
     static void Smoke(Transform root)
     {
-        foreach (var at in new[] { B(20f, -105f), M(300f, 60f) })
+        foreach (var at in new[] { L(300f, 150f), L(500f, 130f) })
         {
             var t = Put(root, "Far smoke", at, true);
             t.gameObject.AddComponent<SmokeColumn>().radius = 7f;

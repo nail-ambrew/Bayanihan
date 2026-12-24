@@ -3,7 +3,7 @@ using System.Linq;
 using NUnit.Framework;
 using UnityEngine;
 
-/// <summary>Earthquake Mission 1's data, held to the team's design (Docs/Plans/Earthquake Mission 1 Prompt.md, section 3), and the
+/// <summary>Earthquake Mission 1's data, held to the team's design (Docs/Systems/Earthquake Mission.md), and the
 /// flood mission's, held to not having moved.</summary>
 public class EarthquakeMissionTests
 {
@@ -29,8 +29,8 @@ public class EarthquakeMissionTests
     {
         var def = Quake();
         Assert.IsTrue(def.onLand);
-        Assert.AreEqual(600f, def.timeLimit);
-        Assert.AreEqual(240f, def.aftershockAt);
+        Assert.AreEqual(1080f, def.timeLimit);
+        Assert.AreEqual(420f, def.aftershockAt);
         Assert.AreEqual(10f, def.aftershockSeconds);
         Assert.AreEqual(0.5f, def.quakeStrength);
         Assert.AreEqual(0f, def.waterRisePerMinute);
@@ -132,8 +132,8 @@ public class EarthquakeMissionTests
             var r = def.residents.Single(x => x.id == id);
             return 60f * r.startCondition / def.rules.DrainPerMinute(r.situation, r.category, (r.needs & Need.FirstAid) != 0, false, false, 0f, 0f);
         }
-        Assert.AreEqual(420f, Seconds("dodong"), 10f);
-        Assert.AreEqual(400f, Seconds("tonyo"), 10f);
+        Assert.AreEqual(755f, Seconds("dodong"), 10f);
+        Assert.AreEqual(720f, Seconds("tonyo"), 10f);
     }
 
     [Test]

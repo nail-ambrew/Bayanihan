@@ -479,8 +479,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 2.5, y: 2.5, z: 10.1}
-  m_Center: {x: 0, y: 1.6, z: -0.19750023}
+  m_Size: {x: 2.5, y: 2.3, z: 10.1}
+  m_Center: {x: 0, y: 1.7, z: -0.19750023}
 --- !u!114 &4035788248765340396
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -495,15 +495,15 @@ MonoBehaviour:
   m_EditorClassIdentifier: Bayanihan::RescueVehicle
   kind: 2
   displayName: fire truck
-  topSpeed: 7
-  roughSpeed: 4
+  topSpeed: 10
+  roughSpeed: 5.5
   reverseSpeed: 3
   acceleration: 3.5
   braking: 11
   wheelBase: 5.6
-  maxSteer: 44
+  maxSteer: 52
   spinRate: 0
-  capacity: 0
+  capacity: 2
   hull: {fileID: 1533236933626148461}
   chassis: {fileID: 4395329986338211536}
   driverSeat: {fileID: 2998716453039943154}

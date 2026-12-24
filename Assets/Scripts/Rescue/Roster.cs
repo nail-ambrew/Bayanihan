@@ -28,7 +28,8 @@ public class ResidentRecord
     public bool broughtByLine;
     public bool broughtBySwimmer;
     // On land: how they came in, and what freed them.
-    public bool byAmbulance, byStretcher;
+    public VehicleKind cameIn;
+    public bool byStretcher;
     public VehicleKind freedBy;
 
     /// <summary>Where they were waiting when the mission began (to group them into the areas the stats count).</summary>

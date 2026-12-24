@@ -36,3 +36,28 @@ Frame times on a real phone are not measured.
 
 - Somebody who follows the crew stops where they are when it drives off. In the middle of the street that held the ambulance for good: they now step aside (`LandCase.MakeWay`).
 - A neighbour stood in the turn of the connecting street. The builder now names anybody who stands in the vehicles' way.
+
+## The move to the south of the barangay (24 December 2026)
+
+The owner asked for another part of the map, residents much further apart, and a check of the whole map. The table and the numbers above are of the first
+version, on Bagumbayan and A. Mapalad Streets. Where it is now: [[Earthquake Mission]]; the choices: `DECISIONS.md` 90 to 96.
+
+**The whole map.** `MapCheck` walks every named street. It found 27 faults on the flood's map, so on both: ground across San Jose Street at the bridge, a shop block standing on
+Hebron and P. Barabat Streets, another at the end of A. Mapalad Street, slabs of sidewalk through Purificacion Street, ground through P. Barabat Street. `RoadClearer` puts them right.
+
+**Found by the bot on the new route:**
+- The vehicles stopped dead at a kerb where the street also dips: their boxes now start 0.55 m up.
+- The hospital's staff stood where an ambulance has to turn round.
+- A vehicle between a pole and a bystander was never offered the way back to the road.
+- A parked jeepney stood in the mouth of a crossing.
+- The fire truck cannot turn round in a street. It is as long as they are wide: a tip says to go on round the block.
+- Mila and Kiko, hurt but not badly, had turned Red before the crew could reach them: people now get worse 1.8 times as slowly as in the first version, like the clock.
+
+**After the art review.** Somebody who had not made them judged the pictures. Fixed: people stood ankle deep in the sidewalks (nothing solid was there), mats lay under the
+lawn, Dodong lay on his wall instead of under it, the kitchen fire hardly showed on LOW, Ben's slab hung in the air, neighbours wore the residents' orange, the creek
+was still the map's blue, and the live line began beside its pole. Left: the loose house wires that end in the sky.
+
+**Checked there.** The bot saves all ten; the last two are handed over at 927 s of the 1,080. Worst view beside every resident, during the aftershock: Low 171,770
+triangles and 504 draw calls, Medium 698,985 and 1,772; High not measured. Frame times on a real phone are not measured either. The flood's bot still saves its ten on the
+repaired map (282 s, 1,510 points); in one of three runs it missed Lito, who drifts, while other tests ran beside it. A bot run can also fail on an error that is not the
+game's: the AI Assistant package's helper closes itself after three minutes and says so as an error. Run it again.

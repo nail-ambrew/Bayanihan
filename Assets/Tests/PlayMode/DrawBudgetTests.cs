@@ -36,7 +36,7 @@ public class DrawBudgetTests
     public IEnumerator The_earthquake_stays_within_its_budgets_beside_every_resident_in_the_aftershock()
     {
         yield return EarthquakeMissionTests.LoadQuake(RescueItemId.Radio, RescueItemId.FirstAid, RescueItemId.Stretcher, RescueItemId.Wedge);
-        EarthquakeMissionTests.JumpTo(241f);
+        EarthquakeMissionTests.JumpTo(EarthquakeMissionTests.ShakesAt + 1f);
         yield return WaitUntil(() => Aftershock.Shaking, 4f, "the shaking");
         yield return WaitSeconds(4f);
         yield return LookAround();

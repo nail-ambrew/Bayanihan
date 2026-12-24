@@ -77,7 +77,7 @@ public class EarthquakeFlowTests
         yield return Launch(MapChoice.QuakeScene);
         Assert.IsNotNull(FootRescuer.Instance);
         Assert.AreEqual(4, LoadoutState.Selected.Count);
-        Assert.AreEqual(600f, RescueManager.Instance.timeLimit);
+        Assert.AreEqual(1080f, RescueManager.Instance.timeLimit);
         Assert.IsNull(IntroCutscene.Current, "the flood's film does not play here");
 
         // Trying again starts it again from nothing.

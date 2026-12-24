@@ -26,6 +26,8 @@ public class GameHud : MonoBehaviour
     public float hazardMarkerRange = 70f;
     [Tooltip("How many metres from the middle to the edge of the minimap.")]
     public float minimapRange = 60f;
+    [Tooltip("The same for a mission on land, whose streets are a kilometre round.")]
+    public float landMinimapRange = 110f;
 
     [Header("Resident cards (new layout)")]
     [Tooltip("How solid the card behind a resident's name is: the world shows through the rest.")]
@@ -266,7 +268,7 @@ public class GameHud : MonoBehaviour
         if (v == null) return;
         boatCaption.text = v.kind == VehicleKind.FireTruck ? "TRUCK" : v.kind == VehicleKind.Tractor ? "TRACTOR" : "AMBULANCE";
         if (boatIcon != null) boatIcon.sprite = QuakeIcons.Of(v.kind);
-        boatValue.text = v.Hose != null ? Mathf.CeilToInt(v.Hose.SecondsLeft) + "s water"
+        boatValue.text = v.Hose != null && v.Patients.Count == 0 ? Mathf.CeilToInt(v.Hose.SecondsLeft) + "s water"
                        : v.Arm != null ? (v.Arm.IsLifting ? Mathf.RoundToInt(v.Arm.Progress * 100f) + "%" : "Lift")
                        : v.Patients.Count + "/" + v.capacity;
     }
@@ -340,7 +342,7 @@ public class GameHud : MonoBehaviour
                    : FootRescuer.Instance != null ? FootRescuer.Instance.EyePoint : cam.transform.position;
         playerArrow.localRotation = Quaternion.Euler(0, 0, -cam.transform.eulerAngles.y);
         float half = (MapSize - 6f) * 0.5f - 5f;
-        float scale = half / Mathf.Max(1f, minimapRange);
+        float scale = half / Mathf.Max(1f, land != null ? landMinimapRange : minimapRange);
         marksUsed = 0;
         if (streets != null)
             UiKit.Place(streets.rectTransform, UiKit.Center, (streetsWorld.center - new Vector2(me.x, me.z)) * scale, streetsWorld.size * scale);
@@ -348,8 +350,9 @@ public class GameHud : MonoBehaviour
         foreach (var record in manager.Roster.Records)
         {
             var s = record.survivor;
-            if (s == null || s.IsRescued || !s.Discovered) continue;
-            var dot = Mark(UiKit.Circle(), UiTheme.Danger, "!", 10f);
+            // On land dispatch has a report of everybody: a "?" to go and look at until they are seen.
+            if (s == null || s.IsRescued || (!s.Discovered && land == null)) continue;
+            var dot = s.Discovered ? Mark(UiKit.Circle(), UiTheme.Danger, "!", 10f) : Mark(UiKit.Circle(), UiTheme.Warning, "?", 10f);
             dot.rectTransform.anchoredPosition = MapPoint(s.transform.position - me, scale, half);
         }
         foreach (var zone in LiveWireZone.All)

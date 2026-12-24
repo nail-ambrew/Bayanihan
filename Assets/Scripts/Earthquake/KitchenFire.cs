@@ -58,12 +58,12 @@ public class KitchenFire : Obstacle
     {
         if (!Cleared && Time.time > lastWet + 1.5f && !CutsceneHold.Active) Heat = Mathf.Min(1f, Heat + Time.deltaTime / regrowSeconds);
         var emission = flames.emission;
-        emission.rateOverTime = Cleared ? 0f : Mathf.Lerp(8f, 34f, Heat) * Mathf.Lerp(0.5f, 1f, GameplayQuality.Applied.foliageDensity);
+        emission.rateOverTime = Cleared ? 0f : Mathf.Lerp(8f, 34f, Heat);      // not cut on LOW: a hazard has to be seen
         var main = flames.main;
-        main.startSizeMultiplier = Mathf.Lerp(0.45f, 1.1f, Heat);
+        main.startSizeMultiplier = Mathf.Lerp(0.6f, 1.5f, Heat);
         // A slow, uneven glow. Not a flash: it never goes dark, and with Reduce Motion it stands still.
         float flicker = GameSettings.ReduceMotion ? 1f : 0.85f + 0.3f * Mathf.PerlinNoise(Time.time * 2.2f, 0.4f);
-        glow.intensity = Cleared ? 0f : 5f * Heat * flicker;
+        glow.intensity = Cleared ? 0f : 3f * Heat * flicker;
         glow.enabled = glow.intensity > 0.05f;
         QuakeSounds.Set(roar, Cleared ? 0f : 0.45f * Heat, 1f);
     }

@@ -65,7 +65,7 @@ public class FireHose : MonoBehaviour
         warning = false;
         if (IsFilling && Water01 < 1f) return "Filling the tank at the hydrant";
         if (Fire == null) return null;
-        if (Water01 <= 0f) { warning = true; return "The tank is empty - fill it at the hydrant by the hall"; }
+        if (Water01 <= 0f) { warning = true; return "The tank is empty - fill it at the hydrant on Hebron Street"; }
         return "Hold " + InputHelper.Key("T", "HOSE") + " and aim at the fire";
     }
 

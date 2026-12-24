@@ -1065,8 +1065,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 1.9, y: 2.06, z: 5.66}
-  m_Center: {x: 0, y: 1.38, z: -0.029999971}
+  m_Size: {x: 1.9, y: 1.8599999, z: 5.66}
+  m_Center: {x: 0, y: 1.48, z: -0.029999971}
 --- !u!114 &1448918910438365036
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1081,8 +1081,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Bayanihan::RescueVehicle
   kind: 1
   displayName: ambulance
-  topSpeed: 9
-  roughSpeed: 9
+  topSpeed: 12
+  roughSpeed: 12
   reverseSpeed: 4
   acceleration: 5
   braking: 11
