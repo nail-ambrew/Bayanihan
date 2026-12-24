@@ -1,7 +1,7 @@
 using System.Text.RegularExpressions;
 
 /// <summary>What the icon in front of a short prompt shows.</summary>
-public enum PromptGlyph { Rescue, Rope, Lifebuoy, FirstAid, Radio, Flashlight, Boat, Power, Warning, Ambulance, Truck, Tractor, Water, Lift, Stretcher, Wedge }
+public enum PromptGlyph { Rescue, Rope, Lifebuoy, FirstAid, Radio, Flashlight, Boat, Power, Warning, Ambulance, Truck, Tractor, Water, Lift, Stretcher, Wedge, Check, Lead, Release, GetOut, Reset, Hand }
 
 /// <summary>
 /// The new HUD's prompts are an icon and one word ("Throw 10m", "Slow", "Cut"), not the sentences the game writes
@@ -58,7 +58,7 @@ public static class HudShortPrompt
         (new[] { "leave the boat" }, PromptGlyph.Boat, "Swim"),
         (new[] { "board the boat" }, PromptGlyph.Boat, "Board"),
         (new[] { "no room to step off" }, PromptGlyph.Boat, "Blocked"),
-        (new[] { "take hold of" }, PromptGlyph.Rescue, "Grab"),
+        (new[] { "take hold of" }, PromptGlyph.Rescue, "Hold them"),
         (new[] { "taking", "aboard" }, PromptGlyph.Boat, "Aboard"),
         (new[] { "tow" }, PromptGlyph.Boat, "Tow"),
         (new[] { "you let go" }, PromptGlyph.Rescue, "Let go"),
@@ -67,25 +67,62 @@ public static class HudShortPrompt
     // On land. Only what is done over and over is shortened; why something cannot be done is shown in full.
     static readonly (string[] all, PromptGlyph glyph, string word)[] LandRules =
     {
-        (new[] { "to check on" }, PromptGlyph.Rescue, "Check"),
+        (new[] { "to check on" }, PromptGlyph.Check, "Check"),
         (new[] { "to treat" }, PromptGlyph.FirstAid, "Treat"),
-        (new[] { "to lead" }, PromptGlyph.Rescue, "Lead out"),
-        (new[] { "on the stretcher" }, PromptGlyph.Stretcher, "Stretcher"),
-        (new[] { "to help", " up" }, PromptGlyph.Rescue, "Help up"),
+        (new[] { "to lead" }, PromptGlyph.Lead, "Lead out"),
+        (new[] { "on the stretcher" }, PromptGlyph.Stretcher, "Carry"),
+        (new[] { "to help", " up" }, PromptGlyph.Rescue, "Hold them"),
         (new[] { "to load" }, PromptGlyph.Ambulance, "Load"),
         (new[] { "to hand over" }, PromptGlyph.Rescue, "Hand over"),
         (new[] { "to set the kalso" }, PromptGlyph.Wedge, "Kalso"),
-        (new[] { "to set ", " down" }, PromptGlyph.Rescue, "Set down"),
-        (new[] { "to drive the ambulance" }, PromptGlyph.Ambulance, "Drive"),
-        (new[] { "to drive the fire truck" }, PromptGlyph.Truck, "Drive"),
-        (new[] { "to drive the tractor" }, PromptGlyph.Tractor, "Drive"),
-        (new[] { "to get out" }, PromptGlyph.Rescue, "Get out"),
-        (new[] { "to reset the" }, PromptGlyph.Warning, "Hold: reset"),
+        (new[] { "to set ", " down" }, PromptGlyph.Release, "Release"),
+        (new[] { "to drive the ambulance" }, PromptGlyph.Ambulance, "Ride"),
+        (new[] { "to drive the fire truck" }, PromptGlyph.Truck, "Ride"),
+        (new[] { "to drive the tractor" }, PromptGlyph.Tractor, "Ride"),
+        (new[] { "to get out" }, PromptGlyph.GetOut, "Get out"),
+        (new[] { "to reset the" }, PromptGlyph.Reset, "Hold: reset"),
         (new[] { "filling the tank" }, PromptGlyph.Water, "Filling"),
         (new[] { "aim at the fire" }, PromptGlyph.Water, "Hold: hose"),
         (new[] { "to lift the" }, PromptGlyph.Lift, "Hold: lift"),
         (new[] { "no lifting while" }, PromptGlyph.Lift, "Wait"),
     };
+
+    // What the big button is called while it would do this, on land and on the water. The first that fits wins.
+    static readonly (string[] all, PromptGlyph glyph, string word)[] Buttons =
+    {
+        (new[] { "off the boat" }, PromptGlyph.Rescue, "HELP OFF"),
+        (new[] { "to check on" }, PromptGlyph.Check, "CHECK"),
+        (new[] { "to treat" }, PromptGlyph.FirstAid, "TREAT"),
+        (new[] { "to rescue" }, PromptGlyph.Rescue, "RESCUE"),
+        (new[] { "to lead" }, PromptGlyph.Lead, "LEAD"),
+        (new[] { "on the stretcher" }, PromptGlyph.Stretcher, "CARRY"),
+        (new[] { "to help", " up" }, PromptGlyph.Rescue, "HOLD"),
+        (new[] { "take hold of" }, PromptGlyph.Rescue, "HOLD"),
+        (new[] { "to load" }, PromptGlyph.Ambulance, "LOAD"),
+        (new[] { "to hand over" }, PromptGlyph.Rescue, "HAND OVER"),
+        (new[] { "to set the kalso" }, PromptGlyph.Wedge, "KALSO"),
+        (new[] { "to set ", " down" }, PromptGlyph.Release, "RELEASE"),
+        (new[] { "to let go" }, PromptGlyph.Release, "RELEASE"),
+        (new[] { "to drive the ambulance" }, PromptGlyph.Ambulance, "RIDE"),
+        (new[] { "to drive the fire truck" }, PromptGlyph.Truck, "RIDE"),
+        (new[] { "to drive the tractor" }, PromptGlyph.Tractor, "RIDE"),
+        (new[] { "to get out" }, PromptGlyph.GetOut, "GET OUT"),
+        (new[] { "to reset the" }, PromptGlyph.Reset, "RESET"),
+        (new[] { "leave the boat" }, PromptGlyph.Boat, "SWIM"),
+        (new[] { "board the boat" }, PromptGlyph.Boat, "BOARD"),
+    };
+
+    /// <summary>What the big button shows when a press would do nothing.</summary>
+    public const string NoAction = "ACTION";
+
+    /// <summary>The word and the icon of the big button for what a press would do: <paramref name="action"/> as the prompts say it, or null for nothing.</summary>
+    public static string Button(string action, out PromptGlyph glyph)
+    {
+        glyph = PromptGlyph.Hand;
+        string word = NoAction;
+        if (!string.IsNullOrEmpty(action)) Match(Buttons, action.ToLowerInvariant(), action, false, ref glyph, ref word);
+        return word;
+    }
 
     static readonly Regex Number = new Regex(@"\d+");
 

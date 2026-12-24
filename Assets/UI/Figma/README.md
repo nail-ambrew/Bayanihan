@@ -16,10 +16,10 @@ and the part under the game view is empty.
 |---|---|---|
 | `icon_clock`, `icon_shield`, `icon_boat`, `icon_trophy` | hud 21-24 | the four stat chips |
 | `hud_pause` | hud 16 | the pause button's bars |
-| `icon_handshake` | hud 3 | RESCUE |
+| `icon_handshake` | hud 3 | the big button when it says RESCUE, HOLD, HELP OFF or HAND OVER |
 | `icon_rope` | hud 5 | THROW, the target pill, the rope need |
 | `icon_radio`, `icon_flashlight` | hud 12, 14 | the item buttons |
-| `hud_glow` | hud 4 | the glow behind RESCUE / THROW |
+| `hud_glow` | hud 4 | the glow behind the big button and THROW |
 | `icon_lifebuoy`, `icon_firstaid` | icons 43, 44 | resident needs |
 | `icon_stretcher`, `icon_wedge`, `icon_mask`, `icon_wrench`, `icon_crowbar`, `icon_wetblanket` | icons 45-51 | not used yet (fire and earthquake items) |
 
@@ -49,5 +49,7 @@ Each of these comes from `UiKit`'s shape helpers or a TextMesh Pro glyph. To rep
 - water drop, roof, post, debris (resident status), pin (resident card): `TouchControls.Glyph` shapes in
   `GameHud.TagCard`
 - hazard triangle and "!" (hazard pill, minimap markers), N marker, player arrow, chevrons
+- hand, magnifier, walker, arrow to a bar, way out, turning arrow, steering wheel, swimmer (the big button and the joystick):
+  `ActionIcons`; ambulance, fire truck, tractor, drop, lift: `QuakeIcons`
 - grid (header pill), the title pill's boat, the gamepad (Game Mode header)
 - pictures for the Earthquake and Fire missions: Figma has Flood missions only, so those cards reuse the category picture

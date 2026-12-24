@@ -126,6 +126,9 @@ public class LandMission : MonoBehaviour
 
     public void Shocked(string text) { Shocks++; SetStatus(text, 3f); }
 
+    /// <summary>What E would do right now ("to treat Rosing"), or null if nothing: the big button takes its name from it.</summary>
+    public string MainAction => Action.blocked || Aftershock.Shaking ? null : Action.text;
+
     /// <summary>One line for the prompt at the bottom of the screen.</summary>
     public string Prompt(out PromptTone tone)
     {
@@ -134,7 +137,8 @@ public class LandMission : MonoBehaviour
         if (player != null && player.IsMounted && player.Vehicle.HeldForPeople) { tone = PromptTone.Warning; return "Somebody is in the way - wait or steer round them"; }
         if (Action.text == null) return null;
         if (Action.blocked) { tone = PromptTone.Warning; return Action.text; }
-        return (Action.hold > 0f ? InputHelper.Hold("E", "RESCUE") : InputHelper.Press("E", "RESCUE")) + " " + Action.text;
+        string button = HudShortPrompt.Button(Action.text, out _);
+        return (Action.hold > 0f ? InputHelper.Hold("E", button) : InputHelper.Press("E", button)) + " " + Action.text;
     }
 
     /// <summary>What the THROW button does now: HOSE or LIFT, and the line that goes with it. Null if nothing.</summary>

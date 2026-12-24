@@ -758,7 +758,8 @@ public class GameHud : MonoBehaviour
         p.icon.color = p.text.color;
     }
 
-    static Sprite GlyphSprite(PromptGlyph glyph)
+    /// <summary>The icon of a prompt or of the big button.</summary>
+    internal static Sprite GlyphSprite(PromptGlyph glyph)
     {
         var art = UiAssets.Current;
         switch (glyph)
@@ -778,6 +779,12 @@ public class GameHud : MonoBehaviour
             case PromptGlyph.Lift:       return QuakeIcons.Lift;
             case PromptGlyph.Stretcher:  return art.FlatItemIcon(RescueItemId.Stretcher);
             case PromptGlyph.Wedge:      return art.FlatItemIcon(RescueItemId.Wedge);
+            case PromptGlyph.Check:      return ActionIcons.Check;
+            case PromptGlyph.Lead:       return ActionIcons.Walk;
+            case PromptGlyph.Release:    return ActionIcons.Release;
+            case PromptGlyph.GetOut:     return ActionIcons.GetOut;
+            case PromptGlyph.Reset:      return ActionIcons.Reset;
+            case PromptGlyph.Hand:       return ActionIcons.Hand;
             default:                     return UiKit.Triangle();
         }
     }

@@ -5,9 +5,10 @@ using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
 /// <summary>
-/// The on-screen controls for phones and tablets: a joystick to steer or swim, a big RESCUE button and the item buttons
+/// The on-screen controls for phones and tablets: a joystick, one big button and the item buttons
 /// in the other corner, and the rest of the screen to drag (look) and pinch (zoom). Buttons only show while they can do
-/// something: THROW when the crew is aboard, LIGHT and RADIO when packed, POWER CUT when a live wire is in reach.
+/// something, and the big one and the joystick are named after what they do at the moment (CHECK, TREAT, RIDE, LOAD, RELEASE;
+/// WALK, DRIVE, STEER, SWIM): THROW when the crew is aboard, LIGHT and RADIO when packed, POWER CUT when a live wire is in reach.
 /// Everything they do goes through <see cref="TouchInput"/>, so the game reads it exactly as it reads the keyboard.
 /// Made by <see cref="GameHud"/>. The joystick and the drag-to-look area show when <see cref="GameSettings.ShowTouchControls"/>
 /// says so; the buttons show on a keyboard too, as clickable icons with their key on a badge (the classic layout hides
@@ -19,12 +20,13 @@ public class TouchControls : MonoBehaviour
 
     /// <summary>How far in from either side edge the joystick or the button cluster reaches, in HUD units (classic layout).</summary>
     public const float CornerWidth = 180f;
-    /// <summary>New layout: how far in from its side edge the joystick reaches, and the RESCUE / THROW / CUT row (HUD units).</summary>
+    /// <summary>New layout: how far in from its side edge the joystick reaches, and the big button / THROW / CUT row (HUD units).</summary>
     public const float JoystickReach = 136f, ButtonReach = 236f;
 
     CanvasGroup group;
     RectTransform root, joystickRoot, buttonsRoot;
-    TouchButton rescue, throwButton, light, radio, powerCut;
+    TouchButton main, throwButton, light, radio, powerCut;
+    Joystick joystick;
     CanvasGroup lookGroup, stickGroup;
     bool classic;
     BoatRescue boatRescue;
@@ -68,14 +70,15 @@ public class TouchControls : MonoBehaviour
 
         joystickRoot = UiKit.Rect("Joystick", rt);
         joystickRoot.sizeDelta = new Vector2(110, 110);
-        joystickRoot.gameObject.AddComponent<Joystick>().Build(classic);
+        joystick = joystickRoot.gameObject.AddComponent<Joystick>();
+        joystick.Build(classic);
         stickGroup = joystickRoot.gameObject.AddComponent<CanvasGroup>();
 
         buttonsRoot = UiKit.Rect("Buttons", rt);
         buttonsRoot.sizeDelta = new Vector2(200, 170);
         if (classic)
         {
-            rescue = TouchButton.Create(buttonsRoot, "RESCUE", TouchAction.Interact, 62f, UiTheme.Orange);
+            main = TouchButton.Create(buttonsRoot, HudShortPrompt.NoAction, TouchAction.Interact, 62f, UiTheme.Orange);
             // Sizes in HUD units; the HUD zoom makes the smallest of them over 44 pt, a thumb's width.
             throwButton = TouchButton.Create(buttonsRoot, "THROW", TouchAction.Throw, 46f, UiTheme.OrangeDeep);
             light = TouchButton.Create(buttonsRoot, "LIGHT", TouchAction.Flashlight, 38f, UiTheme.BrownDark);
@@ -84,10 +87,10 @@ public class TouchControls : MonoBehaviour
         }
         else
         {
-            // The Figma HUD: a big RESCUE (handshake) and THROW (rope) with a soft glow, a small red CUT (lightning), and
+            // The Figma HUD: one big button (drawn there as RESCUE with a handshake) and THROW (rope) with a soft glow, a small red CUT (lightning), and
             // the packed radio and flashlight as dark round buttons with a white rim at the side. An icon and one word each.
             var art = UiAssets.Current;
-            rescue = TouchButton.Create(buttonsRoot, "RESCUE", TouchAction.Interact, 84f, UiTheme.HudOrange, art.handshakeIcon, "E", art.buttonGlow);
+            main = TouchButton.Create(buttonsRoot, HudShortPrompt.NoAction, TouchAction.Interact, 84f, UiTheme.HudOrange, ActionIcons.Hand, "E", art.buttonGlow);
             throwButton = TouchButton.Create(buttonsRoot, "THROW", TouchAction.Throw, 62f, UiTheme.HudOrange, art.FlatItemIcon(RescueItemId.Rope), "T", art.buttonGlow);
             powerCut = TouchButton.Create(buttonsRoot, "CUT", TouchAction.PowerCut, 46f, UiTheme.Danger, Bolt(), "C");
             light = TouchButton.Create(rt, "LIGHT", TouchAction.Flashlight, 44f, UiTheme.HudPill, art.FlatItemIcon(RescueItemId.Flashlight), "F");
@@ -109,11 +112,11 @@ public class TouchControls : MonoBehaviour
 
         if (!classic)
         {
-            // Measured off the Figma HUD frame (divided by the HUD zoom): the stick's ring and the RESCUE / THROW / CUT
+            // Measured off the Figma HUD frame (divided by the HUD zoom): the stick's ring and the big button / THROW / CUT
             // row in the bottom corners, the item buttons half-way up the button side, clear of the middle of the view.
             UiKit.Place(joystickRoot, joyCorner, new Vector2(30 * s, 26), new Vector2(104, 104));
             UiKit.Place(buttonsRoot, btnCorner, Vector2.zero, new Vector2(ButtonReach, 120));
-            Place(rescue, btnCorner, new Vector2(-16 * s, 26));
+            Place(main, btnCorner, new Vector2(-16 * s, 26));
             Place(throwButton, btnCorner, new Vector2(-112 * s, 26));
             Place(powerCut, btnCorner, new Vector2(-186 * s, 26));
             Vector2 side = joyLeft ? UiKit.Right : UiKit.Left;
@@ -127,7 +130,7 @@ public class TouchControls : MonoBehaviour
 
         // Inside the button cluster, positions measured from its outer corner.
         Vector2 a = btnCorner;
-        Place(rescue, a, new Vector2(-8 * s, 8));
+        Place(main, a, new Vector2(-8 * s, 8));
         Place(throwButton, a, new Vector2(-80 * s, 4));
         Place(powerCut, a, new Vector2(-132 * s, 6));
         Place(light, a, new Vector2(-6 * s, 80));
@@ -157,19 +160,25 @@ public class TouchControls : MonoBehaviour
         if (LandMission.Instance != null) { OnLand(LandMission.Instance); return; }
 
         bool aboard = player == null || player.IsMounted;
+        Name(RescueManager.Instance != null ? RescueManager.Instance.MainAction : null);
+        if (aboard) joystick.Say("STEER", UiAssets.Current.boatIcon);
+        else joystick.Say("SWIM", ActionIcons.Swim);
         throwButton.Show(boatRescue != null && aboard);
         light.Show(LoadoutState.Has(RescueItemId.Flashlight) && aboard);
         radio.Show(LoadoutState.Has(RescueItemId.Radio) && aboard);
         powerCut.Show(tools != null && tools.ZoneToCut != null && aboard);
         light.SetOn(tools != null && tools.FlashlightOn);
         radio.SetCooldown(tools != null ? tools.RadioCooldown01 : 0f);
-        if (!classic) foreach (var b in new[] { rescue, throwButton, powerCut, light, radio }) b.ShowKey(!touchOn);
+        if (!classic) foreach (var b in new[] { main, throwButton, powerCut, light, radio }) b.ShowKey(!touchOn);
     }
 
     /// <summary>On foot or driving: THROW is the hose or the lift, and the flashlight button is the headlights in a vehicle.</summary>
     void OnLand(LandMission land)
     {
         var driving = FootRescuer.Instance != null ? FootRescuer.Instance.Vehicle : null;
+        Name(land.MainAction);
+        if (driving != null) joystick.Say("DRIVE", ActionIcons.Wheel);
+        else joystick.Say("WALK", ActionIcons.Walk);
         bool hose = driving != null && driving.Hose != null, lift = driving != null && driving.Arm != null;
         if (hose) throwButton.Say("HOSE", QuakeIcons.Drop);
         if (lift) throwButton.Say("LIFT", QuakeIcons.Lift);
@@ -179,7 +188,14 @@ public class TouchControls : MonoBehaviour
         radio.Show(LoadoutState.Has(RescueItemId.Radio));
         radio.SetCooldown(land.RadioCooldown01);
         powerCut.Show(land.ZoneToCut != null);
-        if (!classic) foreach (var b in new[] { rescue, throwButton, powerCut, light, radio }) b.ShowKey(!GameSettings.ShowTouchControls);
+        if (!classic) foreach (var b in new[] { main, throwButton, powerCut, light, radio }) b.ShowKey(!GameSettings.ShowTouchControls);
+    }
+
+    /// <summary>The big button says what a press would do now. Pale = nothing.</summary>
+    void Name(string action)
+    {
+        main.Say(HudShortPrompt.Button(action, out var glyph), GameHud.GlyphSprite(glyph));
+        main.SetIdle(glyph == PromptGlyph.Hand);
     }
 
     static void SetShown(CanvasGroup g, bool shown)
@@ -250,8 +266,9 @@ public class TouchButton : MonoBehaviour, IPointerDownHandler, IPointerUpHandler
     Image disc, cooldown;
     TMP_Text label;
     GameObject keyBadge;
+    Sprite shown;
     Color colour;
-    bool down, on;
+    bool down, on, idle;
     CanvasGroup group;
 
     /// <summary>
@@ -292,10 +309,22 @@ public class TouchButton : MonoBehaviour, IPointerDownHandler, IPointerUpHandler
     /// <summary>Another word and icon on the same button.</summary>
     public void Say(string word, Sprite icon)
     {
-        if (label.text == word) return;
-        label.text = word;
+        if (label.text != word) label.text = word;
+        if (icon == shown) return;
+        shown = icon;
         var img = transform.Find("Icon");
         if (img != null) img.GetComponent<Image>().sprite = icon;
+    }
+
+    /// <summary>The word on it now.</summary>
+    public string Word => label.text;
+
+    /// <summary>Pale, its word still readable: a press would do nothing now. It still takes the finger, so nothing jumps under a thumb.</summary>
+    public void SetIdle(bool value)
+    {
+        if (idle == value) return;
+        idle = value;
+        Paint();
     }
 
     /// <summary>Shows the key that does the same as this button (a keyboard is in use).</summary>
@@ -335,7 +364,7 @@ public class TouchButton : MonoBehaviour, IPointerDownHandler, IPointerUpHandler
 
     public void Show(bool visible)
     {
-        group.alpha = visible ? 1f : 0f;     // fully opaque, like RESCUE (it was 0.92 and looked paler)
+        group.alpha = visible ? 1f : 0f;     // fully opaque, like the big button (it was 0.92 and looked paler)
         group.blocksRaycasts = visible;
         if (!visible && down) { down = false; TouchInput.Release(action); Paint(); }
     }
@@ -403,7 +432,9 @@ public class TouchButton : MonoBehaviour, IPointerDownHandler, IPointerUpHandler
 
     void Paint()
     {
-        disc.color = down ? Color.Lerp(colour, Color.black, 0.25f) : on ? UiTheme.Notice : colour;
+        disc.color = down ? Color.Lerp(colour, Color.black, 0.25f) : on ? UiTheme.Notice : idle ? Color.Lerp(colour, UiTheme.White, 0.6f) : colour;
+        var halo = transform.Find("Glow");
+        if (halo != null) halo.gameObject.SetActive(!idle);
         label.color = UiTheme.On(on && !down ? UiTheme.Notice : colour);
         var icon = transform.Find("Icon");
         if (icon != null) icon.GetComponent<Image>().color = label.color;
@@ -431,6 +462,8 @@ public class TouchButton : MonoBehaviour, IPointerDownHandler, IPointerUpHandler
 public class Joystick : MonoBehaviour, IPointerDownHandler, IDragHandler, IPointerUpHandler
 {
     RectTransform knob, area;
+    Image icon;
+    TMP_Text word;
     const float DeadZone = 0.12f;
     const int NoFinger = int.MinValue;
     int finger = NoFinger;
@@ -456,7 +489,29 @@ public class Joystick : MonoBehaviour, IPointerDownHandler, IDragHandler, IPoint
         knob = k.rectTransform;
         UiKit.Place(knob, UiKit.Center, Vector2.zero, new Vector2(44, 44));
         k.gameObject.AddComponent<Shadow>().effectColor = new Color(0, 0, 0, 0.35f);
+        if (classic) return;
+        // What the stick moves, on the thumb, laid out like the round buttons.
+        icon = UiKit.Image("Icon", knob, UiTheme.On(UiTheme.HudOrange));
+        icon.preserveAspect = true;
+        icon.raycastTarget = false;
+        UiKit.Place(icon.rectTransform, UiKit.Center, new Vector2(0, 5), new Vector2(20, 20));
+        word = UiKit.Label("Label", knob, "", UiTheme.HudSmall, UiTheme.On(UiTheme.HudOrange), TextAnchor.MiddleCenter, heading: true);
+        word.textWrappingMode = TextWrappingModes.NoWrap;
+        word.Shrink(6);
+        UiKit.Stretch(word.rectTransform);
+        UiKit.Inset(word.rectTransform, 5f, 27f, 5f, 6f);
     }
+
+    /// <summary>What it moves now: WALK, DRIVE, STEER or SWIM.</summary>
+    public void Say(string what, Sprite with)
+    {
+        if (word == null || word.text == what) return;
+        word.text = what;
+        icon.sprite = with;
+    }
+
+    /// <summary>The word on the thumb now.</summary>
+    public string Word => word != null ? word.text : null;
 
     public void OnPointerDown(PointerEventData e)
     {

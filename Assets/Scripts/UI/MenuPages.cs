@@ -41,7 +41,7 @@ public static class MenuPages
             "• In the water or clinging to a post: slow down, come alongside and rescue them.\n" +
             "• On a roof or behind debris: the boat cannot reach them. Throw them a line, or step off and swim to them, " +
             "take hold and tow them back to the boat.\n" +
-            "• The boat holds four. At the evacuation center, stop alongside and hold " + (touch ? "RESCUE" : "E") + " to help each " +
+            "• The boat holds four. At the evacuation center, stop alongside and hold " + (touch ? "HELP OFF" : "E") + " to help each " +
             "person off. They register, then go inside.");
 
         Section(content, "TRIAGE",

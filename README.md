@@ -39,7 +39,7 @@ each to the right place: the evacuation field, the hall's medical station, or th
 |---|---|---|
 | W A S D / arrows | Joystick | Steer the boat, or swim |
 | Mouse, scroll | Drag, pinch | Look around, zoom |
-| E (hold to treat) | RESCUE | Pull someone aboard, board or leave the boat |
+| E (hold to treat) | The big button | Whatever it says at that moment: RESCUE, TREAT, SWIM, BOARD, HELP OFF; in the earthquake also CHECK, HOLD, LOAD, RELEASE, RIDE and more |
 | T | THROW | Throw the Floatie or Rope |
 | F / Q / C | LIGHT / RADIO / POWER CUT | Flashlight, find the nearest resident, have a live wire cut |
 | V | | Swimmer's view: first or third person |

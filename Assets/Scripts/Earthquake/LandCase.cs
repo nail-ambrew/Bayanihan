@@ -6,7 +6,7 @@ using UnityEngine.AI;
 /// <summary>Something the player can do right here with RESCUE.</summary>
 public struct LandAction
 {
-    /// <summary>What it does, after "Hold RESCUE": "to treat Rosing". Or, if blocked, the whole line saying why not.</summary>
+    /// <summary>What it does, after "Hold TREAT": "to treat Rosing". Or, if blocked, the whole line saying why not.</summary>
     public string text;
     /// <summary>Seconds to hold. 0 = one press.</summary>
     public float hold;

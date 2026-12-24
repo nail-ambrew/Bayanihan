@@ -315,20 +315,43 @@ public class RescueManager : MonoBehaviour
         bool canRescue = target != null && target.CanBeRescued(out reason);
 
         if (status != null) { tone = PromptTone.Notice; return status; }
-        if (boat.Berth != null && boat.IsPlayerAboard)
-        {
-            var riders = boat.GetComponent<BoatPassengers>();
-            if (riders.NextAshore == null) return null;         // still being hauled aboard
-            var next = riders.NextAshoreIs;
-            return InputHelper.Hold("E", "RESCUE") + " to help " + (next != null ? next.DisplayName : "them") + " off the boat";
-        }
+        if (boat.Berth != null && boat.IsPlayerAboard) return BoatAction;
         if (target != null && boat.IsFull) return "Boat full! Go to the evacuation center";
         if (target != null && !canRescue) { tone = PromptTone.Warning; return reason; }
         if (target != null && boat.TooFastToRescue) { tone = PromptTone.Warning; return "Slow down and come alongside"; }
-        if (target != null && target.RequiresStabilise) return InputHelper.Hold("E", "RESCUE") + " to treat and rescue";
-        if (target != null) return InputHelper.Press("E", "RESCUE") + " to rescue";
+        if (target != null) return BoatAction;
         if (boat.IsFull) return "Boat full! Go to the evacuation center";
         return null;
+    }
+
+    /// <summary>What E would do from the boat right now, as a prompt, or null. A status line on show does not hide it, unlike in <see cref="BoatPrompt"/>.</summary>
+    string BoatAction
+    {
+        get
+        {
+            if (boat.Berth != null && boat.IsPlayerAboard)
+            {
+                var riders = boat.GetComponent<BoatPassengers>();
+                if (riders.NextAshore == null) return null;         // still being hauled aboard
+                var next = riders.NextAshoreIs;
+                return InputHelper.Hold("E", "HELP OFF") + " to help " + (next != null ? next.DisplayName : "them") + " off the boat";
+            }
+            var target = boat.CurrentTarget;
+            if (target == null || boat.IsFull || boat.TooFastToRescue || !target.CanBeRescued(out _)) return null;
+            return target.RequiresStabilise ? InputHelper.Hold("E", "TREAT") + " to treat and rescue" : InputHelper.Press("E", "RESCUE") + " to rescue";
+        }
+    }
+
+    /// <summary>What E would do right now on the flood, from the boat or in the water, as a prompt, or null if nothing. The big button takes its name from it.</summary>
+    public string MainAction
+    {
+        get
+        {
+            if (player == null || boat == null || GameOver) return null;
+            if (player.IsMounted) return boat.CurrentTarget != null || boat.Berth != null ? BoatAction : player.InteractPrompt;
+            var swim = player.Rescue;
+            return swim != null && swim.OffersInteract ? swim.Prompt : player.InteractPrompt;
+        }
     }
 
     /// <summary>Boarding or stepping off, when the boat has nothing more urgent to say.</summary>

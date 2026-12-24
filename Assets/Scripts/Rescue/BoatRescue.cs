@@ -426,7 +426,7 @@ public class BoatRescue : MonoBehaviour
 
     public void OnLineAlongside(RescueLine line)
     {
-        Boat.SetStatus(line.Target.DisplayName + " is alongside - " + (InputHelper.TouchActive ? "tap RESCUE" : "press E") + " to bring them aboard.", 3f);
+        Boat.SetStatus(line.Target.DisplayName + " is alongside. " + (line.Target.RequiresStabilise ? InputHelper.Hold("E", "TREAT") : InputHelper.Press("E", "RESCUE")) + " to bring them aboard.", 3f);
     }
 
     /// <summary>It came down with nobody near enough to take it. Not a lost line: nobody was let go of, so it costs no score.</summary>

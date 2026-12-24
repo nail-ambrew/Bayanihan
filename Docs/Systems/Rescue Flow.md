@@ -14,7 +14,7 @@ From the throw to the hall's door. Who can be rescued how is in `Survivor` and `
 
 ## At the hall (`EvacuationCenter`, `SimpleBoat.HelpAshore`, `BoatPassengers`)
 1. **Alongside**: the boat's centre in the zone, under 2.5 m/s. `SimpleBoat.Berth` is set, the current no longer moves the boat, and
-   E / RESCUE belongs to this. Pressed while still too fast
+   E / HELP OFF belongs to this. Pressed while still too fast
    (`ComingAlongside`), it does nothing rather than put the player in the water.
 2. **Help off**: hold it 1 s a person. They stand, the player's character leaves the tiller and gives them both hands. Keep holding
    for the next. Letting go early sits them down again.

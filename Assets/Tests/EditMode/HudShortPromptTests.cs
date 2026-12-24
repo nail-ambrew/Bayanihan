@@ -17,10 +17,10 @@ public class HudShortPromptTests
     [TestCase("Missed - hauling the line back in.", PromptGlyph.Rope, "Missed")]
     [TestCase("Nothing to throw - no Rope or Floatie packed.", PromptGlyph.Rope, "Missing")]
     [TestCase("The line is already out.", PromptGlyph.Rope, "Out")]
-    [TestCase("Hold RESCUE to help Ben Dela Cruz off the boat", PromptGlyph.Rescue, "Hold: help off")]
+    [TestCase("Hold HELP OFF to help Ben Dela Cruz off the boat", PromptGlyph.Rescue, "Hold: help off")]
     [TestCase("Getting the line ready...", PromptGlyph.Rope, "Wait")]
     [TestCase("Ben Dela Cruz has the line - hold the boat steady and bring them in.", PromptGlyph.Rope, "Steady")]
-    [TestCase("Ben Dela Cruz is alongside - tap RESCUE to bring them aboard.", PromptGlyph.Rescue, "Rescue")]
+    [TestCase("Ben Dela Cruz is alongside. Tap RESCUE to bring them aboard.", PromptGlyph.Rescue, "Rescue")]
     [TestCase("Joy Dela Cruz: the Floatie is already out", PromptGlyph.Rope, "Out")]
     [TestCase("Joy Dela Cruz: needs a Floatie - not packed", PromptGlyph.Lifebuoy, "Missing")]
     [TestCase("Joy Dela Cruz: needs a Rope - not packed", PromptGlyph.Rope, "Missing")]
@@ -34,10 +34,10 @@ public class HudShortPromptTests
     [TestCase("Too close, too fast - you nearly ran them down.", PromptGlyph.Warning, "Slow")]
     [TestCase("Hold E to treat and rescue", PromptGlyph.FirstAid, "Treat")]
     [TestCase("Press E to rescue", PromptGlyph.Rescue, "Rescue")]
-    [TestCase("Tap RESCUE to leave the boat", PromptGlyph.Boat, "Swim")]
+    [TestCase("Tap SWIM to leave the boat", PromptGlyph.Boat, "Swim")]
     [TestCase("Press E to board the boat", PromptGlyph.Boat, "Board")]
     [TestCase("No room to step off here - move the boat clear first.", PromptGlyph.Boat, "Blocked")]
-    [TestCase("E · take hold of Joy Dela Cruz", PromptGlyph.Rescue, "Grab")]
+    [TestCase("E · take hold of Joy Dela Cruz", PromptGlyph.Rescue, "Hold them")]
     [TestCase("Tow Joy Dela Cruz to the boat · E to let go", PromptGlyph.Boat, "Tow")]
     [TestCase("You have Joy Dela Cruz - tow them to the boat.", PromptGlyph.Boat, "Tow")]
     [TestCase("The crew are taking Joy Dela Cruz aboard...", PromptGlyph.Boat, "Aboard")]
@@ -68,6 +68,35 @@ public class HudShortPromptTests
         Assert.IsTrue(HudShortPrompt.TryShorten(line, out var g, out var w), line);
         Assert.AreEqual(word, w, line);
         Assert.AreEqual(glyph, g, line);
+    }
+
+    // What E offers on land (LandCase, LandMission, LiftTarget) and on the water, with the name of the big button for it.
+    [TestCase("to check on Rosing", PromptGlyph.Check, "CHECK")]
+    [TestCase("to treat Rosing", PromptGlyph.FirstAid, "TREAT")]
+    [TestCase("to lead Rosing out", PromptGlyph.Lead, "LEAD")]
+    [TestCase("to help Rosing up", PromptGlyph.Rescue, "HOLD")]
+    [TestCase("to put Rosing on the Stretcher", PromptGlyph.Stretcher, "CARRY")]
+    [TestCase("to load Rosing", PromptGlyph.Ambulance, "LOAD")]
+    [TestCase("to set Rosing down", PromptGlyph.Release, "RELEASE")]
+    [TestCase("to set the Kalso", PromptGlyph.Wedge, "KALSO")]
+    [TestCase("to hand over Rosing", PromptGlyph.Rescue, "HAND OVER")]
+    [TestCase("to drive the ambulance", PromptGlyph.Ambulance, "RIDE")]
+    [TestCase("to drive the fire truck", PromptGlyph.Truck, "RIDE")]
+    [TestCase("to drive the tractor", PromptGlyph.Tractor, "RIDE")]
+    [TestCase("to reset the ambulance", PromptGlyph.Reset, "RESET")]
+    [TestCase("to get out", PromptGlyph.GetOut, "GET OUT")]
+    [TestCase("Press E to rescue", PromptGlyph.Rescue, "RESCUE")]
+    [TestCase("Hold E to treat and rescue", PromptGlyph.FirstAid, "TREAT")]
+    [TestCase("Hold E to help Ben Dela Cruz off the boat", PromptGlyph.Rescue, "HELP OFF")]
+    [TestCase("Press E to leave the boat", PromptGlyph.Boat, "SWIM")]
+    [TestCase("Press E to board the boat", PromptGlyph.Boat, "BOARD")]
+    [TestCase("E · take hold of Joy Dela Cruz", PromptGlyph.Rescue, "HOLD")]
+    [TestCase("Tow Joy Dela Cruz to the boat · E to let go", PromptGlyph.Release, "RELEASE")]
+    [TestCase(null, PromptGlyph.Hand, HudShortPrompt.NoAction)]
+    public void The_big_button_is_named_after_what_it_does(string action, PromptGlyph glyph, string word)
+    {
+        Assert.AreEqual(word, HudShortPrompt.Button(action, out var g), action);
+        Assert.AreEqual(glyph, g, action);
     }
 
     [Test]
