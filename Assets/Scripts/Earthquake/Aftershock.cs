@@ -94,6 +94,7 @@ public class Aftershock : MonoBehaviour
         QuakeSounds.At(QuakeSound.Foreshock, Ears, 0.8f);
         QuakeSounds.At(QuakeSound.Birds, Ears + Vector3.up * 8f, 0.6f);
         QuakeSounds.At(QuakeSound.Dogs, Ears + Vector3.right * 14f, 0.6f);
+        QuakeAir.Birds();
         if (LandMission.Instance != null) LandMission.Instance.Radio("Aftershock! Stop and hold on!", 5f);
     }
 

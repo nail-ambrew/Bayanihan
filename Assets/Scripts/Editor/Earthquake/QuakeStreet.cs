@@ -126,10 +126,13 @@ public static class QuakeStreet
 
     static void Road(Transform root)
     {
+        var earth = EarthquakeSceneBuilder.Plain("Earth", new Color32(0x4A, 0x3B, 0x2C, 0xFF));
         void Decal(string name, QuakeRoute.Spot at)
         {
             var t = Put(root, name, at, true);              // paint on the carriageway, nothing that stands
-            QuakeStaging.Model(RoadKit + "Damage/" + name + ".glb", t, new Vector3(0f, RoadBuilder.PaintY + 0.01f, 0f), 0f, false);      // the road lies above the ground a place is on
+            var made = QuakeStaging.Model(RoadKit + "Damage/" + name + ".glb", t, new Vector3(0f, RoadBuilder.PaintY + 0.01f, 0f), 0f, false);      // the road lies above the ground a place is on
+            // The kit's earth is near the orange kept for people once the sun is on it.
+            foreach (var r in made.GetComponentsInChildren<MeshRenderer>()) r.sharedMaterials = r.sharedMaterials.Select(m => m != null && m.name == "Dirt" ? earth : m).ToArray();
         }
         int n = 0;
         foreach (var at in Along(14f, 17f, 0f, 3f))
@@ -142,6 +145,14 @@ public static class QuakeStreet
             if (n++ % 11 != 5) continue;
             var t = Put(root, "Lifted slab", new Spot(at.way, at.s + 3f, -on.side, 8f), true);
             QuakeProps.LiftedSlab(t, new Vector3(0f, RoadBuilder.CarriageY - 0.02f, 0f), 0f);
+        }
+        // Splits the eye can find on dark asphalt, some along the street and some across it.
+        n = 0;
+        foreach (var at in Along(9f, 21f, 0f, 1f))
+        {
+            var on = new Spot(at.way, at.s, (n % 3 - 1) * 1.1f, n % 4 == 0 ? 80f : n * 23 % 50 - 25f);
+            if (!site.Protected(site.Flat(on))) QuakeProps.Fissure(Put(root, "Fissure", on, true), n, n % 4 == 0 ? 3.6f : 5f + n % 3);
+            n++;
         }
         // Barriers keep people off the live line, on the side the crew comes from.
         foreach (var (at, yaw) in new[] { (C(19.6f, 2.8f, 90f), -6f) })

@@ -190,10 +190,14 @@ public class EarthquakeMissionTests
     public IEnumerator A_vehicle_that_only_shuffles_back_and_forth_is_offered_the_road_too()
     {
         yield return Take(Ambulance);
-        float until = Time.time + 45f;
+        float until = Time.time + 45f, push = 1f;
+        Vector3 from = Ambulance.transform.position, ahead = Ambulance.transform.forward;
         while (!Ambulance.IsWedged && Time.time < until)
         {
-            TouchInput.Stick = new Vector2(0f, Mathf.Repeat(Time.time, 4f) < 2f ? 1f : -1f);
+            // By the metre and not by the clock: forwards is faster than back, and it would work its way out.
+            float gone = Vector3.Dot(Ambulance.transform.position - from, ahead);
+            push = gone > 2.5f ? -1f : gone < 0.5f ? 1f : push;
+            TouchInput.Stick = new Vector2(0f, push);
             yield return null;
         }
         TouchInput.Stick = Vector2.zero;
@@ -302,6 +306,77 @@ public class EarthquakeMissionTests
             Assert.IsTrue(c.Record.IsSafe);
             Assert.Greater(RescueManager.Instance.Score, before);
         }
+    }
+
+    [UnityTest]
+    public IEnumerator The_crew_sits_under_the_roof_and_every_vehicle_fits_the_narrowest_street()
+    {
+        const float lane = 2.7f;            // between the kerbs of P. Barabat Street
+        foreach (var v in RescueVehicle.All) Assert.Less(v.hull.size.x, lane - 0.2f, v.displayName + " is too wide");
+        Assert.Less(Truck.hull.size.z, 7.5f, "the fire truck is longer than a street is wide");
+        foreach (var v in new[] { Ambulance, Truck })
+        {
+            yield return Take(v);
+            yield return WaitSeconds(1f);
+            float roof = v.lightBars.Min(r => r.bounds.min.y);          // the bar stands on it
+            foreach (var who in new Component[] { Me, Object.FindFirstObjectByType<Partner>() })
+{
+                float head = who.GetComponentsInChildren<Renderer>().Where(r => r is MeshRenderer || r is SkinnedMeshRenderer).Max(r => r.bounds.max.y);
+                Assert.Less(head, roof + 0.03f, who.name + "'s head comes out of the " + v.displayName);
+                Assert.Greater(head, roof - 0.5f, who.name + " has sunk into the " + v.displayName);
+            }
+        }
+    }
+
+    static string Big => GameObject.Find("Touch_Interact").GetComponent<TouchButton>().Word;
+    static string Thumb => Object.FindFirstObjectByType<Joystick>().Word;
+
+    [UnityTest]
+    public IEnumerator The_big_button_and_the_joystick_are_named_after_what_they_do_now()
+    {
+        // Nobody and nothing in reach: it does not promise a rescue.
+        Me.Teleport(Land.road.OrderByDescending(p => RescueVehicle.All.Min(v => v.DistanceTo(p)) + LandCase.All.Min(c => Vector3.Distance(p, c.transform.position))).First(), 0f);
+        yield return WaitUntil(() => Big == HudShortPrompt.NoAction, 3f, "nothing to do, but it says " + Big);
+        Assert.AreEqual("WALK", Thumb);
+
+        var c = Case("rosing");
+        Put(Ambulance, Land.road.OrderBy(p => Vector3.Distance(p, c.transform.position)).First(), Ambulance.transform.forward);
+        Me.Teleport(Ambulance.transform.position + Ambulance.transform.right * (Ambulance.hull.size.x * 0.5f + 0.9f), 0f);
+        yield return WaitUntil(() => Big == "RIDE", 3f, "RIDE beside the ambulance, but it says " + Big);
+        yield return Take(Ambulance);
+        yield return WaitUntil(() => Big == "GET OUT" && Thumb == "DRIVE", 3f, "GET OUT at the wheel, but it says " + Big + " and " + Thumb);
+        Ambulance.Exit(Me);
+
+        Me.Teleport(c.Middle + Vector3.forward * 1.1f, 180f);
+        yield return WaitUntil(() => Big == "CHECK", 3f, "CHECK first, but it says " + Big);
+        Invoke(c, "Assess");
+        yield return WaitUntil(() => Big != "CHECK" && Big != "RESCUE", 3f, "the next thing to do");
+        StringAssert.Contains(Big, PromptOnAPhone(), "the prompt names the button as the button names itself");
+    }
+
+    static string PromptOnAPhone()
+    {
+        var was = GameSettings.Touch;
+        GameSettings.Touch = TouchMode.On;
+        try { return Land.Prompt(out _) ?? HudShortPrompt.NoAction; }
+        finally { GameSettings.Touch = was; }
+    }
+
+    [UnityTest]
+    public IEnumerator The_picture_darkens_with_the_aftershock_and_the_dust_and_clears_again()
+    {
+        yield return WaitUntil(() => GameObject.Find("Dust wave") != null, 3f, "the filter");
+        UnityEngine.Rendering.Volume shock = Object.FindFirstObjectByType<QuakeFilter>().transform.Find("Aftershock").GetComponent<UnityEngine.Rendering.Volume>(), dust = GameObject.Find("Dust wave").GetComponent<UnityEngine.Rendering.Volume>();
+        Assert.AreEqual(0f, dust.weight, 0.01f);
+        JumpTo(ShakesAt - 4f);
+        yield return WaitUntil(() => GameObject.Find("Birds").GetComponent<ParticleSystem>().particleCount > 0, 3f, "the birds to leave");
+        yield return WaitUntil(() => Aftershock.Strength > 0.9f, 9f, "the height of it");
+        yield return null;
+        Assert.Greater(shock.weight, 0.7f);
+        Assert.Greater(dust.weight, 0.3f);
+        yield return WaitUntil(() => Aftershock.IsOver && Aftershock.Strength <= 0f, 16f, "the end of it");
+        yield return null;
+        Assert.AreEqual(0f, shock.weight, 0.01f);
     }
 
     // ------------------------------------------------------------------ the aftershock

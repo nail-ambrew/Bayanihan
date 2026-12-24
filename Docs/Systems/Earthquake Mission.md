@@ -16,7 +16,7 @@ mission, and an amber "?" for somebody nobody has found yet.
 
 | Part | Where | What it does |
 |---|---|---|
-| `LandMission` | on the RescueManager's object | One RESCUE button for everything: each frame it asks every case, obstacle and vehicle what can be done here, and offers the nearest. Radio, light, power cut |
+| `LandMission` | on the RescueManager's object | One big button for everything: each frame it asks every case, obstacle and vehicle what can be done here, and offers the nearest. Radio, light, power cut |
 | `FootRescuer` | the player | Walks, runs, kneels, stumbles; owns the camera on foot and at the wheel |
 | `Partner` | the second rescuer | Follows, takes the other end of the stretcher |
 | `LandCase` | added to every resident of a land mission | One person's way to safety: found, checked, treated, led / supported / on the stretcher, loaded, given over, registered |
@@ -25,14 +25,19 @@ mission, and an amber "?" for somebody nobody has found yet.
 | `HandoverPoint` | hall, field, street's end | Takes one tag each: yellow, green, red |
 | `Aftershock` | on the RescueManager's object | Warning 5 s before, shock at 420 s for 10 s, on mission time. The one place that decides the shake |
 | `Crumble`, `LooseDebris`, `Sway` | in the street | What the shock brings down, what falls now and then, what swings |
-| `QuakeAtmosphere`, `QuakeFx`, `QuakeSounds` | in the scene | Dusty air, pooled dust and steam, sounds |
+| `QuakeAtmosphere` | in the scene | Sun, sky and fog of the *Earthquake* look; makes the next two |
+| `QuakeFilter` | made as the scene starts | The picture's filter, three volumes over the player's COLOR look: *Dusty air* (always), *Dust wave* (while one hangs), *Aftershock* (as hard as it shakes) |
+| `QuakeAir` | made as the scene starts | Ash that drifts, haze along the streets; in the shock grit from the eaves and dust out of the road; birds fly up at the warning |
+| `QuakeFx`, `QuakeSounds` | made when first needed; in the scene | Pooled dust and steam, sounds |
 
 Shared with the flood, with a branch for land: `Survivor`, `SurvivorCondition`, `Roster`, `ScoreSheet`, `AfterActionReport`, `GameHud`, `TouchControls`, `HudShortPrompt`, `LiveWireZone` (`onLand`).
 The mission is data: `Assets/Resources/Maps/MabuhayEarthquakeMission.asset`, chosen by `MapChoice.QuakeId`.
 
 ## Controls
 
-The flood's buttons, no new ones. RESCUE does what the prompt says (tap, or hold until the bar is full). In a vehicle the THROW button is HOSE (hold, and drag to
+The flood's buttons, no new ones. The big one is named after what it does at that moment, with its icon: RIDE, GET OUT, CHECK, TREAT, LEAD, HOLD, CARRY, KALSO,
+LOAD, RELEASE, HAND OVER, RESET. With nothing to do it is pale and says ACTION. Tap it, or hold it until the bar is full, as the prompt says. The names and icons are
+one table, `HudShortPrompt.Buttons`, matched on the action's text; a new action needs a line there. The joystick says WALK or DRIVE. In a vehicle the THROW button is HOSE (hold, and drag to
 aim) or LIFT (hold). POWER CUT asks for the line to be cut. On the keyboard: E, T and C.
 
 ## Rebuilding
@@ -55,12 +60,25 @@ Its last lines say how many houses stand, are cracked, broken or collapsed, and 
 | Hold times | `LandCase`, `LiftTarget.seconds`, `KitchenFire` |
 | How fast people get worse | `MissionDefinition.rules` in `EarthquakeMissionBuilder` |
 | Time | `timeLimit` and `aftershockAt` in `EarthquakeMissionBuilder`. After a change play the bot: it must have a minute to spare |
-| The air | `QuakeAtmosphere` and the *Earthquake* `LightLook`; how far LOW sees, `GameplayQuality.DustyLow` |
+| The air | the *Earthquake* line in `LookBuilder` (sun, sky, fog colour), `QuakeAtmosphere` (how thick), `QuakeFilter` (the picture), `QuakeAir` (what drifts and falls); how far LOW sees, `GameplayQuality.DustyLow` |
 | Heights on the road | the asphalt lies 0.09 m above the ground a place is on, its paint 0.10 m (`RoadBuilder`); put marks on the road above that |
 
 ## Riders
 
 Whoever can walk may ride in any vehicle with room: the ambulance takes two, the fire truck two. Whoever lies down needs the ambulance.
+
+## The vehicles' sizes
+
+The models are full size; `VehicleImporter` makes them smaller (`AmbulanceSize`, `FireTruckSize`, `TractorSize`) and gives each a box to match. The narrowest lane, P. Barabat
+Street, has 2.7 m between its kerbs.
+
+| | Box, wide x long | The model |
+|---|---|---|
+| Ambulance | 1.67 x 4.98 m | 1.9 x 5.66 m |
+| Fire truck | 1.85 x 7.07 m | 2.5 x 10.1 m |
+| Tractor (its tracks) | 2.46 x 4.0 m | 3.0 x 4.9 m |
+
+The crew keeps its size, so its seats are set lower (`Seats`, `down`).
 
 ## Tests
 

@@ -201,6 +201,47 @@ public sealed class QuakeProps
         => new QuakeProps().Box(Concrete, new Vector3(0f, 0.02f, 0f), new Vector3(2.6f, 0.14f, 2f), Quaternion.Euler(3.2f, 0f, 1.5f)).Box(Dust, new Vector3(0.3f, 0.01f, 1.25f), new Vector3(2.1f, 0.08f, 0.5f), Quaternion.Euler(-4f, 6f, 0f)).Make("Lifted slab", on, at, yaw, true);
 
     /// <summary>
+    /// A split the shock left across the road: a dark gap that widens and closes again between pale broken edges, with a branch.
+    /// Every corner lies on the road as it is there, so it follows a slope. Paint only: nothing to trip or drive over.
+    /// </summary>
+    public static GameObject Fissure(Transform on, int number, float length)
+    {
+        var r = new System.Random(number * 7919);
+        float Any(float a, float b) => a + (float)r.NextDouble() * (b - a);
+        var p = new QuakeProps();
+        Vector3 Down(float x, float z)
+        {
+            Vector3 w = on.TransformPoint(new Vector3(x, 0f, z));
+            if (Physics.Raycast(w + Vector3.up * 0.8f, Vector3.down, out var hit, 2f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)) w = hit.point;
+            return on.InverseTransformPoint(w + Vector3.up * 0.022f);        // above the painted lines
+        }
+        void Split(float x, float z, float lean, float far, float widest)
+        {
+            int steps = Mathf.CeilToInt(far / 0.42f);
+            Vector3[] last = null;
+            for (int i = 0; i <= steps; i++)
+            {
+                float open = Mathf.Sin(Mathf.PI * Mathf.Clamp01((i + 0.15f) / (steps + 0.3f)));
+                float half = widest * open * Any(0.55f, 1f), chip = 0.02f + 0.09f * open;
+                var row = new[] { Down(x - half - chip * Any(0.5f, 1.4f), z), Down(x - half, z), Down(x + half, z), Down(x + half + chip * Any(0.5f, 1.4f), z) };
+                if (last != null)
+                    for (int k = 0; k < 3; k++) p.Face(k == 1 ? Black : Concrete, last[k], row[k], row[k + 1], last[k + 1]);
+                last = row;
+                z += 0.42f;
+                x += lean * 0.42f + Any(-0.24f, 0.24f);
+            }
+        }
+        Split(0f, -length * 0.5f, Any(-0.35f, 0.35f), length, 0.19f);
+        Split(Any(-0.2f, 0.2f), -length * 0.1f, r.Next(2) == 0 ? 0.95f : -0.95f, length * 0.35f, 0.1f);
+        var made = p.Make("Fissure " + number, on, Vector3.zero, 0f, false);
+        made.GetComponent<MeshRenderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+        var lod = made.AddComponent<LODGroup>();
+        lod.SetLODs(new[] { new LOD(0.05f, made.GetComponents<Renderer>()) });
+        lod.RecalculateBounds();
+        return made;
+    }
+
+    /// <summary>
     /// A small room of plastered blocks under a lean-to roof, its doorway open to the street and its back to the houses. The
     /// middle of the doorway is at the origin.
     /// </summary>

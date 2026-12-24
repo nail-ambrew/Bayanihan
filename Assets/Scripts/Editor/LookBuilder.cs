@@ -30,7 +30,7 @@ public static class LookBuilder
         Look("Storm", 0.5f, "DDBB98", 25f, "262F39", "68757F", "77838C", "2C353F", 0.95f, "B98A60", 0.6f, "5F6D78", "56677A", "4C5763", "35332F", 1f);
         Look("Dusk", 0.9f, "FF9A5C", 10f, "3C3C66", "F29A66", "F7A987", "544666", 0.5f, "FF8A40", 0.95f, "B98676", "6A688E", "7E6A72", "41383A", 0.2f);
         Look("Fire", 0.55f, "FFA766", 24f, "4C4038", "A8714A", "8A6A54", "3A302B", 0.9f, "FF7A2E", 0.9f, "8C6A52", "6B5A50", "7A6250", "4A3B30", 0f);
-        Look("Earthquake", 0.75f, "F3E6CF", 34f, "8FA0A6", "D9D0BC", "E4DCCB", "A9A294", 0.6f, "D8C49A", 0.6f, "C9BEA6", "9C9C94", "9A9484", "6A6252", 0f);
+        Look("Earthquake", 1f, "FFDDB4", 26f, "727C84", "CBBBA0", "D2CCC0", "74716E", 0.68f, "EBC089", 0.55f, "B3A793", "888D92", "827C72", "544D44", 0f);
 
         var sky = AssetDatabase.LoadAssetAtPath<Material>(Looks + "/Sky.mat");
         if (sky == null) AssetDatabase.CreateAsset(sky = new Material(Shader.Find("Bayanihan/Sky")), Looks + "/Sky.mat");

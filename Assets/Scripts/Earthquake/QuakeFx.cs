@@ -6,7 +6,7 @@ using UnityEngine;
 /// </summary>
 public class QuakeFx : MonoBehaviour
 {
-    static readonly Color DustColour = new Color(0.72f, 0.61f, 0.45f, 0.34f), SteamColour = new Color(0.93f, 0.93f, 0.92f, 0.32f);
+    static readonly Color DustColour = new Color(0.72f, 0.61f, 0.45f, 0.46f), SteamColour = new Color(0.93f, 0.93f, 0.92f, 0.32f);
 
     static QuakeFx instance;
     ParticleSystem particles;
@@ -36,7 +36,7 @@ public class QuakeFx : MonoBehaviour
         main.loop = false;
         main.playOnAwake = false;
         main.simulationSpace = ParticleSystemSimulationSpace.World;
-        main.maxParticles = Mathf.RoundToInt(Mathf.Lerp(50f, 160f, GameplayQuality.Applied.foliageDensity));
+        main.maxParticles = Mathf.RoundToInt(Mathf.Lerp(60f, 220f, GameplayQuality.Applied.foliageDensity));
         var emission = particles.emission;
         emission.rateOverTime = 0f;
         var grow = particles.sizeOverLifetime;

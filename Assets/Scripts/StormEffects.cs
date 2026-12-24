@@ -58,10 +58,15 @@ public class StormEffects : MonoBehaviour
         drift.y = new ParticleSystem.MinMaxCurve(0f, 0.12f);
     }
 
-    ParticleSystem Make(string label, int most, Color colour, float lifeA, float lifeB, float sizeA, float sizeB)
+    // Not under the rain, which leans with the wind.
+    ParticleSystem Make(string label, int most, Color colour, float lifeA, float lifeB, float sizeA, float sizeB) =>
+        Make(label, transform.parent, material, most, colour, lifeA, lifeB, sizeA, sizeB);
+
+    /// <summary>A quiet system in the world's space that throws no shadows, for weather and dust: its owner sets how much and from where.</summary>
+    internal static ParticleSystem Make(string label, Transform under, Material material, int most, Color colour, float lifeA, float lifeB, float sizeA, float sizeB)
     {
         var go = new GameObject(label);
-        go.transform.SetParent(transform.parent, false);        // not under the rain, which leans with the wind
+        go.transform.SetParent(under, false);
         var ps = go.AddComponent<ParticleSystem>();
         ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
         var main = ps.main;

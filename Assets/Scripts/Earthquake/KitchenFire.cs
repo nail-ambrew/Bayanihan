@@ -60,7 +60,7 @@ public class KitchenFire : Obstacle
         var emission = flames.emission;
         emission.rateOverTime = Cleared ? 0f : Mathf.Lerp(8f, 34f, Heat);      // not cut on LOW: a hazard has to be seen
         var main = flames.main;
-        main.startSizeMultiplier = Mathf.Lerp(0.6f, 1.5f, Heat);
+        main.startSizeMultiplier = Mathf.Lerp(0.6f, 2f, Heat);
         // A slow, uneven glow. Not a flash: it never goes dark, and with Reduce Motion it stands still.
         float flicker = GameSettings.ReduceMotion ? 1f : 0.85f + 0.3f * Mathf.PerlinNoise(Time.time * 2.2f, 0.4f);
         glow.intensity = Cleared ? 0f : 3f * Heat * flicker;
@@ -93,7 +93,7 @@ public class KitchenFire : Obstacle
         colour.enabled = true;
         var g = new Gradient();
         // From a hot yellow through orange to the art bible's danger red.
-        g.SetKeys(new[] { new GradientColorKey(new Color(1f, 0.86f, 0.42f), 0f), new GradientColorKey(new Color(1f, 0.45f, 0.10f), 0.35f), new GradientColorKey(new Color(0.75f, 0.10f, 0.13f), 1f) },
+        g.SetKeys(new[] { new GradientColorKey(new Color(1f, 0.86f, 0.42f), 0f), new GradientColorKey(new Color(1f, 0.45f, 0.10f), 0.22f), new GradientColorKey(new Color(0.75f, 0.10f, 0.13f), 0.75f) },
                   new[] { new GradientAlphaKey(0f, 0f), new GradientAlphaKey(0.9f, 0.12f), new GradientAlphaKey(0f, 1f) });
         colour.color = g;
         material = ProceduralArt.Unlit(Color.white, ProceduralArt.SoftDot(64));

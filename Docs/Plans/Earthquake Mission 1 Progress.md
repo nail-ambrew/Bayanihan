@@ -61,3 +61,19 @@ was still the map's blue, and the live line began beside its pole. Left: the loo
 triangles and 504 draw calls, Medium 698,985 and 1,772; High not measured. Frame times on a real phone are not measured either. The flood's bot still saves its ten on the
 repaired map (282 s, 1,510 points); in one of three runs it missed Lito, who drifts, while other tests ran beside it. A bot run can also fail on an error that is not the
 game's: the AI Assistant package's helper closes itself after three minutes and says so as an error. Run it again.
+
+## Light, sizes and buttons (25 December 2026)
+
+The owner asked for effects and a filter of the earthquake's own, at the flood's standard; for vehicles that fit the streets; and for a button that says what it does at that moment.
+What there is now: [[Earthquake Mission]]; the choices: `DECISIONS.md` 101 to 108.
+
+**What the pictures and the tests found:**
+- The crew sat with their feet on the seats: every head came out of the roof, before the change of size too.
+- The smaller tractor could no longer reach Dodong's wall from the street. Its reach is 7.3 m again; the joints stretch to 6.2 m, so at the very end a piece hangs up to a metre off the bucket.
+- The first filter was all amber and brought the houses close to the orange kept for people. An art review by somebody who had not made it asked for less, and for more dust, birds one can see, softer shade and
+  darker road holes.
+- The partner stood between the player and the person to be helped, or on a roof.
+
+**Checked there.** Worst view beside every resident, during the aftershock: Low 170,103 triangles and 508 draw calls, Medium 705,615 and 1,862. The bot saves all ten; the last two are handed over at 843 s of
+the 1,080, 84 s sooner than with the big vehicles. The flood's tests and its bot pass too. The two halves of them: 278 tests, one skipped; the test of the mouse pointer needs a window and passes in one.
+Not checked: High, frame times on a real phone, and the smear and grain in motion on one. The pictures of the HUD in the aftershock show coloured edges on it that the game does not have: the capture draws the HUD through the camera.

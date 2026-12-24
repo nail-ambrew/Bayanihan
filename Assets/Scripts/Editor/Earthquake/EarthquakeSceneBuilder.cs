@@ -182,15 +182,6 @@ public static class EarthquakeSceneBuilder
             afloat++;
         }
         // The flood hid the court; what it and the flagpoles wore under there was only the map's marker colour, which here is kept for people.
-        Material Plain(string name, Color32 colour)
-        {
-            string path = Folder + "/" + name + ".mat";
-            var m = AssetDatabase.LoadAssetAtPath<Material>(path);
-            if (m == null) AssetDatabase.CreateAsset(m = new Material(Shader.Find("Bayanihan/Surface")), path);
-            m.SetColor("_BaseColor", colour);
-            EditorUtility.SetDirty(m);
-            return m;
-        }
         var worn = Plain("Court", new Color32(0x9A, 0x94, 0x88, 0xFF));
         // So it did the creek, which was still the map's blue: the art bible's muddy water.
         var creek = Plain("Creek", new Color32(0x74, 0x57, 0x37, 0xFF));
@@ -198,6 +189,17 @@ public static class EarthquakeSceneBuilder
             if (r.sharedMaterial != null && r.sharedMaterial.name is "Mock_Block_ff801a" or "Mock_Block_ff8c1a") r.sharedMaterial = worn;
             else if (r.sharedMaterial != null && r.sharedMaterial.name == "Mock_Water") r.sharedMaterial = creek;
         site.notes.Add("The flood, the storm and the boat are out" + (afloat > 0 ? ", with " + afloat + " floating things." : "."));
+    }
+
+    /// <summary>One flat colour as a material of this scene's own.</summary>
+    internal static Material Plain(string name, Color32 colour)
+    {
+        string path = Folder + "/" + name + ".mat";
+        var m = AssetDatabase.LoadAssetAtPath<Material>(path);
+        if (m == null) AssetDatabase.CreateAsset(m = new Material(Shader.Find("Bayanihan/Surface")), path);
+        m.SetColor("_BaseColor", colour);
+        EditorUtility.SetDirty(m);
+        return m;
     }
 
     /// <summary>The raised sidewalks are only drawn on the flood map, where they lie under water. Here people walk on them.</summary>

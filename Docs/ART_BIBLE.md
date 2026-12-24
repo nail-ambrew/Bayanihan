@@ -67,7 +67,7 @@ Assets in `Assets/Art/Resources/Looks`. `TyphoonWeather` blends from its calm lo
 | Flood | gold, strong, 19° | dark front, broken and bright towards the sun | blue-grey, gold towards the sun | the flood missions |
 | Dusk | low orange | purple top, orange horizon | warm | ready, not used yet |
 | Fire | orange, dim | brown smoke | brown | ready for the fire missions |
-| Earthquake | pale, dusty | hazy white | tan dust | ready for the earthquake missions |
+| Earthquake | pale gold through dust, 26° | broken grey cloud, tan horizon | grey-tan, gold towards the sun | the earthquake missions |
 
 `sunHeight` and `sunBearing` turn the scene's sun; `haze` is how much of the fog, cloud and water towards the sun it lights.
 Every shader fogs with `BayanihanFogColor`, so nothing shows as a line at the horizon. Lit materials get one fog colour, set
@@ -75,6 +75,9 @@ each frame for the way the camera looks.
 
 The player's COLOR setting (`ColorGrade`) sits on top: DEFAULT, VIBRANT, or STORMY, the darkest. All three push the shadows cool
 and the lights warm.
+
+The earthquake lays a filter of its own over that (`QuakeFilter`): drained colours so that orange stays the people's, a dark brown vignette, light grain. A dust wave
+washes it out for a while, and the aftershock makes it darker and harder, as strongly as it shakes. It never flashes. Reduce Motion takes the smear at the edges away; Low has no grain, smear or haze banks.
 
 ## Water
 
@@ -91,6 +94,7 @@ and the lights warm.
 
 - Rain is thin and faint, denser far away than near. It never hides a resident within 40 m.
 - Splashes, mist and spray are soft and pale; smoke is grey-brown, dust is tan.
+- An aftershock shows in what moves: birds up at the warning, grit off the eaves, dust out of the road, wires swinging. The camera shake is the least of it, and off with Reduce Motion.
 - Lightning goes through `FlashLimiter`: at most three flashes a second, none with Reduce Motion.
   Each flash draws a bolt in the sky ahead of the player; the sky itself brightens only a little, so the bolt shows.
 

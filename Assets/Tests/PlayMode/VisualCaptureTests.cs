@@ -90,11 +90,33 @@ public class VisualCaptureTests
         yield return Capture(Quake, "quake");
         yield return EarthquakeMissionTests.LoadQuake(RescueItemId.Radio, RescueItemId.FirstAid, RescueItemId.Stretcher, RescueItemId.Wedge);
         yield return WaitSeconds(1.5f);
+        var touch = GameSettings.Touch;
+        if (Phone != "") GameSettings.Touch = TouchMode.On;             // with the joystick, as on a phone
         yield return WithUi(Path.Combine(Folder(), "screen_quake_hud" + Phone + ".png"));
+        // Beside each vehicle, then at its wheel: how big it is on the street, and what the buttons say.
+        var me = FootRescuer.Instance;
+        foreach (var v in RescueVehicle.All.ToArray())
+        {
+            me.Teleport(v.transform.position + v.transform.right * (v.hull.size.x * 0.5f + 1.2f) - v.transform.forward * 1.5f, v.transform.eulerAngles.y - 20f);
+            yield return WaitSeconds(1.2f);
+            yield return WithUi(Path.Combine(Folder(), "screen_quake_beside_" + v.kind + Phone + ".png"));
+            v.Enter(me);
+            yield return WaitSeconds(2.5f);
+            yield return WithUi(Path.Combine(Folder(), "screen_quake_driving_" + v.kind + Phone + ".png"));
+            v.Exit(me);
+        }
+        var hurt = LandCase.All.First(c => c.id == "rosing");
+        me.Teleport(hurt.Middle + Vector3.forward * 1.6f + Vector3.right * 1.1f, 200f);
+        yield return WaitSeconds(1.2f);
+        yield return WithUi(Path.Combine(Folder(), "screen_quake_check" + Phone + ".png"));
+        EarthquakeMissionTests.JumpTo(MissionDefinition.Current.aftershockAt - 2.5f);
+        yield return WaitSeconds(1.2f);
+        yield return WithUi(Path.Combine(Folder(), "screen_quake_birds" + Phone + ".png"));
         EarthquakeMissionTests.JumpTo(MissionDefinition.Current.aftershockAt + 1f);
         yield return WaitUntil(() => Aftershock.Shaking, 4f, "the shaking");
         yield return WaitSeconds(6f);
         yield return WithUi(Path.Combine(Folder(), "screen_quake_aftershock" + Phone + ".png"));
+        GameSettings.Touch = touch;
         MabuhayTestHelpers.Restore();
     }
 

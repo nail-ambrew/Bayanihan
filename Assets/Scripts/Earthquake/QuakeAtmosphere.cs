@@ -2,8 +2,8 @@ using UnityEngine;
 
 /// <summary>
 /// The air of an earthquake mission: the pale, dusty sun, the hazy sky and the tan fog of the Earthquake look. The dry
-/// counterpart of TyphoonWeather, which these scenes do not have. No rain, no wet, only a light breeze. Everything it sets
-/// on the shaders is taken back when the scene closes, so the next scene starts clean.
+/// counterpart of TyphoonWeather, which these scenes do not have. No rain, no wet, only a light breeze. It also makes the
+/// picture's filter (<see cref="QuakeFilter"/>) and what hangs in the air (<see cref="QuakeAir"/>). Everything it sets on the shaders is taken back when the scene closes, so the next scene starts clean.
 /// </summary>
 public class QuakeAtmosphere : MonoBehaviour
 {
@@ -15,6 +15,9 @@ public class QuakeAtmosphere : MonoBehaviour
     public float dustDensity = 0.022f;
     [Range(0f, 360f)] public float windDirection = 60f;
     [Range(0f, 1f)] public float windStrength = 0.3f;
+
+    /// <summary>Which way the breeze blows, over the ground.</summary>
+    public Vector3 Wind => Quaternion.Euler(0f, windDirection, 0f) * Vector3.forward * windStrength;
 
     /// <summary>The one in the scene, or null.</summary>
     public static QuakeAtmosphere Instance { get; private set; }
@@ -46,6 +49,8 @@ public class QuakeAtmosphere : MonoBehaviour
         RenderSettings.skybox = sky;
         RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Trilight;
         Apply();
+        new GameObject("Quake Filter").AddComponent<QuakeFilter>().transform.SetParent(transform, false);
+        new GameObject("Quake Air").AddComponent<QuakeAir>().transform.SetParent(transform, false);
     }
 
     void OnDestroy()
