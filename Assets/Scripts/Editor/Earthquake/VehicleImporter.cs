@@ -43,29 +43,34 @@ public static class VehicleImporter
     }
 
     // ------------------------------------------------------------------ the three
+    // The models are full size, and the truck's 10.5 m does not go round the corners here nor its 3 m between the kerbs of the
+    // lanes (2.7 m). These are the sizes a barangay buys for such streets: a minivan ambulance, a small pumper, a light digger.
+    // Height and length share one number, so the wheels stay round.
+    static readonly Vector3 AmbulanceSize = Vector3.one * 0.88f, FireTruckSize = new Vector3(0.74f, 0.7f, 0.7f), TractorSize = Vector3.one * 0.82f;
 
     static string Ambulance()
     {
         using var m = new Model("ambulance_exterior", "Ambulance");
         m.Moves("Door_Rear_Left", "Door_Rear_Right", "LightBar_Blue", "LightBar_Red", "Wheel_FL", "Wheel_FR", "Wheel_RL", "Wheel_RR");
         m.Drop("Collider_Body");
+        m.Size(AmbulanceSize);
         m.Build();
         // The front wheels steer and roll: a hub that turns, with the wheel on it.
         var fl = m.Hub("Wheel_FL");
         var fr = m.Hub("Wheel_FR");
-        var v = m.Vehicle(VehicleKind.Ambulance, "ambulance", new Vector3(1.9f, 2.06f, 5.66f));
+        var v = m.Vehicle(VehicleKind.Ambulance, "ambulance", new Vector3(1.67f, 1.8f, 4.98f));
         v.topSpeed = v.roughSpeed = 12f;
-        v.wheelBase = 3.11f;
+        v.wheelBase = 2.74f;
         v.maxSteer = 42f;
         v.capacity = 2;
-        v.wheelRadius = 0.34f;
+        v.wheelRadius = 0.3f;
         v.wheels = m.Parts("Wheel_FL", "Wheel_FR", "Wheel_RL", "Wheel_RR");
         v.steered = new[] { fl, fr };
         v.rearDoors = m.Parts("Door_Rear_Left", "Door_Rear_Right");
         v.lightBars = m.Drawn("LightBar_Blue", "LightBar_Red");
-        m.Seats(v, "Seat_Driver", "Seat_Passenger", "SteeringWheel");
-        v.cameraDistance = 8.5f;
-        v.cameraHeight = 2.6f;
+        m.Seats(v, "Seat_Driver", "Seat_Passenger", "SteeringWheel", down: 0.29f);
+        v.cameraDistance = 7.6f;
+        v.cameraHeight = 2.3f;
         return m.Save();
     }
 
@@ -78,26 +83,27 @@ public static class VehicleImporter
         m.Move("Light right", r => r.name.StartsWith("Lightbar_Front_") && "123".Contains(r.name[r.name.Length - 1]), "Lightbar_Front");
         m.Drop("Siren_Buttons", "Pump_Gauges", "Gauge_1", "Gauge_2");       // too small to be seen from behind
         m.Turned("WaterCannon_Barrel", Quaternion.Euler(-18f, 0f, 0f));     // the tube points up a little as it is drawn
+        m.Size(FireTruckSize);
         m.Build();
-        var v = m.Vehicle(VehicleKind.FireTruck, "fire truck", new Vector3(2.5f, 2.5f, 10.1f));
+        var v = m.Vehicle(VehicleKind.FireTruck, "fire truck", new Vector3(1.85f, 1.9f, 7.07f));
         v.topSpeed = 10f;
         v.roughSpeed = 5.5f;
         v.capacity = 2;           // people who can walk may ride along
         v.reverseSpeed = 3f;
         v.acceleration = 3.5f;
-        v.wheelBase = 5.6f;
-        v.maxSteer = 52f;         // more than a real one: the streets here are narrow and a thumb is not a wheel
-        v.wheelRadius = 0.55f;
+        v.wheelBase = 3.92f;
+        v.maxSteer = 48f;         // more than a real one: the streets here are narrow and a thumb is not a wheel
+        v.wheelRadius = 0.385f;
         v.wheels = m.Parts("Wheel_FL", "Wheel_FR", "Wheel_RL", "Wheel_RR");
         v.steered = m.Parts("Steer_FL", "Steer_FR");
         v.lightBars = m.Drawn("Light left", "Light right");
-        m.Seats(v, "Seat_Driver", "Seat_Passenger", "SteeringWheel");
-        v.cameraDistance = 12f;
-        v.cameraHeight = 3.6f;
+        m.Seats(v, "Seat_Driver", "Seat_Passenger", "SteeringWheel", down: 0.55f);
+        v.cameraDistance = 9.4f;
+        v.cameraHeight = 2.8f;
         var hose = v.gameObject.AddComponent<FireHose>();
         hose.mount = m.Part("WaterCannon_Barrel");
         hose.tip = EarthquakeSceneBuilder.New("Tip", hose.mount);
-        hose.tip.localPosition = new Vector3(0f, 0f, 0.8f);
+        hose.tip.localPosition = new Vector3(0f, 0f, 0.8f * FireTruckSize.z);
         return m.Save();
     }
 
@@ -108,24 +114,28 @@ public static class VehicleImporter
         foreach (var name in Loose) m.SaveAlone(name, "Debris_Library");
         m.Drop("Attachment_Library", "Debris_Library", "Bucket_Fill", "Bucket_Load_Trigger", "Hydraulic_Hoses_Stick");
         m.DropWhere(r => r.name.StartsWith("COL_") || r.name.StartsWith("Bottom_Roller") || r.name.StartsWith("Top_Carrier"));    // rollers are behind the tracks
+        m.Size(TractorSize);          // after the debris, which keeps its own size
         m.Moves("Upper_Body", "Boom", "Stick", "Track_Belt_L", "Track_Belt_R");
         m.Move("Bucket arm", r => r.GetComponentsInParent<Transform>(true).Any(p => p.name == "Quick_Coupler"), "Quick_Coupler", "Stick");
         m.Build();
-        var v = m.Vehicle(VehicleKind.Tractor, "tractor", new Vector3(3.0f, 2.2f, 4.9f));
+        var v = m.Vehicle(VehicleKind.Tractor, "tractor", new Vector3(2.46f, 1.8f, 4.0f));
         v.topSpeed = v.roughSpeed = 6f;
         v.reverseSpeed = 2.5f;
         v.acceleration = 3.5f;
         v.spinRate = 45f;
-        v.wheelRadius = 0.5f;
+        v.wheelRadius = 0.41f;
         v.tracks = m.Drawn("Track_Belt_L", "Track_Belt_R");
         m.Seats(v, "Seat_Operator", null, null, "Upper_Body");
-        v.cameraDistance = 11f;
-        v.cameraHeight = 3.6f;
+        v.cameraDistance = 9.2f;
+        v.cameraHeight = 3f;
         var arm = v.gameObject.AddComponent<LiftArm>();
         arm.upper = m.Part("Upper_Body");
         arm.boom = m.Part("Boom");
         arm.stick = m.Part("Stick");
         arm.bucket = m.Part("Bucket arm");
+        // The wall lies 6.2 m from the middle of its street, so the smaller arm needs this much.
+        // shortcut: the joints stretch to 6.2 m, so at the very end the piece hangs up to a metre off the bucket; a longer stick would mend it.
+        arm.reach = 7.3f;
         arm.grip = m.Point("Bucket_Load_Point", arm.bucket);
         return m.Save();
     }
@@ -177,6 +187,9 @@ public static class VehicleImporter
             Object.DestroyImmediate(source);
             Object.DestroyImmediate(root);
         }
+
+        /// <summary>Makes everything of it smaller, parts and pivots alike. Before <see cref="Build"/>.</summary>
+        public void Size(Vector3 by) => source.transform.localScale = by;
 
         Transform Node(string n) => source.GetComponentsInChildren<Transform>(true).FirstOrDefault(t => t.name == n);
 
@@ -445,7 +458,8 @@ public static class VehicleImporter
             return v;
         }
 
-        public void Seats(RescueVehicle v, string driver, string partner, string wheel, string on = null)
+        /// <param name="down">How much lower they sit than the model has it: the crew did not shrink with the cab.</param>
+        public void Seats(RescueVehicle v, string driver, string partner, string wheel, string on = null, float down = 0f)
         {
             var under = on != null ? Part(on) : chassis;
             v.driverSeat = Point(driver, under);
@@ -453,6 +467,7 @@ public static class VehicleImporter
             var w = wheel != null ? Node(wheel) : null;
             v.wheelPoint = EarthquakeSceneBuilder.New("Hands", under);
             v.wheelPoint.position = w != null ? w.position : v.driverSeat.position + new Vector3(0f, 0.35f, 0.45f);
+            foreach (var seat in new[] { v.driverSeat, v.partnerSeat, v.wheelPoint }) if (seat != null) seat.position += Vector3.down * down;
         }
 
         public string Save()

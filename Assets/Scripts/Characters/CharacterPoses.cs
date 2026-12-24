@@ -78,6 +78,13 @@ public static class CharacterPoses
         return knee != null && foot != null ? Vector3.Distance(knee.position, foot.position) : 0.4f;
     }
 
+    /// <summary>How far somebody has to be lowered to sit with their hips on the cushion they were put at, not their feet (metres).</summary>
+    public static float SeatDrop(CharacterAnimator a)
+    {
+        var hips = a.Bone("Hips");
+        return hips != null ? a.transform.InverseTransformPoint(hips.position).y * a.transform.localScale.y - 0.09f : 0.75f;     // 9 cm of hip above the cushion, as in the boat
+    }
+
     /// <summary>The walk, faster, reads as a run once the body leans into it and the elbows come up.</summary>
     static void Run(CharacterAnimator a, float facing)
     {

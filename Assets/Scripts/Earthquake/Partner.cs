@@ -62,11 +62,16 @@ public class Partner : MonoBehaviour
         boardAt = 0f;
         Vector3 to = player.transform.position - transform.position;
         float away = to.magnitude;
-        if (away > leash && !OnScreen()) { Appear(player.transform.position - player.LookDirection * 5f); return; }
+        Vector3 ahead = Vector3.ProjectOnPlane(player.LookDirection, Vector3.up).normalized;
+        if (away > leash && !OnScreen()) { Appear(player.transform.position - ahead * 5f); return; }
         if (Time.time < nextPlanAt || !agent.isOnNavMesh) return;
         nextPlanAt = Time.time + 0.25f;
         agent.speed = away > 6f ? runSpeed : away > 3.5f ? Mathf.Max(walkSpeed, player.Speed + 0.4f) : walkSpeed;
-        if (away > 2.8f) agent.SetDestination(player.transform.position - to.normalized * 1.8f);
+        // At the player's shoulder, never between them and what they look at.
+        bool inTheWay = Vector3.Dot(to, ahead) < -0.8f * away;
+        Vector3 side = Vector3.Cross(Vector3.up, ahead);
+        if (Vector3.Dot(to, side) > 0f) side = -side;
+        if (away > 2.8f || (inTheWay && player.Speed < 0.3f)) agent.SetDestination(player.transform.position + side * 1.5f - ahead * 0.5f);
         else if (away < 1.1f && player.Speed > 0.5f) agent.SetDestination(transform.position + Vector3.Cross(Vector3.up, to).normalized * 1.2f);     // step aside
         else if (player.Speed < 0.3f) agent.ResetPath();
     }
@@ -108,7 +113,10 @@ public class Partner : MonoBehaviour
     public void StandAt(Vector3 at)
     {
         agent.enabled = false;
-        if (NavMesh.SamplePosition(at, out var hit, 6f, NavMesh.AllAreas)) at = hit.position;
+        // Close by first: the nearest spot within 6 m may be a roof.
+        if (NavMesh.SamplePosition(at, out var hit, 1.5f, NavMesh.AllAreas)
+            || (FootRescuer.Instance != null && !FootRescuer.Instance.IsMounted && NavMesh.SamplePosition(FootRescuer.Instance.transform.position, out hit, 1.5f, NavMesh.AllAreas))
+            || NavMesh.SamplePosition(at, out hit, 6f, NavMesh.AllAreas)) at = hit.position;
         transform.position = at;
         agent.enabled = true;
         last = at;
@@ -145,6 +153,7 @@ public class Partner : MonoBehaviour
             if (Aftershock.Shaking && Carrying == null) o |= PoseOverlay.Limp;
         }
         Animator.Overlays = o;
+        Animator.transform.localPosition = Vector3.down * (Vehicle != null ? CharacterPoses.SeatDrop(Animator) : 0f);
         if (Carrying != null) Carrying.Hold(Animator, 1);
     }
 }

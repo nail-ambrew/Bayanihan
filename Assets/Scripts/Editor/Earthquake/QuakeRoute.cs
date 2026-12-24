@@ -72,7 +72,7 @@ public static class QuakeRoute
         { "Start_Partner",  L(779.5f, -2.2f, -90f) },
         // Parked on the right of the way they face: two to the north, the ambulance first, and the fire truck to the south, where the smoke is.
         { "Park_Ambulance", L(816f, -2.2f, -90f) },
-        { "Park_Tractor",   L(803f, -1.6f, -90f) },
+        { "Park_Tractor",   L(803f, -1.4f, -90f) },
         { "Park_FireTruck", L(769f, 2.1f, 90f) },
         { "Hydrant",        L(763f, 4.1f) },
         { "Place_Medical",  L(790.5f, -6.4f) },

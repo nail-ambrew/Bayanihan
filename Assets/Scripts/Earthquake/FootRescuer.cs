@@ -319,7 +319,7 @@ public class FootRescuer : MonoBehaviour
             if (IsStumbling || (Aftershock.Shaking && !kneeling)) o |= PoseOverlay.Limp;       // bent over, bracing
         }
         Animator.Overlays = o;
-        Animator.transform.localPosition = Vector3.down * (kneel > 0.5f ? CharacterPoses.KneelDrop(Animator) : 0f);
+        Animator.transform.localPosition = Vector3.down * (IsMounted ? CharacterPoses.SeatDrop(Animator) : kneel > 0.5f ? CharacterPoses.KneelDrop(Animator) : 0f);
         // The model may face the other way along its own axis than the rescuer goes.
         Animator.transform.localRotation = Animator.ForwardSign() < 0f ? Quaternion.Euler(0f, 180f, 0f) : Quaternion.identity;
     }
