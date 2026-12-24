@@ -54,8 +54,9 @@
   NEXT to go on; BACK, Esc or Android's Back go one step back, and from Game Mode back to the menu. One word per card,
   no subtitles or descriptions. The categories and missions are data: `DisasterCategory` and `MissionEntry` assets in
   `Resources/MissionSelect`, built by **Bayanihan > Missions > Build Mission Catalogue**. A mission's `scene` is what
-  NEXT opens: Flood Mission 1 opens the Loadout (and so the flood rescue); an empty scene, and Multiplayer, open a
-  blank page with only BACK until they are made. Earthquake and Fire missions show the category's picture.
+  NEXT opens: Flood Mission 1 and Earthquake Mission 1 open the Loadout. `mapId` names a mission's own map, so the
+  earthquake's loadout shows its own items and no map to choose ([[Earthquake Mission]]). An empty scene, and Multiplayer, open a
+  blank page with only BACK until they are made.
   Tests: `PlaySelectionTests`.
 - **Screenshot review**: `HudReview` (editor) sets the Game view to 2400x1080, 2340x1080, 1920x1080 or 2048x1536
   with a simulated notch (`SafeArea.Simulated`, a fraction of the screen); if the main play view is the Device

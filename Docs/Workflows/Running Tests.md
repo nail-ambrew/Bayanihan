@@ -30,6 +30,17 @@ Entering Play mode reloads the domain, so PlayMode tests only run asynchronously
 - The Editor in the background runs slowly: test the behaviour (it happened, in order, before X) rather than tight
   wall-clock limits, which pick up frame lag.
 
+## Without the Editor window
+A copy of the project can be tested while the Editor is busy, or when its command channel does not answer: copy `Assets`, `Packages`,
+`ProjectSettings` and `Library` somewhere else (`cp -cR` takes no space on a Mac), then
+`Unity -batchmode -projectPath <copy> -runTests -testPlatform PlayMode -testFilter "<regular expression>" -testResults <file> -logFile <file>`.
+A filter that is a class name also starts its `[Explicit]` tests. Two copies can run at once if their product names differ, or they
+share saved settings.
+
+## The earthquake mission
+`EarthquakeMissionTests.The_bot_saves_all_ten_with_a_minute_to_spare` plays the whole mission (up to ten minutes). Run it by name; its account of
+what it did is in the log, on lines that begin `[quake]`.
+
 ## Other
 - The connection drops on every recompile and Play-mode change; wait for port 7800 before the next call.
 - `eval` has a 5 s limit, and `EditorApplication.delayCall` may not fire while the Editor is in the background: run

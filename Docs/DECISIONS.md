@@ -75,3 +75,16 @@ Choices made without stopping to ask, newest last. Each says what, why, and how 
 | 67 | FOV and RENDER DISTANCE default to what the game had. RENDER DISTANCE stops at 400 m; HIGH on AUTO still has no limit. | Nobody's picture changes until they change it. |
 | 68 | The camera swings side-on at the hall while people go in, and returns by itself. With Reduce Motion it cuts instead of swinging; dragging still turns it. | Asked for: the rescued seen going inside. From astern the door is out of the picture. |
 | 69 | The hall's doorway is a warm light while people are brought in, not an opening door. | The doors are part of the hall's model and cannot open. In the reviewer's pictures people vanished at dark glass. |
+| 70 | Earthquake Mission 1 has its own scene, made from the flood's finished one and saved under its own name before anything is changed. | The flood mission must stay exactly as it was. Nothing in the builder can save over it. |
+| 71 | The crew cannot move a hurt resident before treating them, so the mark for "moved without treating them first" can never be earned. | The prompt simply does not offer it. A rule the player cannot break needs no penalty. |
+| 72 | Tonyo waits outside the live line's reach, behind the fallen tree. | In its reach his condition would run out at 200 s instead of the 400 s the design gives him. The line still stops the tractor until the power is cut. |
+| 73 | Kiko may be freed by the tractor and then goes in the ambulance; his card shows both. | He is shut in with Ben, and he cannot walk. |
+| 74 | Vehicles stop by themselves for people. | Nobody dies in this game, and nobody should be run over by a thumb. |
+| 75 | Pushing the stick sideways alone makes the ambulance and the fire truck creep as they turn. | A wheeled vehicle that does nothing when a thumb is pushed sideways feels broken on a phone. |
+| 76 | The ambulance has to be stopped within 12 m before somebody can be brought to it on an arm or the stretcher. | Otherwise a player carries somebody the length of the street and wonders why. |
+| 77 | People who walk behind the crew wait where they are when the crew drives off. | They must not run after a vehicle. |
+| 78 | The player is held about 85 m from the route by walls nobody sees; everything further off is haze. | Houses more than 190 m away are left out to keep the scene small. |
+| 79 | The ground round the route is planted again for dry land; the protected areas keep the plants they had. | The flood used to hide it, so it was bare. |
+| 80 | The fire truck keeps to 4 m/s on broken road and the ambulance does not slow. | The design gives only the truck a slower speed there. |
+| 81 | Somebody pinned or shut in never counts as "passed over" when the crew takes another first. | Nobody could have taken them yet. The flood has no such residents, so its score is unchanged. |
+| 82 | The code of phases 1 to 8 was drafted together outside the project while the flood's tests ran, so the first commit holds more than its phase needs. | One Editor runs one test run at a time, and nothing under `Assets` may change during it. |

@@ -14,6 +14,7 @@ is always on top.
 | Interface sounds, and the rescue chime (`UiSoundKind.Celebrate`, made in code) | `UiSound.Play(UiSoundKind)` | 0.35 | Sound Effects |
 | Outboard engine | `BoatEngineSound` (put on every boat as a scene loads) | 0.25 idle to 0.9 full | Sound Effects |
 | Residents calling out | `ResidentCalls` | 1.0 | Sound Effects |
+| The earthquake mission: rumble, engines, siren, hose, fire, steps, debris | `QuakeSounds` | per sound | Sound Effects |
 
 ## Where the clips come from
 - **Music:** "To the Ends" (menus) and "Stay the Course" (missions), Kevin MacLeod, incompetech.com, CC BY 4.0.
@@ -21,6 +22,8 @@ is always on top.
   (`Assets/Audio/Music/Music - Credits.txt`).
 - **Interface:** Kenney Interface Sounds, CC0 (`Assets/Audio/UI`).
 - **Engine:** "River boat with outboard engine" by nomadas, Freesound, CC0 (`Assets/Audio/Boat`).
+- **Earthquake:** made by the script `../Source Assets/Audio/Earthquake/make_quake_sounds.py` (`Assets/Audio/Earthquake`), with
+  collapse, creak, dog and power-out from the intro. Placeholders: nobody has judged them by ear yet.
 - **Residents' voices:** generated with ElevenLabs (`Assets/Audio/Voices`). See below.
 
 ## Residents calling out

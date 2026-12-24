@@ -11,6 +11,7 @@ before time runs out. Landscape, phone first (touch controls), keyboard and mous
 | `MainMenu.unity` | The start scene: play, how to play, settings, credits, over a looping storm. |
 | `Loadout.unity` | Choose the map and the items to bring, packed on a 3D stage; LAUNCH plays READY. |
 | `Maps/MabuhayGameplay.unity` | **Barangay Mabuhay, Carmona** — the default map. Generated; see [[Rebuilding Mabuhay]]. |
+| `Maps/MabuhayEarthquake.unity` | Earthquake Mission 1, *Unang Yanig*: the same barangay, dry and damaged. Generated from the flood's scene; see [[Earthquake Mission]]. |
 | `Gameplay.unity` | **Manila** — the first map, kept as a sample. |
 | `Cutscenes/Intro/Scene_IntroCutscene.unity` | The flood intro, loaded over a Mabuhay mission. See [[Cinematics]]. |
 | `Cutscenes/MainMenu/Scene_MenuCinematic.unity` | The storm behind the main menu, loaded over `MainMenu`. |
@@ -25,11 +26,16 @@ Not in the build: `Maps/MabuhayMock.unity` (the bare generated map) and `Maps/Ma
   who was saved and how.
 - With *Play Intro* on, a 55 s story film plays first on Mabuhay (SKIP at any time): see [[Cinematics]].
 
+## The earthquake mission
+On foot with a partner, and at the wheel of an ambulance, a fire truck and a tractor: ten residents of five households, a kitchen
+fire, a live wire, things to lift, and an aftershock at four minutes. See [[Earthquake Mission]].
+
 ## Code layout (`Assets/Scripts`)
 | Folder | What |
 |---|---|
 | root | The boat (`SimpleBoat`, `Buoyancy`, `BoatTools`), the swimmer (`PlayerRescuer`), water, current, residents, input. |
 | `Rescue/` | Rescue actions, debris (`FloatingDebris`, `DebrisBarrier`, `DebrisField`), hazards. |
+| `Earthquake/` | The land mission: the crew on foot, vehicles and their tools, obstacles, the aftershock. |
 | `Map/` | Layout data and the planners for houses, foliage and props. |
 | `Characters/` | The character library, rigging and animation. |
 | `UI/` | Menus, HUD, settings, touch controls — all built in code (`UiKit`, `UiTheme`). |
