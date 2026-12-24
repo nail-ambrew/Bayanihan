@@ -31,6 +31,17 @@ public class DrawBudgetTests
         yield return LookAround();
     }
 
+    /// <summary>The earthquake's street, while the ground shakes, with the three vehicles parked by the hall.</summary>
+    [UnityTest, Timeout(300000)]
+    public IEnumerator The_earthquake_stays_within_its_budgets_beside_every_resident_in_the_aftershock()
+    {
+        yield return EarthquakeMissionTests.LoadQuake(RescueItemId.Radio, RescueItemId.FirstAid, RescueItemId.Stretcher, RescueItemId.Wedge);
+        EarthquakeMissionTests.JumpTo(241f);
+        yield return WaitUntil(() => Aftershock.Shaking, 4f, "the shaking");
+        yield return WaitSeconds(4f);
+        yield return LookAround();
+    }
+
     [UnityTearDown]
     public IEnumerator Put_everything_back()
     {

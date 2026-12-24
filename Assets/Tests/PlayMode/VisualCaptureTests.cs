@@ -45,6 +45,23 @@ public class VisualCaptureTests
         new View("11_waterline", new Vector3(-34f, 0.7f, -1.5f), new Vector3(-60f, 0.5f, -12f), 50f),
     };
 
+    // The same for the earthquake's street: dry ground is at about y = -1.
+    static readonly View[] Quake =
+    {
+        new View("01_hall_camp", new Vector3(-19.1f, 1.7f, 7.4f), new Vector3(3.1f, 0.4f, 8.2f)),
+        new View("02_west_along_the_street", new Vector3(-9.5f, 1.8f, 10.1f), new Vector3(-66.1f, 0f, -15.2f)),
+        new View("03_rosing", new Vector3(-20.1f, 0.9f, 4.3f), new Vector3(-25.3f, 0f, -4.2f)),
+        new View("04_store_and_fire", new Vector3(-33.6f, 1.3f, 0.5f), new Vector3(-45.7f, 0.3f, -12.4f)),
+        new View("05_ben_slab", new Vector3(-77.3f, 1.3f, -16.9f), new Vector3(-84.7f, 0f, -28f)),
+        new View("06_corner", new Vector3(-99.3f, 1.6f, -36.2f), new Vector3(-92.6f, 0f, -44.8f)),
+        new View("07_dodong_wall", new Vector3(-92.4f, 1.2f, -50.4f), new Vector3(-84.3f, -0.3f, -40.9f)),
+        new View("08_mapalad_tree_and_line", new Vector3(-72.2f, 1.4f, -44.3f), new Vector3(-49.1f, -0.3f, -37.9f)),
+        new View("09_tonyo", new Vector3(-45.7f, 1f, -39.2f), new Vector3(-39.2f, -0.4f, -31.6f)),
+        new View("10_field", new Vector3(57f, 1.8f, 35.1f), new Vector3(72.6f, 0f, 28.4f)),
+        new View("11_exit", new Vector3(64.1f, 1.2f, 39f), new Vector3(81.7f, 0.2f, 46f)),
+        new View("12_skyline", new Vector3(-7.6f, 9f, 13.6f), new Vector3(-75.2f, 1f, -32.8f)),
+    };
+
     static readonly View[] Manila =
     {
         new View("20_manila_boat", new Vector3(float.NaN, 0f, 0f), Vector3.zero),
@@ -63,6 +80,21 @@ public class VisualCaptureTests
     {
         yield return MabuhayTestHelpers.LoadMabuhay();
         yield return Capture(Mabuhay, "mabuhay");
+        MabuhayTestHelpers.Restore();
+    }
+
+    [UnityTest, Timeout(600000)]
+    public IEnumerator Earthquake_views()
+    {
+        yield return EarthquakeMissionTests.LoadQuake(RescueItemId.Radio, RescueItemId.FirstAid, RescueItemId.Stretcher, RescueItemId.Wedge);
+        yield return Capture(Quake, "quake");
+        yield return EarthquakeMissionTests.LoadQuake(RescueItemId.Radio, RescueItemId.FirstAid, RescueItemId.Stretcher, RescueItemId.Wedge);
+        yield return WaitSeconds(1.5f);
+        yield return WithUi(Path.Combine(Folder(), "screen_quake_hud" + Phone + ".png"));
+        EarthquakeMissionTests.JumpTo(241f);
+        yield return WaitUntil(() => Aftershock.Shaking, 4f, "the shaking");
+        yield return WaitSeconds(6f);
+        yield return WithUi(Path.Combine(Folder(), "screen_quake_aftershock" + Phone + ".png"));
         MabuhayTestHelpers.Restore();
     }
 
@@ -219,7 +251,8 @@ public class VisualCaptureTests
         var brain = cam.GetComponent<CinemachineBrain>();
         var all = new List<View>();                     // both of the swimmer's views, whichever one is chosen on this computer
         var view = GameSettings.SwimView;
-        foreach (PlayerRescuer.PovMode mode in new[] { PlayerRescuer.PovMode.FirstPerson, PlayerRescuer.PovMode.ThirdPerson })
+        if (FootRescuer.Instance != null) all.Add(new View("00_on_foot", cam.transform.position, cam.transform.position + cam.transform.forward, cam.fieldOfView));
+        else foreach (PlayerRescuer.PovMode mode in new[] { PlayerRescuer.PovMode.FirstPerson, PlayerRescuer.PovMode.ThirdPerson })
         {
             GameSettings.SwimView = mode;
             yield return WaitSeconds(1.5f);

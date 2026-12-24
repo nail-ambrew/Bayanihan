@@ -1,0 +1,350 @@
+using System.Collections;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using NUnit.Framework;
+using UnityEngine;
+using UnityEngine.AI;
+using UnityEngine.SceneManagement;
+using UnityEngine.TestTools;
+using static GameplayTestHelpers;
+
+/// <summary>Earthquake Mission 1 in its own scene: what is there and what is not, on foot, the vehicles, each kind of rescue, and the aftershock.</summary>
+public class EarthquakeMissionTests
+{
+    static FootRescuer Me => FootRescuer.Instance;
+    static LandMission Land => LandMission.Instance;
+    static LandCase Case(string id) => QuakeBot.Case(id);
+    static RescueVehicle Ambulance => LandMission.Vehicle(VehicleKind.Ambulance);
+    static RescueVehicle Truck => LandMission.Vehicle(VehicleKind.FireTruck);
+    static RescueVehicle Tractor => LandMission.Vehicle(VehicleKind.Tractor);
+
+    [UnitySetUp]
+    public IEnumerator Load() => LoadQuake(RescueItemId.Radio, RescueItemId.FirstAid, RescueItemId.Stretcher, RescueItemId.Wedge);
+
+    /// <summary>The mission's scene with this pack, a moment after it has started.</summary>
+    public static IEnumerator LoadQuake(params RescueItemId[] pack)
+    {
+        Application.runInBackground = true;
+        Time.timeScale = 1f;
+        TouchInput.Reset();
+        MapChoice.Select(MapChoice.QuakeId);
+        LoadoutState.Set(pack);
+        yield return SceneManager.LoadSceneAsync(MapChoice.QuakeScene, LoadSceneMode.Single);
+        yield return null;
+        yield return WaitSeconds(0.4f);
+    }
+
+    [UnityTearDown]
+    public IEnumerator Put_everything_back()
+    {
+        TouchInput.Reset();
+        GameSettings.ReduceMotion = false;
+        MabuhayTestHelpers.Restore();
+        yield return null;
+    }
+
+    // ------------------------------------------------------------------ the scene
+
+    [UnityTest]
+    public IEnumerator Nothing_of_the_flood_is_left()
+    {
+        Assert.IsNull(Object.FindFirstObjectByType<SimpleBoat>());
+        Assert.IsNull(Object.FindFirstObjectByType<PlayerRescuer>());
+        Assert.IsNull(WaterSurface.Instance);
+        Assert.IsNull(FloodCurrent.Instance);
+        Assert.IsNull(Object.FindFirstObjectByType<TyphoonWeather>());
+        Assert.IsNull(Object.FindFirstObjectByType<EvacuationCenter>());
+        Assert.IsEmpty(Object.FindObjectsByType<Buoyancy>(FindObjectsSortMode.None));
+        Assert.IsEmpty(Object.FindObjectsByType<Renderer>(FindObjectsSortMode.None).Where(r => r.enabled && r.sharedMaterial != null && r.sharedMaterial.shader.name == "Bayanihan/FloodWater").Select(r => r.name).ToArray());
+        Assert.AreEqual(10, RescueManager.Instance.TotalSurvivors);
+        Assert.AreEqual(3, RescueVehicle.All.Count);
+        yield break;
+    }
+
+    [UnityTest]
+    public IEnumerator Every_station_the_hall_the_field_and_the_exit_are_joined_on_foot()
+    {
+        var goals = HandoverPoint.All.Select(h => (h.shortName, h.transform.position))
+            .Concat(LandCase.All.Where(c => c.Carrier == null).Select(c => (c.id, Obstacle.Holding(c.id) is Obstacle o && o.comeOutTo != null ? o.comeOutTo.position : c.transform.position)));
+        foreach (var (name, at) in goals)
+        {
+            Assert.IsTrue(NavMesh.SamplePosition(at, out var to, 2.5f, NavMesh.AllAreas), "nowhere to stand at " + name + " " + at);
+            NavMesh.SamplePosition(Me.transform.position, out var from, 2f, NavMesh.AllAreas);
+            var path = new NavMeshPath();
+            NavMesh.CalculatePath(from.position, to.position, NavMesh.AllAreas, path);
+            Assert.AreEqual(NavMeshPathStatus.PathComplete, path.status, "no way on foot to " + name + " " + at);
+        }
+        yield break;
+    }
+
+    // ------------------------------------------------------------------ on foot
+
+    [UnityTest]
+    [Timeout(240000)]
+    public IEnumerator The_whole_route_can_be_run()
+    {
+        var bot = new QuakeBot { onLog = l => Debug.Log("[quake] " + l) };
+        foreach (var id in new[] { "rosing", "nida", "ben", "mila", "dodong", "tonyo" })
+        {
+            Vector3 at = Obstacle.Holding(id) is Obstacle o && o.comeOutTo != null ? o.comeOutTo.position : Case(id).transform.position;
+            yield return bot.WalkTo(() => at, 2.6f, id, null, 60f);
+            Assert.Less(Vector3.ProjectOnPlane(Me.transform.position - at, Vector3.up).magnitude, 2.7f, "did not get to " + id);
+        }
+        Assert.AreEqual(0, QuakeBot.Transcript.Count(l => l.Contains("stuck")), string.Join("\n", QuakeBot.Transcript));
+    }
+
+    [UnityTest]
+    public IEnumerator A_full_push_runs_and_a_half_push_walks()
+    {
+        TouchInput.Stick = new Vector2(0f, 1f);
+        yield return WaitSeconds(1f);
+        Assert.AreEqual(4.5f, Me.Speed, 0.3f);
+        TouchInput.Stick = new Vector2(0f, 0.5f);
+        yield return WaitSeconds(1f);
+        Assert.Less(Me.Speed, 2.05f);
+        Assert.Greater(Me.Speed, 0.8f);
+    }
+
+    // ------------------------------------------------------------------ the vehicles
+
+    static IEnumerator Take(RescueVehicle v)
+    {
+        if (Me.IsMounted) Me.Vehicle.Exit(Me);
+        v.Enter(Me);
+        yield return null;
+        Assert.AreSame(v, Me.Vehicle);
+    }
+
+    static void Put(RescueVehicle v, Vector3 at, Vector3 facing)
+    {
+        v.transform.SetPositionAndRotation(at, Quaternion.LookRotation(facing));
+        v.GetComponent<Rigidbody>().position = at;
+        v.GetComponent<Rigidbody>().rotation = v.transform.rotation;
+        Physics.SyncTransforms();
+    }
+
+    [UnityTest]
+    [Timeout(300000)]
+    public IEnumerator Each_vehicle_drives_from_the_hall_to_its_furthest_job()
+    {
+        var bot = new QuakeBot { onLog = l => Debug.Log("[quake] " + l) };
+        // The tree lies over the street until the tractor has been there; here only the driving is tried.
+        var tree = QuakeBot.Find<LiftTarget>("tonyo");
+        foreach (var (kind, to, near) in new[] { (VehicleKind.Tractor, tree.GrabPoint, 7f), (VehicleKind.FireTruck, QuakeBot.Find<KitchenFire>("lorna").transform.position, 14f), (VehicleKind.Ambulance, Case("dodong").Middle, 11f) })
+        {
+            yield return bot.GetIn(kind);
+            yield return bot.DriveTo(() => to, near, kind.ToString());
+            Assert.Less(Vector3.ProjectOnPlane(Me.Vehicle.transform.position - to, Vector3.up).magnitude, near + 0.5f, kind + " did not get there\n" + string.Join("\n", QuakeBot.Transcript));
+            yield return bot.GetOut();
+            Assert.IsFalse(Me.IsMounted);
+            if (kind != VehicleKind.Tractor) continue;
+            Put(Tractor, Land.road[Land.road.Length - 1], Vector3.right);       // out of the others' way
+            Me.Teleport(Land.road[Land.road.Length - 20], 0f);
+        }
+    }
+
+    [UnityTest]
+    public IEnumerator A_wedged_vehicle_can_be_put_back_on_the_road()
+    {
+        yield return Take(Ambulance);
+        Vector3 north = Vector3.Cross(Vector3.up, Ambulance.transform.forward);
+        var wall = new GameObject("Test wall", typeof(BoxCollider));
+        wall.GetComponent<BoxCollider>().size = new Vector3(6f, 4f, 0.5f);
+        wall.transform.SetPositionAndRotation(Ambulance.transform.position + Ambulance.transform.forward * 4.2f + Vector3.up, Ambulance.transform.rotation);
+        Vector3 stuck = Ambulance.transform.position;
+        TouchInput.Stick = new Vector2(0f, 1f);
+        yield return WaitUntil(() => Ambulance.IsWedged, 14f, "the reset to be offered");
+        TouchInput.Stick = Vector2.zero;
+        yield return null;
+        StringAssert.Contains("reset", Land.Action.text);
+        TouchInput.Press(TouchAction.Interact);
+        yield return WaitUntil(() => !Ambulance.IsWedged, 4f, "the ambulance to be put back");
+        TouchInput.Release(TouchAction.Interact);
+        Assert.Greater(Land.road.Length, 0);
+        Assert.Less(Land.road.Min(p => Vector3.Distance(p, Ambulance.transform.position)), 1.5f, "it stands on the road again");
+        Object.Destroy(wall);
+        Assert.AreNotEqual(stuck, Ambulance.transform.position);
+        Assert.IsNotNull(north);
+    }
+
+    [UnityTest]
+    public IEnumerator The_ambulance_takes_two_and_not_three()
+    {
+        foreach (var id in new[] { "mila", "rosing" }) Case(id).Load(Ambulance);
+        yield return null;
+        Assert.IsTrue(Ambulance.IsFull);
+        Assert.AreEqual(2, Ambulance.Patients.Count);
+        Case("nida").Load(Ambulance);
+        Assert.AreEqual(2, Ambulance.Patients.Count, "a third does not fit");
+    }
+
+    // ------------------------------------------------------------------ what is in the way
+
+    [UnityTest]
+    [Timeout(120000)]
+    public IEnumerator The_fire_goes_out_under_the_hose_and_the_tank_empties()
+    {
+        var fire = QuakeBot.Find<KitchenFire>("lorna");
+        Vector3 road = Land.road.OrderBy(p => Vector3.Distance(p, fire.transform.position)).First();
+        Put(Truck, road + Truck.transform.forward * -5f, Truck.transform.forward);
+        var bot = new QuakeBot();
+        yield return Take(Truck);
+        float full = Truck.Hose.SecondsLeft;
+        yield return bot.PutOut(fire);
+        Assert.IsTrue(fire.Cleared, string.Join("\n", QuakeBot.Transcript));
+        Assert.Less(Truck.Hose.SecondsLeft, full - 7f, "it takes about eight seconds of water");
+        Assert.IsNull(Obstacle.Holding("lorna"));
+        TouchInput.Press(TouchAction.Throw);
+        yield return WaitUntil(() => Truck.Hose.Water01 <= 0f, 25f, "the tank to run dry");
+        yield return null;
+        Assert.IsFalse(Truck.Hose.IsSpraying);
+    }
+
+    [UnityTest]
+    [Timeout(120000)]
+    public IEnumerator The_wall_is_not_lifted_without_the_Kalso_nor_while_the_ground_shakes()
+    {
+        var wall = QuakeBot.Find<LiftTarget>("dodong");
+        Vector3 road = Land.road.OrderBy(p => Vector3.Distance(p, wall.transform.position)).First();
+        Put(Tractor, road, wall.transform.position - road);
+        yield return Take(Tractor);
+        yield return WaitUntil(() => Tractor.Arm.Target == wall, 3f, "the wall to be in reach");
+        TouchInput.Press(TouchAction.Throw);
+        yield return WaitSeconds(1.5f);
+        Assert.AreEqual(0f, wall.Progress, "it would shift on him");
+        TouchInput.Release(TouchAction.Throw);
+        Invoke(wall, "SetWedge");
+        yield return null;
+        TouchInput.Press(TouchAction.Throw);
+        yield return WaitUntil(() => wall.Progress > 0.4f, 6f, "the lift to be under way");
+        JumpTo(240.5f);
+        yield return WaitUntil(() => Aftershock.Shaking, 3f, "the aftershock");
+        yield return null;
+        float held = wall.Progress;
+        yield return WaitSeconds(2f);
+        Assert.AreEqual(held, wall.Progress, 0.001f, "what is in the air stays there");
+        yield return WaitUntil(() => wall.Cleared, 20f, "the lift to be finished");
+        TouchInput.Release(TouchAction.Throw);
+        Assert.IsNull(Obstacle.Holding("dodong"));
+    }
+
+    [UnityTest]
+    public IEnumerator The_live_line_holds_the_tree_until_the_power_is_cut_and_shocks_who_steps_on_it()
+    {
+        var tree = QuakeBot.Find<LiftTarget>("tonyo");
+        var line = tree.line;
+        Assert.IsTrue(tree.Blocked(out string why));
+        StringAssert.Contains("live", why.ToLowerInvariant());
+        Me.Teleport(line.transform.position + Vector3.right, 0f);
+        yield return WaitUntil(() => Land.Shocks > 0, 3f, "the shock");
+        yield return WaitSeconds(3.5f);
+        Me.Teleport(tree.transform.position + (tree.transform.position - line.transform.position).normalized * 6f, 0f);
+        yield return null;
+        yield return null;
+        Assert.IsTrue(Land.TryRequestCut(), Land.PowerPrompt);
+        yield return WaitUntil(() => !line.IsLive, 13f, "the power to be cut");
+        Assert.IsFalse(tree.Blocked(out _));
+    }
+
+    // ------------------------------------------------------------------ given over
+
+    [UnityTest]
+    [Timeout(120000)]
+    public IEnumerator Each_tag_goes_to_its_own_place_and_is_registered_and_scored_there()
+    {
+        foreach (var (id, tag) in new[] { ("rosing", Triage.Yellow), ("tonyo", Triage.Red), ("nico", Triage.Green) })
+        {
+            var c = Case(id);
+            Invoke(c, "Assess");
+            Assert.AreEqual(tag, c.GoesTo, id);
+            var place = HandoverPoint.For(tag);
+            int before = RescueManager.Instance.Score;
+            c.HandOver(place, null);
+            Assert.IsFalse(c.Record.IsSafe, "not before the desk has written them down");
+            yield return WaitUntil(() => c.State == LandCase.Step.Safe, 40f, id + " to be safe");
+            Assert.IsTrue(c.Record.IsSafe);
+            Assert.Greater(RescueManager.Instance.Score, before);
+        }
+    }
+
+    // ------------------------------------------------------------------ the aftershock
+
+    /// <summary>Winds the mission on: its clock, and the moment it counts from.</summary>
+    public static void JumpTo(float elapsed)
+    {
+        SetTimeLeft(RescueManager.Instance.timeLimit - elapsed);
+        typeof(RescueManager).GetProperty("StartedAt").GetSetMethod(true).Invoke(RescueManager.Instance, new object[] { Time.time - elapsed });
+    }
+
+    [UnityTest]
+    [Timeout(120000)]
+    public IEnumerator The_aftershock_comes_at_240_lasts_ten_seconds_stops_the_vehicles_and_cuts_nobody_off()
+    {
+        // By the damaged houses, where loose pieces hang; there are none near the hall.
+        Vector3 road = Land.road.OrderBy(p => Vector3.Distance(p, Case("nida").transform.position)).First();
+        Put(Ambulance, road, Ambulance.transform.forward);
+        yield return Take(Ambulance);
+        JumpTo(234.5f);
+        yield return WaitUntil(() => Aftershock.Warning, 3f, "the warning");
+        Assert.That(RescueManager.Instance.Elapsed, Is.InRange(234.9f, 236f));
+        TouchInput.Stick = new Vector2(0f, 1f);
+        yield return WaitUntil(() => Aftershock.Shaking, 8f, "the shaking");
+        Assert.That(RescueManager.Instance.Elapsed, Is.InRange(239.9f, 241f));
+        yield return WaitSeconds(1.5f);
+        Assert.Less(Ambulance.Speed, 0.3f, "nobody drives while the ground shakes");
+
+        // The pause menu holds it.
+        GamePause.Pause();
+        float left = Aftershock.SecondsLeft;
+        yield return new WaitForSecondsRealtime(1f);
+        Assert.AreEqual(left, Aftershock.SecondsLeft, 0.01f);
+        GamePause.Resume();
+        yield return WaitUntil(() => Aftershock.IsOver, 14f, "the end of it");
+        Assert.GreaterOrEqual(Object.FindObjectsByType<LooseDebris>(FindObjectsSortMode.None).Sum(d => d.Dropped), 3, "loose pieces come down while it shakes");
+        Assert.That(RescueManager.Instance.Elapsed, Is.InRange(249.5f, 251.5f));
+        TouchInput.Stick = Vector2.zero;
+        yield return WaitSeconds(2f);
+        Ambulance.Exit(Me);
+        yield return WaitSeconds(0.5f);
+        yield return Every_station_the_hall_the_field_and_the_exit_are_joined_on_foot();
+    }
+
+    [UnityTest]
+    public IEnumerator With_Reduce_Motion_the_camera_does_not_shake()
+    {
+        GameSettings.ReduceMotion = true;
+        JumpTo(240.2f);
+        yield return WaitUntil(() => Aftershock.Shaking, 4f, "the shaking");
+        for (int i = 0; i < 30; i++)
+        {
+            Assert.AreEqual(Vector3.zero, Aftershock.CameraShake);
+            yield return null;
+        }
+    }
+
+    // ------------------------------------------------------------------ the whole mission
+
+    [UnityTest]
+    [Explicit("Plays the whole mission in real time, up to ten minutes: run it by name, with the Game view showing.")]
+    [Timeout(1500000)]
+    public IEnumerator The_bot_saves_all_ten_with_a_minute_to_spare()
+    {
+        string folder = Path.Combine(Application.dataPath, "..", "Temp", "QuakeBot");
+        Directory.CreateDirectory(folder);
+        var bot = new QuakeBot { onLog = l => Debug.Log("[quake] " + l), onMoment = name => Shot(folder, name) };
+        try { yield return bot.PlayMission(); }
+        finally { bot.Stop(); File.WriteAllLines(Path.Combine(folder, "log.txt"), QuakeBot.Transcript); }
+        var m = RescueManager.Instance;
+        string log = string.Join("\n", QuakeBot.Transcript);
+        Assert.AreEqual(10, m.Evacuated, log);
+        Assert.LessOrEqual(m.Elapsed, m.timeLimit - 60f, log);
+    }
+
+    static IEnumerator Shot(string folder, string name)
+    {
+        ScreenCapture.CaptureScreenshot(Path.Combine(folder, name + ".png"));
+        yield return null;
+        yield return null;
+    }
+}

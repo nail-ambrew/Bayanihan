@@ -63,9 +63,12 @@ public class PlaySelectionTests
             Assert.IsNotNull(c.image, c.id + " has its picture");
         }
         Assert.AreEqual(SceneFlow.Loadout, all[0].missions[0].scene, "Flood Mission 1 is the flood rescue, through the loadout");
+        Assert.AreEqual(SceneFlow.Loadout, all[1].missions[0].scene, "Earthquake Mission 1 too");
+        Assert.AreEqual(MapChoice.QuakeId, all[1].missions[0].mapId, "on a map of its own");
+        Assert.IsTrue(string.IsNullOrEmpty(all[0].missions[0].mapId), "the flood's maps are picked in the loadout");
         for (int i = 0; i < all.Length; i++)
             for (int m = 0; m < 2; m++)
-                if (i != 0 || m != 0) Assert.IsTrue(all[i].missions[m].IsPlaceholder, all[i].missions[m].id + " is a placeholder for now");
+                if (m != 0 || i == 2) Assert.IsTrue(all[i].missions[m].IsPlaceholder, all[i].missions[m].id + " is a placeholder for now");
     }
 
     [UnityTest]
@@ -93,6 +96,8 @@ public class PlaySelectionTests
         Assert.IsNotNull(Find(Page, "Card_MISSION 1"));
         Assert.IsNotNull(Find(Page, "Card_MISSION 2"));
 
+        Tap("Card_MISSION 2");
+        yield return null;
         Tap("Button_NEXT");                     // an empty mission: the blank page, with only BACK
         yield return null;
         Assert.AreEqual("Blank", selection.Current);
