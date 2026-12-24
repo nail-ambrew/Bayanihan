@@ -26,6 +26,9 @@ public class LiveWireZone : MonoBehaviour
     [Tooltip("Where the cable comes from: a pole top, say. Empty = it hangs from 9 m above this object.")]
     public Transform cableFrom;
 
+    [Tooltip("It lies on dry ground, after an earthquake: whoever steps near it is thrown clear, and a vehicle that touches it is marked.")]
+    public bool onLand;
+
     [Header("Shock")]
     [Tooltip("How long the boat's engine stays cut out after a shock (seconds).")]
     public float boatStallSeconds = 3f;
@@ -134,6 +137,11 @@ public class LiveWireZone : MonoBehaviour
         CutTimeLeft = 0f;
         ClearFlags();
         if (boat != null) boat.SetStatus("The power is off - the wire is dead.", 3f);
+        if (onLand && LandMission.Instance != null)
+        {
+            LandMission.Instance.SetStatus("The power is off - the wire is dead.", 3f);
+            QuakeSounds.At(QuakeSound.PowerOut, transform.position, 0.8f);
+        }
     }
 
     // ------------------------------------------------------------------ each frame
@@ -172,6 +180,7 @@ public class LiveWireZone : MonoBehaviour
     void ShockWhoeverIsInIt()
     {
         if (!IsLive) return;
+        if (onLand) { ShockOnLand(); return; }
 
         if (boat != null && boat.Hull != null && Time.time >= nextBoatShockAt)
         {
@@ -196,6 +205,31 @@ public class LiveWireZone : MonoBehaviour
         }
     }
 
+    void ShockOnLand()
+    {
+        var mission = LandMission.Instance;
+        var walker = FootRescuer.Instance;
+        if (mission == null) return;
+        if (walker != null && !walker.IsMounted && Time.time >= nextPlayerShockAt && Contains(walker.transform.position))
+        {
+            nextPlayerShockAt = Time.time + shockInterval;
+            Vector3 away = walker.transform.position - transform.position;
+            away.y = 0f;
+            walker.Stumble(1.5f, (away.sqrMagnitude > 0.01f ? away.normalized : Vector3.right) * 3f);
+            Spark(walker.transform.position, 40);
+            mission.Shocked("Live wire! Keep clear until the power is off.");
+        }
+        if (Time.time < nextBoatShockAt) return;
+        foreach (var v in RescueVehicle.All)
+        {
+            // The disc on the ground is where the line is live; a vehicle has to reach well into it.
+            if (!v.IsDriven || v.DistanceTo(transform.position) > radius * 0.6f) continue;
+            nextBoatShockAt = Time.time + shockInterval;
+            Spark(v.transform.position + Vector3.up, 40);
+            mission.Shocked("The " + v.displayName + " touched a live line! Back off and have the power cut.");
+        }
+    }
+
     // ------------------------------------------------------------------ what it looks like
     // The flood is see-through too, and paints over whatever is drawn before it.
     public const int OverTheFlood = (int)UnityEngine.Rendering.RenderQueue.Transparent + 10;
@@ -208,7 +242,8 @@ public class LiveWireZone : MonoBehaviour
         disc.AddComponent<MeshFilter>().sharedMesh = ProceduralArt.Disc(radius);
         var discRenderer = disc.AddComponent<MeshRenderer>();
         discTexture = ProceduralArt.ZoneRim();
-        discMaterial = ProceduralArt.OnWater(new Color(1f, 0.2f, 0.15f, 0.5f), discTexture);
+        discMaterial = onLand ? ProceduralArt.Unlit(new Color(1f, 0.2f, 0.15f, 0.5f), discTexture)
+                              : ProceduralArt.OnWater(new Color(1f, 0.2f, 0.15f, 0.5f), discTexture);
         discMaterial.renderQueue = OverTheFlood;
         discRenderer.sharedMaterial = discMaterial;
         discRenderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
@@ -282,7 +317,8 @@ public class LiveWireZone : MonoBehaviour
         float surface = water != null ? water.GetHeight(transform.position) : transform.position.y;
 
         // A little under the water, so the boat's floor and stern hide it. It is drawn after the water, so it still shows.
-        disc.transform.position = new Vector3(transform.position.x, surface - 0.35f, transform.position.z);
+        // On dry ground it lies just clear of the road.
+        disc.transform.position = new Vector3(transform.position.x, onLand ? surface + 0.04f : surface - 0.35f, transform.position.z);
 
         // Red and pulsing while live, amber once the power company has been called, a calm green once it is dead.
         float pulse = 0.82f + 0.18f * Mathf.Sin(Time.time * (CutRequested ? 6f : 3.5f));

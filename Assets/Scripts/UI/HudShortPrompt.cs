@@ -1,7 +1,7 @@
 using System.Text.RegularExpressions;
 
 /// <summary>What the icon in front of a short prompt shows.</summary>
-public enum PromptGlyph { Rescue, Rope, Lifebuoy, FirstAid, Radio, Flashlight, Boat, Power, Warning }
+public enum PromptGlyph { Rescue, Rope, Lifebuoy, FirstAid, Radio, Flashlight, Boat, Power, Warning, Ambulance, Truck, Tractor, Water, Lift, Stretcher, Wedge }
 
 /// <summary>
 /// The new HUD's prompts are an icon and one word ("Throw 10m", "Slow", "Cut"), not the sentences the game writes
@@ -64,6 +64,29 @@ public static class HudShortPrompt
         (new[] { "you let go" }, PromptGlyph.Rescue, "Let go"),
     };
 
+    // On land. Only what is done over and over is shortened; why something cannot be done is shown in full.
+    static readonly (string[] all, PromptGlyph glyph, string word)[] LandRules =
+    {
+        (new[] { "to check on" }, PromptGlyph.Rescue, "Check"),
+        (new[] { "to treat" }, PromptGlyph.FirstAid, "Treat"),
+        (new[] { "to lead" }, PromptGlyph.Rescue, "Lead out"),
+        (new[] { "on the stretcher" }, PromptGlyph.Stretcher, "Stretcher"),
+        (new[] { "to help", " up" }, PromptGlyph.Rescue, "Help up"),
+        (new[] { "to load" }, PromptGlyph.Ambulance, "Load"),
+        (new[] { "to hand over" }, PromptGlyph.Rescue, "Hand over"),
+        (new[] { "to set the kalso" }, PromptGlyph.Wedge, "Kalso"),
+        (new[] { "to set ", " down" }, PromptGlyph.Rescue, "Set down"),
+        (new[] { "to drive the ambulance" }, PromptGlyph.Ambulance, "Drive"),
+        (new[] { "to drive the fire truck" }, PromptGlyph.Truck, "Drive"),
+        (new[] { "to drive the tractor" }, PromptGlyph.Tractor, "Drive"),
+        (new[] { "to get out" }, PromptGlyph.Rescue, "Get out"),
+        (new[] { "to reset the" }, PromptGlyph.Warning, "Hold: reset"),
+        (new[] { "filling the tank" }, PromptGlyph.Water, "Filling"),
+        (new[] { "aim at the fire" }, PromptGlyph.Water, "Hold: hose"),
+        (new[] { "to lift the" }, PromptGlyph.Lift, "Hold: lift"),
+        (new[] { "no lifting while" }, PromptGlyph.Lift, "Wait"),
+    };
+
     static readonly Regex Number = new Regex(@"\d+");
 
     /// <summary>The short form of <paramref name="text"/>, or false (show it in full) when no rule knows it.</summary>
@@ -73,8 +96,16 @@ public static class HudShortPrompt
         word = null;
         if (string.IsNullOrEmpty(text)) return false;
         string lower = text.ToLowerInvariant();
-        foreach (var rule in Rules)
+        bool land = LandMission.Instance != null;
+        return (land && Match(LandRules, lower, text, false, ref glyph, ref word)) || Match(Rules, lower, text, land, ref glyph, ref word);
+    }
+
+    /// <param name="toolsOnly">Only the lines about the Radyo and the power, which every mission shares.</param>
+    static bool Match((string[] all, PromptGlyph glyph, string word)[] rules, string lower, string text, bool toolsOnly, ref PromptGlyph glyph, ref string word)
+    {
+        foreach (var rule in rules)
         {
+            if (toolsOnly && rule.glyph != PromptGlyph.Power && rule.glyph != PromptGlyph.Radio) continue;
             bool all = true;
             foreach (var w in rule.all) if (!lower.Contains(w)) { all = false; break; }
             if (!all) continue;

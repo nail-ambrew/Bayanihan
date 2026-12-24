@@ -52,7 +52,11 @@ public class GameHud : MonoBehaviour
 
     Canvas canvas;
     RectTransform safe, markers, hud;
-    TMP_Text timeValue, savedValue, boatValue, scoreValue;
+    TMP_Text timeValue, savedValue, boatValue, boatCaption, scoreValue;
+    Image boatIcon;
+    // The mission on land, or null: then there is no boat, and the vehicles take its place on the HUD.
+    LandMission land;
+    Pill alarm;
     Image timeChip;
     Graphic[] timeParts;
     RectTransform rosterCard, rosterRows;
@@ -96,6 +100,7 @@ public class GameHud : MonoBehaviour
     {
         Instance = this;
         manager = GetComponent<RescueManager>();
+        land = GetComponent<LandMission>();
     }
 
     void OnEnable() => Instance = this;
@@ -200,7 +205,10 @@ public class GameHud : MonoBehaviour
         timeChip = StatChip(row, "TIME", classic ? 72 : 64, classic ? null : art.clockIcon, out timeValue);
         timeParts = timeChip.GetComponentsInChildren<Graphic>();
         StatChip(row, "SAFE", classic ? 66 : 62, classic ? null : art.shieldIcon, out savedValue);
-        StatChip(row, "BOAT", classic ? 62 : 56, classic ? null : art.boatIcon, out boatValue);
+        var boat = StatChip(row, "BOAT", land != null ? 86 : classic ? 62 : 56, classic ? null : land != null ? QuakeIcons.Ambulance : art.boatIcon, out boatValue);
+        boatCaption = boat.transform.Find("Caption").GetComponent<TMP_Text>();
+        var icon = boat.transform.Find("Icon");
+        if (icon != null) boatIcon = icon.GetComponent<Image>();
         StatChip(row, "SCORE", classic ? 84 : 76, classic ? null : art.trophyIcon, out scoreValue);
     }
 
@@ -243,10 +251,24 @@ public class GameHud : MonoBehaviour
         foreach (var part in timeParts) if (part != timeChip) part.color = UiTheme.On(timeChip.color);
 
         savedValue.text = manager.Evacuated + "/" + manager.TotalSurvivors;
+        if (land != null) { VehicleChip(); scoreValue.text = manager.Score.ToString("N0"); return; }
         int aboard = manager.boat != null ? manager.boat.Passengers : 0;
         int cap = manager.boat != null ? manager.boat.capacity : 0;
         boatValue.text = aboard + "/" + cap;
         scoreValue.text = manager.Score.ToString("N0");
+    }
+
+    /// <summary>The vehicle being driven; on foot, the ambulance and who is in it.</summary>
+    void VehicleChip()
+    {
+        var driving = FootRescuer.Instance != null ? FootRescuer.Instance.Vehicle : null;
+        var v = driving != null ? driving : LandMission.Vehicle(VehicleKind.Ambulance);
+        if (v == null) return;
+        boatCaption.text = v.kind == VehicleKind.FireTruck ? "TRUCK" : v.kind == VehicleKind.Tractor ? "TRACTOR" : "AMBULANCE";
+        if (boatIcon != null) boatIcon.sprite = QuakeIcons.Of(v.kind);
+        boatValue.text = v.Hose != null ? Mathf.CeilToInt(v.Hose.SecondsLeft) + "s water"
+                       : v.Arm != null ? (v.Arm.IsLifting ? Mathf.RoundToInt(v.Arm.Progress * 100f) + "%" : "Lift")
+                       : v.Patients.Count + "/" + v.capacity;
     }
 
     // ------------------------------------------------------------------ minimap and hazard pill (new layout)
@@ -314,7 +336,8 @@ public class GameHud : MonoBehaviour
         if (cam == null) return;
         var player = manager.player;
         Vector3 me = player != null && player.IsMounted && manager.boat != null ? manager.boat.transform.position
-                   : player != null ? player.transform.position : cam.transform.position;
+                   : player != null ? player.transform.position
+                   : FootRescuer.Instance != null ? FootRescuer.Instance.EyePoint : cam.transform.position;
         playerArrow.localRotation = Quaternion.Euler(0, 0, -cam.transform.eulerAngles.y);
         float half = (MapSize - 6f) * 0.5f - 5f;
         float scale = half / Mathf.Max(1f, minimapRange);
@@ -334,6 +357,14 @@ public class GameHud : MonoBehaviour
             if (zone == null || !zone.IsLive) continue;
             var tri = Mark(UiKit.Triangle(), UiTheme.Danger, null, 9f);
             tri.rectTransform.anchoredPosition = MapPoint(zone.transform.position - me, scale, half);
+        }
+        if (land != null)
+        {
+            foreach (var h in HandoverPoint.All)
+                Mark(UiKit.Rounded(2f), h.takes == Triage.Red ? UiTheme.Error : UiTheme.Ok, h.shortName.Substring(0, 1), 11f)
+                    .rectTransform.anchoredPosition = MapPoint(h.transform.position - me, scale, half);
+            foreach (var v in RescueVehicle.All)
+                if (!v.IsDriven) Mark(QuakeIcons.Of(v.kind), UiTheme.White, null, 12f).rectTransform.anchoredPosition = MapPoint(v.transform.position - me, scale, half);
         }
         if (manager.Evac != null)
         {
@@ -470,12 +501,17 @@ public class GameHud : MonoBehaviour
         switch (r.status)
         {
             case ResidentStatus.Registered: return "SAFE";
-            case ResidentStatus.Ashore:     return desk != null && desk.Current == r ? "REGISTERING" : "AT THE HALL";
-            case ResidentStatus.Aboard:     return "ABOARD";
+            case ResidentStatus.Ashore:     return desk != null && desk.Current == r ? "REGISTERING" : LandMission.Instance != null ? "HANDED OVER" : "AT THE HALL";
+            case ResidentStatus.Aboard:
+                var taken = r.survivor != null ? r.survivor.GetComponent<LandCase>() : null;
+                return taken == null ? "ABOARD" : taken.State == LandCase.Step.Loaded ? "AMBULANCE" : taken.State == LandCase.Step.Waiting ? "SET DOWN" : "WITH YOU";
             case ResidentStatus.Held:       return "COMING IN";
             default:
                 if (!known) return "?";
                 var s = r.survivor;
+                if (s != null && s.situation.OnLand())
+                    return s.IsCritical ? "CRITICAL" : s.situation == Situation.Fire ? "FIRE" : s.situation == Situation.BehindDebris ? "TRAPPED" :
+                           s.situation == Situation.Pinned ? "PINNED" : s.situation == Situation.AtHome ? "AT HOME" : "OUTSIDE";
                 return s != null && s.IsCritical ? "CRITICAL" : r.situation == Situation.Rooftop ? "ROOF" :
                        r.situation == Situation.Clinging ? "POST" : r.situation == Situation.Trapped ? "DEBRIS" : "WATER";
         }
@@ -592,6 +628,8 @@ public class GameHud : MonoBehaviour
             back.gameObject.SetActive(false);
         }
 
+        if (land != null) BuildAlarm();
+
         holdTrack = UiKit.Panel("Hold", promptStack, UiTheme.HudPanel, UiTheme.RadiusSmall);
         holdTrack.raycastTarget = false;
         UiKit.Place(holdTrack.rectTransform, UiKit.Bottom, Vector2.zero, new Vector2(140, 8));
@@ -603,10 +641,43 @@ public class GameHud : MonoBehaviour
         holdTrack.gameObject.SetActive(false);
     }
 
+    /// <summary>The aftershock's own banner, high in the view: an icon and words, not only a colour.</summary>
+    void BuildAlarm()
+    {
+        var back = UiKit.Panel("Aftershock", hud, UiTheme.Danger, UiTheme.RadiusPanel);
+        back.raycastTarget = false;
+        UiKit.Place(back.rectTransform, UiKit.Top, new Vector2(0, -46), new Vector2(210, 34));
+        UiKit.Edge(back, UiTheme.White);
+        var icon = UiKit.Image("Icon", back.transform, UiTheme.White, UiKit.Triangle());
+        icon.raycastTarget = false;
+        UiKit.Place(icon.rectTransform, UiKit.Left, new Vector2(10, 0), new Vector2(22, 20));
+        UiKit.Stretch(UiKit.Label("Mark", icon.transform, "!", UiTheme.HudText, UiTheme.Danger, TextAnchor.LowerCenter, heading: true).rectTransform);
+        var text = UiKit.Label("Text", back.transform, "", UiTheme.HudPrompt, UiTheme.White, TextAnchor.MiddleCenter, heading: true);
+        UiKit.Inset(text.rectTransform, 36, 2, 10, 2);
+        alarm = new Pill { back = back, icon = icon, text = text };
+        back.gameObject.SetActive(false);
+    }
+
     void RefreshPrompts()
     {
         int used = 0;
-        if (!manager.GameOver)
+        if (land != null)
+        {
+            bool shaking = Aftershock.Shaking && !manager.GameOver, warned = Aftershock.Warning && !manager.GameOver;
+            alarm.back.gameObject.SetActive(shaking || warned);
+            if (shaking) alarm.text.text = "DUCK, COVER, HOLD  " + Mathf.CeilToInt(Aftershock.SecondsLeft);
+            else if (warned) alarm.text.text = "AFTERSHOCK! STOP";
+            if (!manager.GameOver)
+            {
+                string says = shaking ? null : land.Prompt(out var landTone);
+                if (says != null) { land.Prompt(out landTone); Set(used++, says, landTone); }
+                if (land.Status != null) Set(used++, land.Status, land.StatusTone);
+                string work = land.WorkPrompt(out bool workWarns);
+                if (work != null) Set(used++, work, workWarns ? PromptTone.Warning : PromptTone.Normal);
+                if (land.PowerPrompt != null && !shaking) Set(used++, land.PowerPrompt, land.PowerPromptIsWarning ? PromptTone.Warning : PromptTone.Notice);
+            }
+        }
+        else if (!manager.GameOver)
         {
             // Most urgent nearest the middle of the screen: the power cut, the throw, the swimmer, then the boat.
             string boatSays = manager.BoatPrompt(out var tone);
@@ -622,7 +693,7 @@ public class GameHud : MonoBehaviour
         for (int i = used; i < prompts.Length; i++) prompts[i].back.gameObject.SetActive(false);
 
         // Stack them bottom-up, each sized to its text, the hold bar under the boat's line.
-        float hold = manager.boat != null && !manager.GameOver ? manager.boat.HoldProgress01 : 0f;
+        float hold = manager.GameOver ? 0f : land != null ? land.HoldProgress01 : manager.boat != null ? manager.boat.HoldProgress01 : 0f;
         holdTrack.gameObject.SetActive(hold > 0f);
         holdFill.rectTransform.anchorMax = new Vector2(hold, 1);
         float y = hold > 0f ? 12f : 0f;
@@ -691,6 +762,13 @@ public class GameHud : MonoBehaviour
             case PromptGlyph.Flashlight: return art.FlatItemIcon(RescueItemId.Flashlight);
             case PromptGlyph.Boat:       return art.boatIcon;
             case PromptGlyph.Power:      return TouchControls.Bolt();
+            case PromptGlyph.Ambulance:  return QuakeIcons.Ambulance;
+            case PromptGlyph.Truck:      return QuakeIcons.Truck;
+            case PromptGlyph.Tractor:    return QuakeIcons.Tractor;
+            case PromptGlyph.Water:      return QuakeIcons.Drop;
+            case PromptGlyph.Lift:       return QuakeIcons.Lift;
+            case PromptGlyph.Stretcher:  return art.FlatItemIcon(RescueItemId.Stretcher);
+            case PromptGlyph.Wedge:      return art.FlatItemIcon(RescueItemId.Wedge);
             default:                     return UiKit.Triangle();
         }
     }
@@ -850,8 +928,34 @@ public class GameHud : MonoBehaviour
     }
 
     /// <summary>Points the way to the evacuation center once there is somebody aboard to take there.</summary>
+    /// <summary>An arrow to each place somebody in tow or on board has to go, by their tag.</summary>
+    void Handovers()
+    {
+        var me = FootRescuer.Instance;
+        if (me == null) return;
+        foreach (var h in HandoverPoint.All)
+        {
+            int going = 0;
+            LandCase one = null;
+            foreach (var c in LandCase.All)
+                if (c.Carrier == null && c.GoesTo == h.takes && (c.InTow || c.State == LandCase.Step.Loaded)) { going++; one = c; }
+            if (going == 0) continue;
+            float dist = h.DistanceTo(me.EyePoint);
+            if (dist < 6f) continue;
+            var at = EdgeLocal(h.transform.position + Vector3.up * 2.5f, Screen.height * 0.12f);
+            bool red = h.takes == Triage.Red;
+            chips.Next(markers, Chip.Create).Show(h.shortName + "  " + (going == 1 ? FirstName(one.Survivor) : going.ToString()) + "  " + dist.ToString("0") + " m", at,
+                red ? UiTheme.Error : h.takes == Triage.Yellow ? UiTheme.Notice : UiTheme.Green, red ? UiTheme.White : UiTheme.Ink, TriageStyle.Colour(h.takes));
+        }
+        // Somebody the crew put down again has no card of their own any more.
+        foreach (var c in LandCase.All)
+            if (c.Carrier == null && c.State == LandCase.Step.Waiting && c.Survivor.IsRescued && ToLocal(c.Middle + Vector3.up * 1.6f, out var over))
+                chips.Next(markers, Chip.Create).Show(FirstName(c.Survivor) + " · WAITING", over, UiTheme.HudPanel, UiTheme.White, TriageStyle.Colour(c.GoesTo));
+    }
+
     void Evacuation()
     {
+        if (land != null) { Handovers(); return; }
         var evac = manager.Evac;
         if (evac == null || manager.boat == null || manager.boat.Passengers <= 0) return;
         Vector3 offset = evac.transform.position - manager.boat.transform.position;
@@ -864,9 +968,10 @@ public class GameHud : MonoBehaviour
 
     void RadioFind()
     {
-        var target = tools != null ? tools.PingTarget : null;
+        var target = land != null ? land.PingTarget : tools != null ? tools.PingTarget : null;
         if (target == null) return;
-        float dist = Vector3.Distance(tools.transform.position, target.transform.position);
+        Vector3 from = tools != null ? tools.transform.position : FootRescuer.Instance != null ? FootRescuer.Instance.transform.position : cam.transform.position;
+        float dist = Vector3.Distance(from, target.transform.position);
         var at = EdgeLocal(target.transform.position + Vector3.up * 1.5f, Screen.height * 0.1f);
         chips.Next(markers, Chip.Create).Show("RADIO  !  " + dist.ToString("0") + " m", at, UiTheme.Notice, UiTheme.Ink, UiTheme.OrangeDeep);
     }
@@ -1013,13 +1118,37 @@ public class GameHud : MonoBehaviour
             int n = 0;
             if ((s.needs & Need.Lifebuoy) != 0) ShowNeed(n++, RescueItemId.Lifebuoy);
             if ((s.needs & Need.Rope) != 0) ShowNeed(n++, RescueItemId.Rope);
-            if (s.NeedsFirstAidKit) ShowNeed(n++, RescueItemId.FirstAid);
+            if (s.NeedsFirstAidKit && !s.Treated) ShowNeed(n++, RescueItemId.FirstAid);
+            if (s.situation.OnLand())
+            {
+                if (s.NeedsStretcher) ShowNeed(n++, RescueItemId.Stretcher);
+                if ((s.needs & Need.Wedge) != 0) ShowNeed(n++, RescueItemId.Wedge);
+                if ((s.needs & Need.Radio) != 0 && n < 3) ShowNeed(n++, RescueItemId.Radio);
+            }
             for (int i = n; i < needIcons.Count; i++) needIcons[i].gameObject.SetActive(false);
 
             float cond = s.Condition != null ? s.Condition.Condition01 : 1f;
             bar.color = tag;
             bar.rectTransform.anchorMax = new Vector2(cond, 1);
+
+            // The vehicle this takes next, at the end of the name.
+            var onLand = s.situation.OnLand() ? s.GetComponent<LandCase>() : null;
+            var holds = onLand != null ? Obstacle.Holding(onLand.id) : null;
+            var needed = holds != null ? holds.ClearedBy : onLand != null && onLand.NeedsAmbulance ? VehicleKind.Ambulance : VehicleKind.None;
+            if (needed == VehicleKind.None && vehicle == null) return;
+            if (vehicle == null)
+            {
+                vehicle = UiKit.Image("Vehicle", back.transform, UiTheme.Ink);
+                vehicle.raycastTarget = false;
+                vehicle.preserveAspect = true;
+                UiKit.Place(vehicle.rectTransform, UiKit.TopRight, new Vector2(-3, -1), new Vector2(14, 14));
+            }
+            vehicle.gameObject.SetActive(needed != VehicleKind.None);
+            vehicle.sprite = QuakeIcons.Of(needed);
+            UiKit.Inset(title.rectTransform, 18, 1, needed != VehicleKind.None ? 18 : 4, 15);
         }
+
+        Image vehicle;
 
         /// <summary>An item they need, as its white Figma icon: ink when packed, red with a cross when it is not.</summary>
         void ShowNeed(int index, RescueItemId item)
@@ -1060,6 +1189,17 @@ public class GameHud : MonoBehaviour
                 case Situation.Trapped:   // two planks across each other
                     return TouchControls.Glyph("debris", new[] { new Vector2(0.05f, 0.2f), new Vector2(0.95f, 0.66f), new Vector2(0.95f, 0.86f),
                         new Vector2(0.05f, 0.4f), new Vector2(0.05f, 0.66f), new Vector2(0.95f, 0.2f), new Vector2(0.95f, 0.4f), new Vector2(0.05f, 0.86f) });
+                case Situation.Fire:      // a flame
+                    return TouchControls.Glyph("flame", new[] { new Vector2(0.52f, 0.98f), new Vector2(0.60f, 0.72f), new Vector2(0.74f, 0.80f), new Vector2(0.88f, 0.44f),
+                        new Vector2(0.80f, 0.16f), new Vector2(0.56f, 0.02f), new Vector2(0.62f, 0.26f), new Vector2(0.48f, 0.40f), new Vector2(0.40f, 0.18f), new Vector2(0.42f, 0.02f),
+                        new Vector2(0.20f, 0.16f), new Vector2(0.12f, 0.42f), new Vector2(0.30f, 0.70f) });
+                case Situation.Outdoors:  // standing in the open: a person
+                    return TouchControls.Glyph("person", new[] { new Vector2(0.40f, 0.98f), new Vector2(0.60f, 0.98f), new Vector2(0.64f, 0.78f), new Vector2(0.54f, 0.70f), new Vector2(0.80f, 0.62f),
+                        new Vector2(0.80f, 0.32f), new Vector2(0.66f, 0.32f), new Vector2(0.64f, 0.02f), new Vector2(0.36f, 0.02f), new Vector2(0.34f, 0.32f), new Vector2(0.20f, 0.32f),
+                        new Vector2(0.20f, 0.62f), new Vector2(0.46f, 0.70f), new Vector2(0.36f, 0.78f) });
+                case Situation.AtHome: goto case Situation.Rooftop;
+                case Situation.BehindDebris:
+                case Situation.Pinned: goto case Situation.Trapped;
                 default:                  // in the water: a drop
                     return TouchControls.Glyph("drop", Drop(0.5f, 0.36f, 0.3f, 0.98f));
             }
@@ -1134,7 +1274,13 @@ public class GameHud : MonoBehaviour
             int n = 0;
             if ((s.needs & Need.Lifebuoy) != 0) ShowNeed(n++, RescueItemId.Lifebuoy);
             if ((s.needs & Need.Rope) != 0) ShowNeed(n++, RescueItemId.Rope);
-            if (s.NeedsFirstAidKit) ShowNeed(n++, RescueItemId.FirstAid);
+            if (s.NeedsFirstAidKit && !s.Treated) ShowNeed(n++, RescueItemId.FirstAid);
+            if (s.situation.OnLand())
+            {
+                if (s.NeedsStretcher) ShowNeed(n++, RescueItemId.Stretcher);
+                if ((s.needs & Need.Wedge) != 0) ShowNeed(n++, RescueItemId.Wedge);
+                if ((s.needs & Need.Radio) != 0 && n < 3) ShowNeed(n++, RescueItemId.Radio);
+            }
             for (int i = n; i < needIcons.Count; i++) needIcons[i].gameObject.SetActive(false);
 
             float cond = s.Condition != null ? s.Condition.Condition01 : 1f;
@@ -1143,7 +1289,10 @@ public class GameHud : MonoBehaviour
 
             string place = s.situation == Situation.Rooftop ? "on a roof" :
                            s.situation == Situation.Trapped ? "behind debris" :
-                           s.situation == Situation.Clinging ? "clinging to a post" : "in the water";
+                           s.situation == Situation.Clinging ? "clinging to a post" :
+                           s.situation == Situation.Fire ? "behind a fire" : s.situation == Situation.BehindDebris ? "behind a blocked door" :
+                           s.situation == Situation.Pinned ? "pinned or cut off" : s.situation == Situation.AtHome ? "at the door" :
+                           s.situation == Situation.Outdoors ? "outside" : "in the water";
             if (s.IsCritical) place = "CRITICAL · " + place;
             else if (s.RequiresLine && !s.LineDelivered) place += " · line (" + InputHelper.Key("T", "THROW") + ")";
             where.text = place;

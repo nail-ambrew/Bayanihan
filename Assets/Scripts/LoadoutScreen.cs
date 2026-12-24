@@ -1,5 +1,6 @@
 using TMPro;
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -70,7 +71,7 @@ public class LoadoutScreen : MonoBehaviour
         TakeMission();
 
         // Remember the previous pack if the player comes back from a mission
-        foreach (var id in LoadoutState.Selected) picked.Add(id);
+        foreach (var id in LoadoutState.Selected) if (Offered.Contains(id)) picked.Add(id);     // another mission's gear stays behind
 
         UiKit.EnsureEventSystem();
         BuildUI();
@@ -84,6 +85,9 @@ public class LoadoutScreen : MonoBehaviour
         if (Readying) return;                           // Esc skips READY (its SKIP button reads the keys)
         if (InputHelper.BackPressed() && !SceneFlow.IsLoading) Back();
     }
+
+    IReadOnlyList<RescueItemId> Offered => mission != null ? mission.ItemOrder : RescueItems.DisplayOrder;
+    IReadOnlyList<RescueItemId> Suggested => mission != null ? mission.Suggested : RescueItems.Suggested;
 
     void TakeMission()
     {
@@ -106,6 +110,8 @@ public class LoadoutScreen : MonoBehaviour
                    "• Avoid hazards.\n" +
                    "• Complete the mission within the time limit.";
 
+        if (m.onLand) return LandObjectives(m);
+
         var lines = new List<string>();
         var where = new List<string>();
         Add(where, m.Count(Situation.OpenWater), "in the water");
@@ -124,6 +130,22 @@ public class LoadoutScreen : MonoBehaviour
         lines.Add("Avoid hazards: live wires and floating debris.");
         int mins = Mathf.FloorToInt(m.timeLimit / 60f), secs = Mathf.FloorToInt(m.timeLimit % 60f);
         lines.Add("Complete the mission within " + mins + ":" + secs.ToString("00") + ".");
+        return "• " + string.Join("\n• ", lines);
+    }
+
+    static string LandObjectives(MissionDefinition m)
+    {
+        var lines = new List<string> { "Rescue all " + m.residents.Count + " residents along the street." };
+        var needs = new List<string>();
+        Add(needs, m.CountNeeding(Need.FirstAid), "are hurt (First-Aid Kit)");
+        Add(needs, m.CountNeeding(Need.Stretcher), "cannot walk (Stretcher)");
+        Add(needs, m.CountNeeding(Need.Wedge), "is pinned under a wall (Wedge)");
+        Add(needs, m.CountNeeding(Need.Radio), "is behind a live line (Radio)");
+        if (needs.Count > 0) lines.Add(string.Join(", ", needs) + ".");
+        lines.Add("Green tags go to the evacuation area, Yellow to the medical station, Red to the hospital.");
+        lines.Add("Fire truck for fires, tractor for debris, ambulance for the hurt.");
+        lines.Add("Watch for loose debris and an aftershock.");
+        lines.Add("Complete the mission within " + AfterActionReport.Clock(m.timeLimit) + ".");
         return "• " + string.Join("\n• ", lines);
     }
 
@@ -159,7 +181,7 @@ public class LoadoutScreen : MonoBehaviour
     {
         if (Readying) return;
         picked.Clear();
-        picked.AddRange(RescueItems.Suggested);
+        picked.AddRange(Suggested);
         if (Stage != null) Stage.Sync(picked);
         Refresh();
     }
@@ -316,7 +338,7 @@ public class LoadoutScreen : MonoBehaviour
         g.constraintCount = 3;
         g.childAlignment = TextAnchor.MiddleCenter;
 
-        foreach (var id in RescueItems.DisplayOrder) cards.Add(BuildCard(grid, RescueItems.Get(id)));
+        foreach (var id in Offered) cards.Add(BuildCard(grid, RescueItems.Get(id)));
     }
 
     Card BuildCard(Transform parent, RescueItemDef def)
@@ -338,7 +360,7 @@ public class LoadoutScreen : MonoBehaviour
         UiKit.Place(name.rectTransform, UiKit.TopLeft, new Vector2(7, -46), new Vector2(103, 13));
         var sub = UiKit.Label("Filipino", back.transform, def.filipino != def.name ? def.filipino : "", UiTheme.SmallSize, UiTheme.BrownDark, TextAnchor.LowerRight);
         UiKit.Place(sub.rectTransform, UiKit.TopRight, new Vector2(-7, -46), new Vector2(60, 13));
-        var desc = UiKit.Label("Description", back.transform, def.description, UiTheme.SmallSize, UiTheme.Ink, TextAnchor.UpperLeft);
+        var desc = UiKit.Label("Description", back.transform, mission != null ? mission.Describe(def) : def.description, UiTheme.SmallSize, UiTheme.Ink, TextAnchor.UpperLeft);
         UiKit.Place(desc.rectTransform, UiKit.TopLeft, new Vector2(7, -60), new Vector2(103, CardH - 60f - (def.use != ItemUse.Passive ? 15f : 6f)));
         desc.Shrink(8);
 
@@ -348,7 +370,7 @@ public class LoadoutScreen : MonoBehaviour
             var badge = UiKit.Label("Badge", back.transform, def.BadgeText, UiTheme.SmallSize - 1, UiTheme.OrangeBurnt, TextAnchor.LowerLeft, heading: true);
             UiKit.Place(badge.rectTransform, UiKit.BottomLeft, new Vector2(7, 3), new Vector2(103, 11));
         }
-        if (def.recommended)
+        if (Suggested.Contains(id))
         {
             var rec = UiKit.Panel("Rec", back.transform, UiTheme.GreenDeep, UiTheme.RadiusSmall);
             UiKit.Place(rec.rectTransform, UiKit.TopRight, new Vector2(-5, -5), new Vector2(24, 10));
@@ -454,7 +476,7 @@ public class LoadoutScreen : MonoBehaviour
     /// <summary>One small button per map, at the top right of Dispatch: where the flood is.</summary>
     void BuildMapSelector(Transform dispatch)
     {
-        if (MapChoice.All.Count < 2) return;
+        if (MapChoice.All.Count < 2 || MapChoice.HasOwnMap) return;
         float w = 54f;
         for (int i = 0; i < MapChoice.All.Count; i++)
         {

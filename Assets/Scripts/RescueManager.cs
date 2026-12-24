@@ -43,7 +43,12 @@ public class RescueManager : MonoBehaviour
     /// <summary>The score, broken down. Rebuilt after every registration, and once more when the mission ends.</summary>
     public ScoreSheet Sheet { get; private set; }
     /// <summary>The registration desk at the hall, if the scene has an evacuation centre.</summary>
-    public RegistrationDesk Desk { get; private set; }
+    public RegistrationDesk Desk
+    {
+        get => LandMission.Instance != null ? LandMission.Instance.ActiveDesk : desk;
+        private set => desk = value;
+    }
+    RegistrationDesk desk;
 
     /// <summary>Everybody the mission is about, with how each of them is getting on.</summary>
     public Roster Roster { get; private set; }
@@ -198,6 +203,13 @@ public class RescueManager : MonoBehaviour
                 safety.UnneededSwims = player.Rescue.UnneededSwims;
             }
         }
+        var land = LandMission.Instance;
+        if (land != null)
+        {
+            safety.Shocks += land.Shocks;
+            safety.DebrisHits = land.DebrisHits;
+            safety.VehicleStrikes = land.HardStrikes;
+        }
         return safety;
     }
 
@@ -220,7 +232,7 @@ public class RescueManager : MonoBehaviour
         var hud = GetComponent<GameHud>();
         while (Time.realtimeSinceStartup < giveUpAt &&
                ((riders != null && riders.IsUnloading) || (Desk != null && Desk.Pending > 0) ||
-                (evac != null && evac.GoingIn > 0) || (hud != null && hud.Celebrating)))
+                (LandMission.Instance != null && LandMission.Instance.Busy) || (evac != null && evac.GoingIn > 0) || (hud != null && hud.Celebrating)))
             yield return null;
 
         RefreshScore(true);
@@ -243,6 +255,14 @@ public class RescueManager : MonoBehaviour
         {
             var s = record.survivor;
             if (s != null && s.DiscoveredAt >= 0f && record.foundAt < 0f) record.foundAt = Mathf.Max(0f, s.DiscoveredAt - StartedAt);
+            var onLand = s != null ? s.GetComponent<LandCase>() : null;
+            if (onLand != null)
+            {
+                var led = onLand.Carrier != null ? onLand.Carrier : onLand;
+                record.byAmbulance = led.CameByAmbulance;
+                record.byStretcher = led.CameByStretcher;
+                record.freedBy = onLand.FreedBy;
+            }
             if (record.status == ResidentStatus.Registered || s == null) continue;
 
             record.endTag = s.Triage;
@@ -263,7 +283,9 @@ public class RescueManager : MonoBehaviour
             timeLimit = timeLimit,
             hasLoadout = LoadoutState.HasLoadout,
             pack = pack,
-            isPacked = LoadoutState.Has
+            isPacked = LoadoutState.Has,
+            onLand = LandMission.Instance != null,
+            advice = MissionDefinition.Current.advice
         };
 
         ReportTitle = AfterActionReport.Title(input);

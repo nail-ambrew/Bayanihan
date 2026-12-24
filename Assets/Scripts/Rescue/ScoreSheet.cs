@@ -12,8 +12,11 @@ public class SafetyRecord
     public int UntetheredSwims;     // swam a long way from the boat without the Lubid as a tether
     public int UnneededSwims;       // swam to somebody a thrown line would have reached
     public int LinesLost;           // a thrown line went taut and the person let go
+    // Missions on land:
+    public int DebrisHits;          // something fell on the crew or their vehicle
+    public int VehicleStrikes;      // a vehicle hit something hard
 
-    public int Incidents => HullStrikes + UnsafePasses + RushedPickups + Shocks + UntetheredSwims + UnneededSwims + LinesLost;
+    public int Incidents => HullStrikes + UnsafePasses + RushedPickups + Shocks + UntetheredSwims + UnneededSwims + LinesLost + DebrisHits + VehicleStrikes;
     public bool IsClean => Incidents == 0;
 }
 

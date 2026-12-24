@@ -34,6 +34,26 @@ public class MissionDefinition : ScriptableObject
 
     public RescueRules rules = new RescueRules();
 
+    [Header("Loadout (all empty = the boat missions' six items, and what RescueItems says of them)")]
+    [Tooltip("The six items offered, in the order of the cards.")]
+    public RescueItemId[] items = new RescueItemId[0];
+    [Tooltip("What RECOMMENDED PACK picks.")]
+    public RescueItemId[] recommended = new RescueItemId[0];
+    [Tooltip("What an item does in this mission, where that is not what its catalogue entry says.")]
+    public ItemNote[] itemNotes = new ItemNote[0];
+
+    [Header("Earthquake (missions on land)")]
+    [Tooltip("Played on foot and with vehicles, in a dry barangay after an earthquake.")]
+    public bool onLand;
+    [Range(0f, 1f)] public float quakeStrength = 0.5f;
+    [Tooltip("Mission seconds at which the aftershock begins (0 = none), and how long it lasts.")]
+    public float aftershockAt;
+    public float aftershockSeconds = 10f;
+    [Tooltip("Lines for the loading screen. Empty = the boat missions' tips.")]
+    [TextArea(1, 2)] public string[] tips = new string[0];
+    [Tooltip("The last line of the report: something true to take home.")]
+    [TextArea(1, 2)] public string advice;
+
     [Header("Residents")]
     public List<ResidentSpec> residents = new List<ResidentSpec>();
 
@@ -63,6 +83,19 @@ public class MissionDefinition : ScriptableObject
     {
         var all = Resources.LoadAll<MissionDefinition>(ResourceFolder);
         return all != null && all.Length > 0 ? all[0] : null;
+    }
+
+    // ------------------------------------------------------------------ the loadout
+    /// <summary>The items offered, in the order of the cards.</summary>
+    public IReadOnlyList<RescueItemId> ItemOrder => items != null && items.Length > 0 ? items : RescueItems.DisplayOrder;
+    /// <summary>The recommended pack.</summary>
+    public IReadOnlyList<RescueItemId> Suggested => recommended != null && recommended.Length > 0 ? recommended : RescueItems.Suggested;
+
+    /// <summary>What an item does in this mission.</summary>
+    public string Describe(RescueItemDef def)
+    {
+        if (itemNotes != null) foreach (var n in itemNotes) if (n.id == def.id) return n.text;
+        return def.description;
     }
 
     // ------------------------------------------------------------------ what the briefing can say
@@ -96,6 +129,7 @@ public class MissionDefinition : ScriptableObject
     public string Meta(int boatCapacity)
     {
         string who = residents.Count == 1 ? "1 resident" : residents.Count + " residents";
+        if (onLand) return setting + " · " + who + " on the roster · ambulance holds 2 at a time";
         return setting + " · " + who + " on the roster · boat holds " + boatCapacity + " at a time";
     }
 
@@ -112,13 +146,21 @@ public class MissionDefinition : ScriptableObject
         AddCount(where, Count(Situation.Clinging), "clinging to posts");
         AddCount(where, Count(Situation.Rooftop), "on rooftops");
         AddCount(where, Count(Situation.Trapped), "trapped behind debris");
+        AddCount(where, Count(Situation.Outdoors), "in the open");
+        AddCount(where, Count(Situation.AtHome), "in damaged homes");
+        AddCount(where, Count(Situation.Fire), "behind a kitchen fire");
+        AddCount(where, Count(Situation.BehindDebris), "behind a jammed door");
+        AddCount(where, Count(Situation.Pinned), "pinned or cut off");
         if (where.Count > 0) sb.AppendLine("• " + string.Join(", ", where));
 
-        var items = new List<string>();
-        AddCount(items, CountNeeding(Need.Lifebuoy), "need a Floatie");
-        AddCount(items, CountNeeding(Need.Rope), "need a Rope");
-        AddCount(items, CountNeeding(Need.FirstAid), "hurt, need a First-Aid Kit");
-        if (items.Count > 0) sb.AppendLine("• " + string.Join(" · ", items));
+        var gear = new List<string>();
+        AddCount(gear, CountNeeding(Need.Lifebuoy), "need a Floatie");
+        AddCount(gear, CountNeeding(Need.Rope), "need a Rope");
+        AddCount(gear, CountNeeding(Need.FirstAid), "hurt, need a First-Aid Kit");
+        AddCount(gear, CountNeeding(Need.Stretcher), "need a Stretcher");
+        AddCount(gear, CountNeeding(Need.Wedge), "need a Wedge");
+        AddCount(gear, CountNeeding(Need.Radio), "behind a live line, need a Radio");
+        if (gear.Count > 0) sb.AppendLine("• " + string.Join(" · ", gear));
 
         if (reports != null)
             foreach (var r in reports)
@@ -130,4 +172,12 @@ public class MissionDefinition : ScriptableObject
     {
         if (n > 0) into.Add(n + " " + what);
     }
+}
+
+/// <summary>What one item does in one mission, for its card on the loadout screen.</summary>
+[System.Serializable]
+public class ItemNote
+{
+    public RescueItemId id;
+    [TextArea(1, 3)] public string text;
 }

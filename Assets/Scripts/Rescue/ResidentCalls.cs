@@ -91,7 +91,7 @@ public class ResidentCalls : MonoBehaviour
         {
             if (s == null || !s.Discovered || heard.Contains(s)) continue;
             heard.Add(s);
-            if (VoiceOf(s) != null) waiting.Enqueue(s);
+            if (VoiceOf(s) != null || WordsOf(s) != null) waiting.Enqueue(s);
         }
 
         float now = Time.unscaledTime;
@@ -117,9 +117,25 @@ public class ResidentCalls : MonoBehaviour
         return v != null && v.lines.Exists(l => l.clip != null) ? v : null;
     }
 
+    /// <summary>What somebody with no recorded voice calls out, on screen only (the missions on land), or null.</summary>
+    static string WordsOf(Survivor s)
+    {
+        var c = s.GetComponent<LandCase>();
+        return c != null && !string.IsNullOrEmpty(c.call) ? c.call : null;
+    }
+
     void Call(Survivor s)
     {
         var voice = VoiceOf(s);
+        if (voice == null)
+        {
+            // shortcut: no recordings for these residents yet; put their voices in ResidentVoices and this is not used
+            Speaking = s.DisplayName;
+            busyUntil = Time.unscaledTime + 2.4f + Gap;
+            subtitleUntil = Time.unscaledTime + 2.4f + SubtitleHold;
+            ShowSubtitle(s.DisplayName.Split(' ')[0] + ": " + WordsOf(s));
+            return;
+        }
         var takes = voice.lines.FindAll(l => l.clip != null);
         var line = takes[Random.Range(0, takes.Count)];
 

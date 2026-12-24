@@ -131,7 +131,7 @@ public static class MabuhayLevelBuilder
         }
     }
 
-    static Street FindStreet(BarangayLayout layout, string osmId, string nameFragment)
+    internal static Street FindStreet(BarangayLayout layout, string osmId, string nameFragment)
     {
         var road = layout.roads.FirstOrDefault(r => r.osmId == osmId) ??
                    layout.roads.Where(r => !string.IsNullOrEmpty(r.name) && r.name.IndexOf(nameFragment, StringComparison.OrdinalIgnoreCase) >= 0)
@@ -158,14 +158,14 @@ public static class MabuhayLevelBuilder
     // ------------------------------------------------------------------ the hall
 
     /// <summary>The hall as the planner placed it: the middle of its footprint, the way it faces, and how big its front and depth are.</summary>
-    sealed class HallPose
+    internal sealed class HallPose
     {
         public Vector2 centre, front;
         public float frontage, depth;
         public Vector2 FrontCentre => centre + front * (depth * 0.5f);
     }
 
-    static HallPose FindHall(BarangayLayout layout, MockPlan plan, Street street)
+    internal static HallPose FindHall(BarangayLayout layout, MockPlan plan, Street street)
     {
         var hall = layout.landmarks.Where(l => l.category == LandmarkCategory.BarangayHall && l.positionKnown)
                                    .OrderBy(l => l.position.sqrMagnitude).FirstOrDefault();
@@ -850,7 +850,7 @@ public static class MabuhayLevelBuilder
     /// The band between two nested rectangles as four trapezoids (one per side), the inner edge at one height and the outer at
     /// another, facing up and inwards.
     /// </summary>
-    static void Ring(MapGeometry.MeshBuffers b, Rect inner, float innerY, Rect outer, float outerY, float uvScale)
+    internal static void Ring(MapGeometry.MeshBuffers b, Rect inner, float innerY, Rect outer, float outerY, float uvScale)
     {
         Vector3[] I = { new Vector3(inner.xMin, innerY, inner.yMin), new Vector3(inner.xMax, innerY, inner.yMin),
                         new Vector3(inner.xMax, innerY, inner.yMax), new Vector3(inner.xMin, innerY, inner.yMax) };

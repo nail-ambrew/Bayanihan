@@ -111,14 +111,21 @@ public static class MapFinisher
 
     // ------------------------------------------------------------------ the NavMesh
 
-    public static string BakeNavMesh(GameObject root, BarangayMockSettings settings)
+    public static string BakeNavMesh(GameObject root, BarangayMockSettings settings) =>
+        BakeNavMesh(root, settings.generatedFolder + "/" + NavMeshAsset, 0.05f);
+
+    /// <summary>
+    /// Bakes what people can walk on into <paramref name="path"/>. Ground below <paramref name="dryAbove"/> (world height) is under
+    /// the flood and left out; a map with no flood passes null, and everything in the scene with a collider counts, not only the map.
+    /// </summary>
+    public static string BakeNavMesh(GameObject root, string path, float? dryAbove)
     {
         foreach (var old in root.GetComponents<NavMeshSurface>()) Object.DestroyImmediate(old);
         foreach (var old in root.GetComponents<NavMeshModifierVolume>()) Object.DestroyImmediate(old);
 
         var surface = root.AddComponent<NavMeshSurface>();
         surface.agentTypeID = 0;                                    // Humanoid
-        surface.collectObjects = CollectObjects.Children;
+        surface.collectObjects = dryAbove != null ? CollectObjects.Children : CollectObjects.All;
         surface.useGeometry = NavMeshCollectGeometry.PhysicsColliders;
         surface.layerMask = ~((1 << 8) | (1 << 30));                // not the floating debris, not the packing stage
         surface.overrideVoxelSize = true;
@@ -127,20 +134,22 @@ public static class MapFinisher
         surface.tileSize = 128;
 
         // Under the flood's starting level is not walkable: one volume from far below up to the water's top (world y 0).
-        var bounds = new Bounds(root.transform.position, Vector3.zero);
-        foreach (var r in root.GetComponentsInChildren<Renderer>()) bounds.Encapsulate(r.bounds);
-        var wet = root.AddComponent<NavMeshModifierVolume>();
-        float bottom = -40f, top = 0.05f;
-        var centreWorld = new Vector3(bounds.center.x, (bottom + top) * 0.5f, bounds.center.z);
-        wet.center = root.transform.InverseTransformPoint(centreWorld);
-        var s = root.transform.lossyScale;
-        wet.size = new Vector3(bounds.size.x / s.x + 20f, (top - bottom) / s.y, bounds.size.z / s.z + 20f);
-        wet.area = 1;                                              // Not Walkable
+        if (dryAbove != null)
+        {
+            var bounds = new Bounds(root.transform.position, Vector3.zero);
+            foreach (var r in root.GetComponentsInChildren<Renderer>()) bounds.Encapsulate(r.bounds);
+            var wet = root.AddComponent<NavMeshModifierVolume>();
+            float bottom = -40f, top = dryAbove.Value;
+            var centreWorld = new Vector3(bounds.center.x, (bottom + top) * 0.5f, bounds.center.z);
+            wet.center = root.transform.InverseTransformPoint(centreWorld);
+            var s = root.transform.lossyScale;
+            wet.size = new Vector3(bounds.size.x / s.x + 20f, (top - bottom) / s.y, bounds.size.z / s.z + 20f);
+            wet.area = 1;                                              // Not Walkable
+        }
 
         surface.BuildNavMesh();
         var data = surface.navMeshData;
         if (data == null) return "NavMesh: the bake made nothing.";
-        string path = settings.generatedFolder + "/" + NavMeshAsset;
         AssetDatabase.DeleteAsset(path);
         AssetDatabase.CreateAsset(data, path);
         surface.navMeshData = AssetDatabase.LoadAssetAtPath<NavMeshData>(path);

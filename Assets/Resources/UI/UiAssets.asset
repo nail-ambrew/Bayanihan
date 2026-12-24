@@ -66,5 +66,8 @@ MonoBehaviour:
   - {fileID: 21300000, guid: 7de96bc71977b4aba99178953d1c6ff6, type: 3}
   - {fileID: 21300000, guid: 5208e3a74148047bfa986a797b876c72, type: 3}
   - {fileID: 0}
+  - {fileID: 21300000, guid: 43e591ac161234081b94cd83e4f8dcc2, type: 3}
+  - {fileID: 21300000, guid: 4cdc1155851a142e6a2f22d80cb1d91e, type: 3}
+  - {fileID: 21300000, guid: 76624e5945d1c4065bc1c241b8525e88, type: 3}
   modeOffline: {fileID: 21300000, guid: 26c63c4e11ca745b1af33031e8e0ea2c, type: 3}
   modeMultiplayer: {fileID: 21300000, guid: e5d8077668616490687c88eaa3bdc27c, type: 3}

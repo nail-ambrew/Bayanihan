@@ -877,6 +877,18 @@ public static class UiKit
         }
         var disc = Image("Icon", parent, def.color, Circle());
         disc.preserveAspect = true;
+        var flat = UiAssets.Current.FlatItemIcon(def.id);
+        if (flat != null)
+        {
+            // No colour picture of this one yet: its white HUD icon on a disc of its colour.
+            var white = Image("Flat", disc.transform, UiTheme.White, flat);
+            white.preserveAspect = true;
+            white.raycastTarget = false;
+            white.rectTransform.anchorMin = new Vector2(0.3f, 0.17f);
+            white.rectTransform.anchorMax = new Vector2(0.7f, 0.83f);
+            white.rectTransform.offsetMin = white.rectTransform.offsetMax = Vector2.zero;
+            return disc;
+        }
         var g = Label("Glyph", disc.transform, def.glyph, 14, UiTheme.White, TextAnchor.MiddleCenter, heading: true);
         Stretch(g.rectTransform);
         g.enableAutoSizing = true;

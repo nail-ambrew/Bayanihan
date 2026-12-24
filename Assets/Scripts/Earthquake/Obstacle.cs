@@ -1,0 +1,52 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+/// <summary>
+/// Something that stands between the crew and somebody: a fire, a slab across a door, a wall on a leg, a tree over the road.
+/// Until it is cleared, the residents named in <see cref="holds"/> cannot be brought out, and the prompt says what it takes.
+/// </summary>
+public abstract class Obstacle : MonoBehaviour
+{
+    [Tooltip("The ids of the residents who cannot leave until this is cleared.")]
+    public string[] holds = new string[0];
+    [Tooltip("Where those inside come out to once it is cleared. Empty = they stay where they are.")]
+    public Transform comeOutTo;
+    [Tooltip("The crew cannot get to them at all, not even to check on them (they are behind a door).")]
+    public bool shutsThemIn = true;
+
+    /// <summary>Every obstacle in the scene, cleared or not.</summary>
+    public static readonly List<Obstacle> All = new List<Obstacle>();
+
+    public bool Cleared { get; private set; }
+    /// <summary>The vehicle that cleared it.</summary>
+    public abstract VehicleKind ClearedBy { get; }
+    /// <summary>What it takes, for the prompt beside it.</summary>
+    public abstract string Hint { get; }
+    /// <summary>Where the crew stands to deal with it.</summary>
+    public virtual Vector3 StandAt => transform.position;
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    static void ResetStatics() => All.Clear();
+
+    protected virtual void OnEnable() { if (!All.Contains(this)) All.Add(this); }
+    protected virtual void OnDisable() => All.Remove(this);
+
+    /// <summary>The obstacle that holds this resident, or null.</summary>
+    public static Obstacle Holding(string id)
+    {
+        foreach (var o in All)
+            if (!o.Cleared && System.Array.IndexOf(o.holds, id) >= 0) return o;
+        return null;
+    }
+
+    /// <summary>Something for the player on foot to do here, if there is anything.</summary>
+    public virtual bool Offer(FootRescuer by, out LandAction action) { action = default; return false; }
+
+    protected void Clear()
+    {
+        if (Cleared) return;
+        Cleared = true;
+        foreach (var c in LandCase.All)
+            if (System.Array.IndexOf(holds, c.id) >= 0) c.Freed(this);
+    }
+}

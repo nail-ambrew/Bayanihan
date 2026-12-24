@@ -15,6 +15,8 @@ public class MissionEntry : ScriptableObject
     public Sprite image;
     [Tooltip("The scene NEXT opens (it must be in Build Settings). Empty = the blank placeholder page.")]
     public string scene;
+    [Tooltip("The map this mission is played on (MapChoice), if it has one of its own. Empty = the flood's maps.")]
+    public string mapId;
 
     /// <summary>True while the mission is only a placeholder.</summary>
     public bool IsPlaceholder => string.IsNullOrEmpty(scene);

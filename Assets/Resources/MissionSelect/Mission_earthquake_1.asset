@@ -15,4 +15,5 @@ MonoBehaviour:
   id: earthquake_1
   displayName: MISSION 1
   image: {fileID: 0}
-  scene: 
+  scene: Loadout
+  mapId: mabuhay_earthquake

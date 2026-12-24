@@ -147,7 +147,7 @@ public class MissionDefinitionTests
     public void The_shipped_mission_mixes_every_situation_and_every_need()
     {
         var def = Shipped();
-        foreach (Situation situation in System.Enum.GetValues(typeof(Situation)))
+        foreach (var situation in System.Enum.GetValues(typeof(Situation)).Cast<Situation>().Where(s => !s.OnLand()))
             Assert.Greater(def.Count(situation), 0, "nobody is " + situation);
         Assert.Greater(def.CountNeeding(Need.Lifebuoy), 0);
         Assert.Greater(def.CountNeeding(Need.Rope), 0);

@@ -144,6 +144,16 @@ public static class LoadingTips
         "Without the Rope packed, a swimmer has no tether back to the boat."
     };
 
+    /// <summary>The picked mission's own tips, or these if it has none.</summary>
+    static string[] Fitting
+    {
+        get
+        {
+            var mission = MissionDefinition.Current;
+            return mission.tips != null && mission.tips.Length > 0 ? mission.tips : All;
+        }
+    }
+
     static int last = -1;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -152,9 +162,10 @@ public static class LoadingTips
     /// <summary>A tip, never the same one twice in a row.</summary>
     public static string Next()
     {
-        int i = Random.Range(0, All.Length);
-        if (All.Length > 1 && i == last) i = (i + 1) % All.Length;
+        var tips = Fitting;
+        int i = Random.Range(0, tips.Length);
+        if (tips.Length > 1 && i == last) i = (i + 1) % tips.Length;
         last = i;
-        return All[i];
+        return tips[i];
     }
 }

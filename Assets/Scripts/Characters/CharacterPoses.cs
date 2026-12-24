@@ -13,7 +13,11 @@ public enum PoseOverlay
     HoldOn = 32,        // both hands on a pole, a ring or a line (CharacterAnimator.LeftHandPoint / RightHandPoint)
     Clutch = 64,        // both hands held in at the chest, holding something small (a photo): the arms fold in
     Hug = 128,          // both arms around somebody, at CharacterAnimator.LookTarget's height, head bowed
-    ShoutCall = 256     // an arm up and the chin lifted: calling out across the water
+    ShoutCall = 256,    // an arm up and the chin lifted: calling out across the water
+    Kneel = 512,        // down on one knee, leaning in over somebody or something on the ground
+    Carry = 1024,       // arms down at the sides, hands closed on the poles of a stretcher
+    Support = 2048,     // an arm round somebody walking alongside, or round the one who holds them up (LookTarget: their shoulders)
+    Run = 4096          // leaning into it, elbows bent
 }
 
 /// <summary>
@@ -34,14 +38,68 @@ public static class CharacterPoses
         float facing = a.ForwardSign();
 
         if ((overlays & PoseOverlay.Seated) != 0) Seated(a, facing);
+        if ((overlays & PoseOverlay.Kneel) != 0) Kneel(a, facing);
+        if ((overlays & PoseOverlay.Run) != 0) Run(a, facing);
         if ((overlays & PoseOverlay.Limp) != 0) Limp(a, facing);
         if ((overlays & PoseOverlay.WaveForHelp) != 0) Wave(a);
         if ((overlays & PoseOverlay.HoldTiller) != 0) Tiller(a, facing);
         if ((overlays & PoseOverlay.HoldOn) != 0) HoldOn(a, facing);
+        if ((overlays & PoseOverlay.Carry) != 0) Carry(a, facing);
+        if ((overlays & PoseOverlay.Support) != 0) Support(a, facing);
         if ((overlays & PoseOverlay.Clutch) != 0) Clutch(a, facing);
         if ((overlays & PoseOverlay.Hug) != 0) Hug(a, facing);
         if ((overlays & PoseOverlay.ShoutCall) != 0) ShoutCall(a, facing);
         if ((overlays & PoseOverlay.HeadLook) != 0) HeadLook(a, facing);
+    }
+
+    /// <summary>
+    /// Down on the right knee, left foot forward, bent over what is in front. The legs fold about the hips, so whoever wears it
+    /// has to be lowered by <see cref="KneelDrop"/>.
+    /// </summary>
+    static void Kneel(CharacterAnimator a, float facing)
+    {
+        Set(a.Bone("ThighL"), Quaternion.Euler(-88f * facing, 0f, 0f));
+        Set(a.Bone("ShinL"), Quaternion.Euler(88f * facing, 0f, 0f));
+        Set(a.Bone("ThighR"), Quaternion.Euler(2f * facing, 0f, 0f));
+        Set(a.Bone("ShinR"), Quaternion.Euler(92f * facing, 0f, 0f));
+        Turn(a.Bone("Spine"), Quaternion.Euler(28f * facing, 0f, 0f));
+        Turn(a.Bone("Head"), Quaternion.Euler(16f * facing, 0f, 0f));
+        // Hands working on the ground in front, one after the other.
+        Vector3 forward = a.transform.forward * facing, right = a.transform.right * facing;
+        Vector3 at = a.transform.position + forward * 0.55f + Vector3.up * 0.62f;
+        float work = Mathf.Sin(Time.time * 5f) * 0.05f;
+        ReachBoth(a, at + right * 0.13f + Vector3.up * work, at - right * 0.13f - Vector3.up * work, Vector3.down);
+    }
+
+    /// <summary>How far a kneeling person has to be lowered for the knee to touch the ground: the height of a knee (metres).</summary>
+    public static float KneelDrop(CharacterAnimator a)
+    {
+        var knee = a.Bone("ShinR"); var foot = a.Bone("FootR");
+        return knee != null && foot != null ? Vector3.Distance(knee.position, foot.position) : 0.4f;
+    }
+
+    /// <summary>The walk, faster, reads as a run once the body leans into it and the elbows come up.</summary>
+    static void Run(CharacterAnimator a, float facing)
+    {
+        Turn(a.Bone("Spine"), Quaternion.Euler(12f * facing, 0f, 0f));
+        Turn(a.Bone("Neck"), Quaternion.Euler(-8f * facing, 0f, 0f));
+        Turn(a.Bone("ForearmL"), Quaternion.Euler(-70f * facing, 0f, 0f));
+        Turn(a.Bone("ForearmR"), Quaternion.Euler(-70f * facing, 0f, 0f));
+    }
+
+    /// <summary>Both arms straight down, a hand on each pole.</summary>
+    static void Carry(CharacterAnimator a, float facing) =>
+        ReachBoth(a, a.RightHandPoint, a.LeftHandPoint, -a.transform.forward * facing);
+
+    /// <summary>One arm round the shoulders of whoever is beside them, on whichever side that is, and leaning a little to them.</summary>
+    static void Support(CharacterAnimator a, float facing)
+    {
+        Vector3 right = a.transform.right * facing;
+        bool onTheRight = Vector3.Dot(a.LookTarget - a.transform.position, right) > 0f;
+        string side = onTheRight ? "R" : "L";
+        var upper = a.Bone("UpperArm" + side); var fore = a.Bone("Forearm" + side); var hand = a.Bone("Hand" + side);
+        if (upper != null && fore != null && hand != null)
+            Reach(upper, fore, hand, a.LookTarget - a.transform.forward * (0.1f * facing) + right * (onTheRight ? 0.12f : -0.12f), Vector3.down - a.transform.forward * facing);
     }
 
     /// <summary>Forearms folded in across the chest, shoulders a little rounded: somebody holding something precious.</summary>
@@ -166,7 +224,7 @@ public static class CharacterPoses
     /// Two-bone reach: bends the arm so the hand lands on <paramref name="target"/>, or as near as the arm can get,
     /// with the elbow pushed towards <paramref name="elbowHint"/>.
     /// </summary>
-    static void Reach(Transform upper, Transform fore, Transform hand, Vector3 target, Vector3 elbowHint)
+    internal static void Reach(Transform upper, Transform fore, Transform hand, Vector3 target, Vector3 elbowHint)
     {
         Vector3 shoulder = upper.position, elbow = fore.position, wrist = hand.position;
         float a = (elbow - shoulder).magnitude;      // upper arm

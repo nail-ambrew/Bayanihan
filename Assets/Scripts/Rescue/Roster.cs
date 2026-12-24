@@ -27,6 +27,9 @@ public class ResidentRecord
     /// <summary>The line or the swimmer got them to the boat, rather than the boat getting to them.</summary>
     public bool broughtByLine;
     public bool broughtBySwimmer;
+    // On land: how they came in, and what freed them.
+    public bool byAmbulance, byStretcher;
+    public VehicleKind freedBy;
 
     /// <summary>Where they were waiting when the mission began (to group them into the areas the stats count).</summary>
     public Vector3 startPosition;
@@ -65,7 +68,7 @@ public class Roster
                 survivor = s,
                 name = s.DisplayName,
                 household = s.household,
-                category = visual != null && visual.Character != null ? visual.Character.category : CharacterCategory.Adult,
+                category = visual != null && visual.Character != null ? visual.Character.category : s.category,
                 situation = s.situation,
                 needs = s.needs,
                 startPosition = s.transform.position
@@ -139,6 +142,7 @@ public class Roster
             var s = r.survivor;
             if (s == null || s.IsRescued || !s.Discovered) continue;       // not known about
             if (!s.HasRequiredItems || s.InLiveWire) continue;             // could not have been taken anyway
+            if (s.TryGetComponent(out LandCase c) && Obstacle.Holding(c.id) != null) continue;      // nor one shut in or pinned
             if (s.Triage > tagWhenTaken) return false;
         }
         return true;

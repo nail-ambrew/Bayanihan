@@ -1,8 +1,8 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-/// <summary>The six things a player can pack for the boat (4 slots).</summary>
-public enum RescueItemId { Lifebuoy, FirstAid, Flashlight, Rope, Radio, Raincoat }
+/// <summary>What a player can pack (4 slots). Each mission offers six of them. Saved as numbers: add at the end only.</summary>
+public enum RescueItemId { Lifebuoy, FirstAid, Flashlight, Rope, Radio, Raincoat, Stretcher, Wedge, Wrench }
 
 public enum ItemUse { Passive, Toggle, Cooldown }
 
@@ -16,7 +16,10 @@ public enum Need
     None = 0,
     Lifebuoy = 1,   // in open water  -> needs Salbabida
     Rope = 2,       // behind debris  -> needs Lubid
-    FirstAid = 4    // injured        -> needs Botika (2 s hold)
+    FirstAid = 4,   // injured        -> needs Botika (2 s hold)
+    Stretcher = 8,  // cannot be walked (or has gone critical on land) -> needs the Stretcher
+    Wedge = 16,     // under a slab   -> needs Kalso before anything lifts it
+    Radio = 32      // behind a live line on land -> needs Radyo to have the power cut
 }
 
 public class RescueItemDef
@@ -49,7 +52,9 @@ public class RescueItemDef
     }
 }
 
-/// <summary>Item catalogue. Kept in code on purpose (6 items); can be swapped for ScriptableObjects later.</summary>
+/// <summary>Item catalogue. Kept in code on purpose (few items); can be swapped for ScriptableObjects later. The boat missions'
+/// six are <see cref="All"/>; what only the land missions carry is in <see cref="Land"/>. Which six a mission offers, and what
+/// each says there, is on its <see cref="MissionDefinition"/>.</summary>
 public static class RescueItems
 {
     public const int Slots = 4;
@@ -94,6 +99,29 @@ public static class RescueItems
         },
     };
 
+    /// <summary>What only the missions on land carry.</summary>
+    public static readonly RescueItemDef[] Land =
+    {
+        new RescueItemDef
+        {
+            id = RescueItemId.Stretcher, name = "Stretcher", filipino = "Stretcher",
+            description = "Carries people who cannot walk. Critical residents need it to board the ambulance.",
+            use = ItemUse.Passive, color = new Color(0.86f, 0.42f, 0.16f), glyph = "S"
+        },
+        new RescueItemDef
+        {
+            id = RescueItemId.Wedge, name = "Wedge", filipino = "Kalso",
+            description = "Cribbing blocks. They hold debris still while the tractor lifts it off somebody.",
+            use = ItemUse.Passive, color = new Color(0.62f, 0.42f, 0.22f), glyph = "W"
+        },
+        new RescueItemDef
+        {
+            id = RescueItemId.Wrench, name = "Wrench", filipino = "Liyabe",
+            description = "Shuts gas valves.",
+            use = ItemUse.Passive, color = new Color(0.35f, 0.42f, 0.48f), glyph = "L"
+        },
+    };
+
     /// <summary>The order the Figma loadout lays the cards out in: alphabetical, two rows of three.</summary>
     public static readonly RescueItemId[] DisplayOrder =
     {
@@ -108,6 +136,7 @@ public static class RescueItems
     public static RescueItemDef Get(RescueItemId id)
     {
         foreach (var d in All) if (d.id == id) return d;
+        foreach (var d in Land) if (d.id == id) return d;
         return null;
     }
 
@@ -119,6 +148,8 @@ public static class RescueItems
             case RescueItemId.Lifebuoy: return Need.Lifebuoy;
             case RescueItemId.Rope:     return Need.Rope;
             case RescueItemId.FirstAid: return Need.FirstAid;
+            case RescueItemId.Stretcher: return Need.Stretcher;
+            case RescueItemId.Wedge:    return Need.Wedge;
             default:                    return Need.None;
         }
     }

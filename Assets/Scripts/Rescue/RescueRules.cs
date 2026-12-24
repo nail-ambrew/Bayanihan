@@ -21,6 +21,14 @@ public class RescueRules
     public float drainTrapped = 0.16f;
     [Tooltip("On a roof, out of the water.")]
     public float drainRooftop = 0.08f;
+    [Tooltip("On land after an earthquake: in the open, at home, by smoke or fire, behind debris, pinned or cut off.")]
+    public float drainOutdoors = 0.02f;
+    public float drainAtHome = 0.03f;
+    public float drainFire = 0.10f;
+    public float drainBehindDebris = 0.04f;
+    public float drainPinned = 0.05f;
+    [Tooltip("Treated with the Botika and still waiting (missions on land).")]
+    public float treatedFactor = 0.35f;
     [Tooltip("Children tire and chill faster.")]
     public float kidFactor = 1.5f;
     public float teenFactor = 1.0f;
@@ -75,6 +83,11 @@ public class RescueRules
             case Situation.OpenWater: rate = drainOpenWater; break;
             case Situation.Clinging:  rate = drainClinging;  break;
             case Situation.Trapped:   rate = drainTrapped;   break;
+            case Situation.Outdoors:  rate = drainOutdoors;  break;
+            case Situation.AtHome:    rate = drainAtHome;    break;
+            case Situation.Fire:      rate = drainFire;      break;
+            case Situation.BehindDebris: rate = drainBehindDebris; break;
+            case Situation.Pinned:    rate = drainPinned;    break;
             default:                  rate = drainRooftop;   break;
         }
 
@@ -83,7 +96,7 @@ public class RescueRules
         if (inLiveWire) rate *= liveWireFactor;
         if (held) rate *= heldFactor;
         rate *= 1f + stormExtra * Mathf.Clamp01(storm01);
-        if (situation != Situation.Rooftop) rate *= 1f + risingWaterExtra * Mathf.Max(0f, waterRise);
+        if (situation != Situation.Rooftop && !situation.OnLand()) rate *= 1f + risingWaterExtra * Mathf.Max(0f, waterRise);
         return rate;
     }
 

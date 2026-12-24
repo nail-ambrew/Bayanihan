@@ -46,18 +46,19 @@ public class SurvivorCondition : MonoBehaviour
 
     void Update()
     {
-        if (survivor.IsRescued || Condition01 <= 0f || CutsceneHold.Active) return;   // nobody weakens during the intro
+        if (survivor.IsRescued || survivor.InCare || Condition01 <= 0f || CutsceneHold.Active) return;   // nobody weakens during the intro
 
         float rise = FloodRise.Instance != null ? FloodRise.Instance.Rise : 0f;
         float storm = weather != null ? weather.intensity : 0f;
         DrainPerMinute = Rules.DrainPerMinute(survivor.situation, Category, survivor.Injured, survivor.InLiveWire,
                                               survivor.IsHeld, storm, rise);
+        if (survivor.Treated) DrainPerMinute *= Rules.treatedFactor;
         Condition01 = Mathf.Max(0f, Condition01 - DrainPerMinute / 60f * Time.deltaTime);
         Refresh();
     }
 
     CharacterCategory Category =>
-        visual != null && visual.Character != null ? visual.Character.category : CharacterCategory.Adult;
+        visual != null && visual.Character != null ? visual.Character.category : survivor.category;
 
     void Refresh()
     {

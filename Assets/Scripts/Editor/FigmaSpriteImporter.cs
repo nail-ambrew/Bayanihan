@@ -53,11 +53,12 @@ public class FigmaSpriteImporter : AssetPostprocessor
         assets.nextArrow = Load(CategoryFolder + "icon_arrow_next.png");
         assets.modeOffline = Load(CategoryFolder + "mode_offline.png");
         assets.modeMultiplayer = Load(CategoryFolder + "mode_multiplayer.png");
-        // In the order of RescueItemId: Lifebuoy, FirstAid, Flashlight, Rope, Radio, Raincoat (no flat raincoat in Figma).
+        // In the order of RescueItemId: Lifebuoy, FirstAid, Flashlight, Rope, Radio, Raincoat (no flat raincoat in Figma), Stretcher, Wedge, Wrench.
         assets.flatItemIcons = new[]
         {
             Load(HudFolder + "icon_lifebuoy.png"), Load(HudFolder + "icon_firstaid.png"), Load(HudFolder + "icon_flashlight.png"),
-            Load(HudFolder + "icon_rope.png"), Load(HudFolder + "icon_radio.png"), null
+            Load(HudFolder + "icon_rope.png"), Load(HudFolder + "icon_radio.png"), null,
+            Load(HudFolder + "icon_stretcher.png"), Load(HudFolder + "icon_wedge.png"), Load(HudFolder + "icon_wrench.png")
         };
         EditorUtility.SetDirty(assets);
         AssetDatabase.SaveAssets();

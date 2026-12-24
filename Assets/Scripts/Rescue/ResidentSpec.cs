@@ -19,11 +19,17 @@ public class ResidentSpec
     [Tooltip("Optional: a particular person from the character library (C26...). Empty = a random one of the category.")]
     public string characterId;
     public Situation situation = Situation.OpenWater;
-    [Tooltip("What has to be packed to bring them aboard. Unchanged from before: Salbabida, Lubid, Botika.")]
+    [Tooltip("What has to be packed to bring them aboard. On the boat Salbabida, Lubid, Botika; on land Botika, Stretcher, Kalso, Radyo.")]
     public Need needs = Need.None;
+    [Tooltip("On land: the vehicles this rescue takes.")]
+    public VehicleKind vehicles = VehicleKind.None;
+    [Tooltip("On land: the id of the resident who carries this one (a baby in arms). They move together.")]
+    public string carriedBy;
     [Range(0f, 1f)] public float startCondition = 1f;
     [Tooltip("Name of the object in the Gameplay scene that marks where they wait (and which way they face).")]
     public string anchor;
+    [Tooltip("On land: what they call out when the crew first sees them. On screen only, until somebody records it.")]
+    public string call;
     [Tooltip("A line for the briefing, if there is something worth telling the crew about this resident.")]
     [TextArea(1, 3)] public string note;
 

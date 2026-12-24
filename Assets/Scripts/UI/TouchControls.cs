@@ -154,6 +154,8 @@ public class TouchControls : MonoBehaviour
         if (boatRescue == null) boatRescue = FindFirstObjectByType<BoatRescue>();
         if (tools == null) tools = FindFirstObjectByType<BoatTools>();
 
+        if (LandMission.Instance != null) { OnLand(LandMission.Instance); return; }
+
         bool aboard = player == null || player.IsMounted;
         throwButton.Show(boatRescue != null && aboard);
         light.Show(LoadoutState.Has(RescueItemId.Flashlight) && aboard);
@@ -162,6 +164,22 @@ public class TouchControls : MonoBehaviour
         light.SetOn(tools != null && tools.FlashlightOn);
         radio.SetCooldown(tools != null ? tools.RadioCooldown01 : 0f);
         if (!classic) foreach (var b in new[] { rescue, throwButton, powerCut, light, radio }) b.ShowKey(!touchOn);
+    }
+
+    /// <summary>On foot or driving: THROW is the hose or the lift, and the flashlight button is the headlights in a vehicle.</summary>
+    void OnLand(LandMission land)
+    {
+        var driving = FootRescuer.Instance != null ? FootRescuer.Instance.Vehicle : null;
+        bool hose = driving != null && driving.Hose != null, lift = driving != null && driving.Arm != null;
+        if (hose) throwButton.Say("HOSE", QuakeIcons.Drop);
+        if (lift) throwButton.Say("LIFT", QuakeIcons.Lift);
+        throwButton.Show(hose || lift);
+        light.Show(driving != null || LoadoutState.Has(RescueItemId.Flashlight));
+        light.SetOn(driving != null ? driving.HeadlightsOn : land.FlashlightOn);
+        radio.Show(LoadoutState.Has(RescueItemId.Radio));
+        radio.SetCooldown(land.RadioCooldown01);
+        powerCut.Show(land.ZoneToCut != null);
+        if (!classic) foreach (var b in new[] { rescue, throwButton, powerCut, light, radio }) b.ShowKey(!GameSettings.ShowTouchControls);
     }
 
     static void SetShown(CanvasGroup g, bool shown)
@@ -269,6 +287,15 @@ public class TouchButton : MonoBehaviour, IPointerDownHandler, IPointerUpHandler
         b.keyBadge = badge.gameObject;
         badge.gameObject.SetActive(false);
         return b;
+    }
+
+    /// <summary>Another word and icon on the same button.</summary>
+    public void Say(string word, Sprite icon)
+    {
+        if (label.text == word) return;
+        label.text = word;
+        var img = transform.Find("Icon");
+        if (img != null) img.GetComponent<Image>().sprite = icon;
     }
 
     /// <summary>Shows the key that does the same as this button (a keyboard is in use).</summary>

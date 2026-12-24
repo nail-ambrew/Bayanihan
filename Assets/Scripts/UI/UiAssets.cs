@@ -58,7 +58,7 @@ public class UiAssets : ScriptableObject
     [Tooltip("The arrow at the top left of the sign-in card.")]
     public Sprite backArrow;
 
-    [Header("Items, in the order of RescueItemId: Lifebuoy, FirstAid, Flashlight, Rope, Radio, Raincoat")]
+    [Header("Items, in the order of RescueItemId: Lifebuoy, FirstAid, Flashlight, Rope, Radio, Raincoat (the land missions' items have none: they use the flat icon on a disc)")]
     public Sprite[] itemIcons = new Sprite[6];
 
     [Header("Headers")]

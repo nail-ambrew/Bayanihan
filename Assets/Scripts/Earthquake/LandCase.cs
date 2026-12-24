@@ -1,0 +1,612 @@
+using System.Collections;
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.AI;
+
+/// <summary>Something the player can do right here with RESCUE.</summary>
+public struct LandAction
+{
+    /// <summary>What it does, after "Hold RESCUE": "to treat Rosing". Or, if blocked, the whole line saying why not.</summary>
+    public string text;
+    /// <summary>Seconds to hold. 0 = one press.</summary>
+    public float hold;
+    /// <summary>It cannot be done yet, and the text says why.</summary>
+    public bool blocked;
+    /// <summary>Down on one knee for it.</summary>
+    public bool kneel;
+    public Vector3 at;
+    public System.Action done;
+}
+
+/// <summary>
+/// One resident of a mission on land, from waiting to safe: found, checked, treated, freed, then walked, supported or carried
+/// to where their tag sends them, and registered there. It sits beside the Survivor, which keeps who they are, their needs
+/// and their condition; everything about moving them is here.
+/// </summary>
+[RequireComponent(typeof(Survivor))]
+public class LandCase : MonoBehaviour
+{
+    public enum Step { Waiting, Following, Supported, OnStretcher, Loaded, GoingIn, HandedOver, Safe }
+
+    public string id;
+    [Tooltip("The id of whoever carries this one.")]
+    public string carriedBy;
+    public VehicleKind vehicles;
+    public string note, call;
+
+    /// <summary>Everybody the mission is about.</summary>
+    public static readonly List<LandCase> All = new List<LandCase>();
+
+    public Step State { get; private set; } = Step.Waiting;
+    public Survivor Survivor { get; private set; }
+    public ResidentRecord Record => RescueManager.Instance != null && RescueManager.Instance.Roster != null ? RescueManager.Instance.Roster.Find(Survivor) : null;
+    /// <summary>Whoever carries this one in their arms, or null.</summary>
+    public LandCase Carrier { get; private set; }
+    /// <summary>The crew has reached and checked them.</summary>
+    public bool Assessed { get; private set; }
+    /// <summary>Where they are to go: set by their tag when the crew first reached them.</summary>
+    public Triage GoesTo { get; private set; }
+    /// <summary>The vehicle that freed them, for the report.</summary>
+    public VehicleKind FreedBy { get; private set; }
+    /// <summary>How they came in, for the report.</summary>
+    public bool CameByAmbulance { get; private set; }
+    public bool CameByStretcher { get; private set; }
+    public string FirstName => Survivor.DisplayName.Split(' ')[0];
+    public bool NeedsAmbulance => (vehicles & VehicleKind.Ambulance) != 0 || Survivor.NeedsStretcher;
+    /// <summary>Lying hurt, not standing.</summary>
+    public bool Lies { get; private set; }
+    /// <summary>Where vehicles and falling pieces must not go.</summary>
+    public bool IsOnTheStreet => isActiveAndEnabled && Carrier == null && State != Step.Loaded && State != Step.Safe;
+    /// <summary>The crew has them, and they still have to be given over.</summary>
+    public bool InTow => State == Step.Following || State == Step.Supported || State == Step.OnStretcher;
+
+    /// <summary>How near the crew has to be, and how near the ambulance (metres).</summary>
+    public const float Reach = 2.3f, AmbulanceNear = 12f, WavedInFrom = 20f;
+
+    readonly List<LandCase> group = new List<LandCase>();
+    CharacterAnimator anim;
+    NavMeshAgent agent;
+    HandoverPoint point;
+    Transform spot;
+    float nextPlanAt, shown, side = 1f;
+    Vector3 last;
+    GameObject bundle;
+
+    LandMission Mission => LandMission.Instance;
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    static void ResetStatics() => All.Clear();
+
+    void OnEnable() { if (!All.Contains(this)) All.Add(this); }
+    void OnDestroy() => All.Remove(this);
+
+    void Awake() => Survivor = GetComponent<Survivor>();
+
+    void Start()
+    {
+        if (!string.IsNullOrEmpty(carriedBy)) Carrier = All.Find(c => c.id == carriedBy);
+        group.Add(this);
+        foreach (var c in All) if (c != this && c.carriedBy == id) group.Add(c);
+        var visual = GetComponent<SurvivorVisual>();
+        anim = visual != null ? visual.Animator : null;
+        if (Carrier != null)
+        {
+            transform.SetParent(Carrier.transform, false);
+            transform.localPosition = Vector3.zero;
+            return;
+        }
+        if (group.Count > 1) MakeBundle();
+        Lies = Survivor.situation == Situation.Pinned;
+        if (Lies)
+        {
+            StretcherProp.LayDown(transform, anim, transform.position, transform.forward);
+            if (anim != null) anim.Overlays |= PoseOverlay.Limp;       // no waving from the ground
+        }
+        else Stand();
+        last = transform.position;
+    }
+
+    /// <summary>This one, and whoever they carry.</summary>
+    public List<LandCase> Together() => Carrier != null ? Carrier.group : group;
+
+    /// <summary>A small wrapped bundle in the crook of the arms: there is no baby in the character library, and no body is needed.</summary>
+    void MakeBundle()
+    {
+        var chest = anim != null ? anim.Bone("Chest") : null;
+        if (chest == null) return;
+        bundle = new GameObject("Bundle");
+        var cloth = ProceduralArt.Lit(new Color(0.94f, 0.86f, 0.62f));
+        Blob(new Vector3(0f, 0f, 0f), new Vector3(0.17f, 0.34f, 0.17f), 78f, cloth);
+        Blob(new Vector3(0.17f, 0.05f, 0f), new Vector3(0.14f, 0.14f, 0.14f), 0f, ProceduralArt.Lit(new Color(0.72f, 0.52f, 0.38f)));
+        Blob(new Vector3(0.19f, 0.06f, -0.02f), new Vector3(0.17f, 0.17f, 0.15f), 0f, cloth);
+    }
+
+    void Blob(Vector3 at, Vector3 size, float roll, Material material)
+    {
+        var b = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+        Destroy(b.GetComponent<Collider>());
+        b.transform.SetParent(bundle.transform, false);
+        b.transform.localPosition = at;
+        b.transform.localRotation = Quaternion.Euler(0f, 0f, roll);
+        b.transform.localScale = size;
+        b.GetComponent<Renderer>().sharedMaterial = material;
+    }
+
+    void LateUpdate()
+    {
+        if (bundle == null || anim == null) return;
+        var chest = anim.Bone("Chest");
+        float face = anim.ForwardSign();
+        bundle.transform.SetPositionAndRotation(chest.position + anim.transform.forward * (0.2f * face) + Vector3.up * 0.02f, anim.transform.rotation);
+        bundle.SetActive(anim.gameObject.activeInHierarchy);
+        anim.LeftHandPoint = bundle.transform.position - anim.transform.right * (0.1f * face) - Vector3.up * 0.07f;
+        anim.RightHandPoint = bundle.transform.position + anim.transform.right * (0.1f * face) - Vector3.up * 0.07f;
+        anim.Overlays = (anim.Overlays | PoseOverlay.HoldOn) & ~PoseOverlay.WaveForHelp;
+    }
+
+    // ------------------------------------------------------------------ what the crew can do
+    /// <summary>The next thing to do for them, if the crew stands close enough.</summary>
+    public bool Offer(FootRescuer by, out LandAction a)
+    {
+        a = default;
+        if (State != Step.Waiting || Carrier != null) return false;
+        var held = Obstacle.Holding(id);
+        bool shut = held != null && held.shutsThemIn;
+        Vector3 at = shut ? held.StandAt : Middle;
+        Vector3 d = by.transform.position - at;
+        d.y = 0f;
+        float near = shut ? 5f : Reach;
+        if (d.sqrMagnitude > near * near) return false;
+        a.at = at;
+
+        if (shut) return Block(ref a, held.Hint);
+        if (!Assessed)
+        {
+            a.text = "to check on " + FirstName;
+            a.hold = 0.8f;
+            a.kneel = Lies;
+            a.done = Assess;
+            return true;
+        }
+        if (Survivor.InLiveWire) return Block(ref a, "Live line - have the power cut first");
+        if (Survivor.Injured && !Survivor.Treated)
+        {
+            if (!LoadoutState.Has(RescueItemId.FirstAid)) return Block(ref a, FirstName + " is hurt - no Botika packed to treat them");
+            a.text = "to treat " + FirstName;
+            a.hold = 2.5f;
+            a.kneel = true;
+            a.done = Treat;
+            return true;
+        }
+        if (held != null) return Block(ref a, held.Hint);
+        if (Survivor.NeedsStretcher && !LoadoutState.Has(RescueItemId.Stretcher))
+            return Block(ref a, FirstName + " cannot be moved without a Stretcher - none packed");
+
+        if (NeedsAmbulance)
+        {
+            var ambulance = LandMission.Vehicle(VehicleKind.Ambulance);
+            if (ambulance == null || ambulance.DistanceTo(Middle) > AmbulanceNear)
+                return Block(ref a, FirstName + " cannot walk far - bring the ambulance closer");
+            if (ambulance.IsFull) return Block(ref a, "The ambulance is full - hand over first, then come back for " + FirstName);
+        }
+        if (Survivor.NeedsStretcher)
+        {
+            a.text = "to put " + FirstName + " on the Stretcher";
+            a.hold = 2f;
+            a.kneel = true;
+            a.done = PickUp;
+        }
+        else if (NeedsAmbulance) { a.text = "to help " + FirstName + " up"; a.hold = 0.8f; a.done = Support; }
+        else { a.text = "to lead " + FirstName + " out"; a.hold = 0.5f; a.done = Follow; }
+        return true;
+    }
+
+    static bool Block(ref LandAction a, string why)
+    {
+        a.blocked = true;
+        a.text = why;
+        return true;
+    }
+
+    /// <summary>The middle of them: of the body, if they lie down.</summary>
+    public Vector3 Middle => Lies ? transform.position + transform.up * 0.85f : transform.position;
+
+    void Assess()
+    {
+        // They go by the most urgent of those who move together.
+        GoesTo = Triage.Green;
+        foreach (var c in Together())
+        {
+            c.Survivor.Discovered = true;
+            if (c.Survivor.Triage > GoesTo) GoesTo = c.Survivor.Triage;
+        }
+        foreach (var c in Together()) { c.Assessed = true; c.GoesTo = GoesTo; }
+        var to = HandoverPoint.For(GoesTo);
+        Mission.SetStatus(FirstName + " · " + TriageStyle.Label(GoesTo) + (string.IsNullOrEmpty(note) ? "" : " · " + note)
+                          + (to != null ? ". To " + to.displayName : ""), 3.5f);
+    }
+
+    void Treat()
+    {
+        Survivor.Treated = true;
+        LoadoutState.RegisterUse(RescueItemId.FirstAid);
+        if (anim != null) anim.SpeedScale = 0.85f;
+        Mission.SetStatus(FirstName + " is treated and holding on.", 2.5f);
+    }
+
+    /// <summary>Whatever held them is out of the way.</summary>
+    public void Freed(Obstacle by)
+    {
+        FreedBy |= by.ClearedBy;
+        Survivor.situation = Situation.Outdoors;
+        if (by.comeOutTo == null || Carrier != null) return;
+        StartCoroutine(ComeOut(by.comeOutTo.position + by.comeOutTo.right * ((id.Length % 2 == 0 ? 0.5f : -0.5f) * (by.holds.Length > 1 ? 1f : 0f)), by.comeOutTo.forward));
+    }
+
+    IEnumerator ComeOut(Vector3 to, Vector3 facing)
+    {
+        yield return new WaitForSeconds(0.6f);
+        yield return WalkStraight(to, 1.3f, () => State == Step.Waiting);
+        if (State != Step.Waiting) yield break;
+        transform.rotation = Quaternion.LookRotation(facing);
+        SetAnim(false);
+    }
+
+    // ------------------------------------------------------------------ taken along
+    void TakeAlong()
+    {
+        // The most urgent of them first: a mother is not passed over for her own baby.
+        var all = new List<LandCase>(Together());
+        all.Sort((a, b) => b.Survivor.Triage.CompareTo(a.Survivor.Triage));
+        foreach (var c in all) c.Survivor.TakeIntoCare();
+        var visual = GetComponent<SurvivorVisual>();
+        if (visual != null && visual.Animator != null) visual.Release();
+        if (anim != null) anim.Overlays &= ~PoseOverlay.Limp;
+        last = transform.position;
+    }
+
+    void Go(Step to) { foreach (var c in Together()) c.State = to; }
+
+    /// <summary>On their feet, on level ground, the body facing the way the object does.</summary>
+    void Stand()
+    {
+        Lies = false;
+        Vector3 f = Vector3.ProjectOnPlane(transform.forward, Vector3.up);
+        if (f.sqrMagnitude < 0.01f) f = Vector3.ProjectOnPlane(transform.up, Vector3.up);
+        transform.rotation = Quaternion.LookRotation(f);
+        if (anim == null) return;
+        anim.transform.localPosition = Vector3.zero;
+        anim.transform.localRotation = anim.ForwardSign() < 0f ? Quaternion.Euler(0f, 180f, 0f) : Quaternion.identity;
+    }
+
+    void Follow()
+    {
+        TakeAlong();
+        Go(Step.Following);
+        Walk(true);
+        Mission.SetStatus(FirstName + " is with you. " + Where, 3f);
+    }
+
+    void Support()
+    {
+        TakeAlong();
+        Go(Step.Supported);
+        var by = FootRescuer.Instance.transform;
+        side = Vector3.Dot(transform.position - by.position, by.right) >= 0f ? 1f : -1f;
+        Mission.Burden = this;
+        Mission.SetStatus("Walk " + FirstName + " to the back of the ambulance", 3f);
+    }
+
+    void PickUp()
+    {
+        TakeAlong();
+        Go(Step.OnStretcher);
+        CameByStretcher = true;
+        LoadoutState.RegisterUse(RescueItemId.Stretcher);
+        var player = FootRescuer.Instance;
+        var stretcher = Mission.Stretcher;
+        Mission.Burden = this;
+        stretcher.gameObject.SetActive(true);
+        heading = player.transform.eulerAngles.y;
+        Mission.partner.Carrying = stretcher;
+        Mission.SetStatus("Carry " + FirstName + " to the back of the ambulance", 3f);
+    }
+
+    float heading;
+    string Where { get { var p = HandoverPoint.For(GoesTo); return p != null ? "Bring them to " + p.displayName + "." : ""; } }
+
+    /// <summary>Set down gently where the crew stands. They keep their tag, their treatment and their place in the queue.</summary>
+    public void SetDown()
+    {
+        LetGo();
+        Lies = CameByStretcher;
+        if (Lies) StretcherProp.LayDown(transform, anim, Ground(transform.position), Vector3.ProjectOnPlane(transform.up, Vector3.up).normalized);
+        else Stand();
+        Go(Step.Waiting);
+        SetAnim(false);
+    }
+
+    void LetGo()
+    {
+        if (Mission.Burden == this) Mission.Burden = null;
+        if (State == Step.OnStretcher)
+        {
+            Mission.Stretcher.gameObject.SetActive(false);
+            Mission.partner.Carrying = null;
+        }
+        if (anim != null) anim.Overlays &= ~(PoseOverlay.Support | PoseOverlay.Limp);
+        if (FootRescuer.Instance.Animator != null) FootRescuer.Instance.Animator.Overlays &= ~(PoseOverlay.Support | PoseOverlay.Carry);
+    }
+
+    /// <summary>Into the back of the ambulance.</summary>
+    public void Load(RescueVehicle ambulance)
+    {
+        if (ambulance.IsFull) return;
+        bool onStretcher = State == Step.OnStretcher;
+        LetGo();
+        Walk(false);
+        Lies = onStretcher;
+        CameByAmbulance = true;
+        ambulance.Patients.Add(this);
+        ambulance.OpenDoors(1.6f);
+        Go(Step.Loaded);
+        transform.SetParent(ambulance.transform, true);
+        ShowBody(false);
+        QuakeSounds.At(QuakeSound.Debris, ambulance.RearPoint, 0.4f);
+        Mission.SetStatus(FirstName + " is aboard. " + Where, 3f);
+    }
+
+    /// <summary>Out of the ambulance or off the crew's hands, at the place that takes them.</summary>
+    public void HandOver(HandoverPoint at, RescueVehicle from)
+    {
+        bool lies = Lies || State == Step.OnStretcher;
+        if (from != null)
+        {
+            from.Patients.Remove(this);
+            from.OpenDoors(1.6f);
+            transform.SetParent(null, true);
+            transform.position = Ground(from.RearPoint);
+            transform.rotation = from.transform.rotation;
+        }
+        else LetGo();
+        ShowBody(true);
+        point = at;
+        spot = at.NextSpot();
+        foreach (var c in Together()) RescueManager.Instance.OnDroppedOff(c.Survivor);
+        Record.landedAs = transform;
+        foreach (var c in Together()) c.Record.landedAs = transform;
+        if (lies)
+        {
+            Go(Step.HandedOver);
+            Lies = true;
+            StretcherProp.LayDown(transform, anim, Ground(spot.position), spot.forward);
+            SetAnim(false);
+            at.Receive(this);
+            return;
+        }
+        Stand();
+        Lies = false;
+        Go(Step.GoingIn);
+        if (Survivor.Injured && anim != null) anim.Overlays |= PoseOverlay.Limp;
+        Walk(true);
+    }
+
+    static Vector3 Ground(Vector3 p) =>
+        NavMesh.SamplePosition(p, out var hit, 4f, NavMesh.AllAreas) ? hit.position : p;
+
+    void ShowBody(bool shown)
+    {
+        if (anim != null) anim.gameObject.SetActive(shown);
+        if (bundle != null) bundle.SetActive(shown);
+    }
+
+    /// <summary>Their own legs on or off.</summary>
+    void Walk(bool on)
+    {
+        if (!on) { if (agent != null) agent.enabled = false; return; }
+        if (agent == null)
+        {
+            agent = gameObject.AddComponent<NavMeshAgent>();
+            agent.radius = 0.25f;
+            agent.height = 1.6f;
+            agent.acceleration = 10f;
+            agent.angularSpeed = 420f;
+            agent.avoidancePriority = 70;
+        }
+        agent.enabled = false;
+        transform.position = Ground(transform.position);
+        agent.enabled = true;
+        nextPlanAt = 0f;
+    }
+
+    // ------------------------------------------------------------------ each frame
+    void Update()
+    {
+        if (Carrier != null || !Started) return;
+        switch (State)
+        {
+            case Step.Following: FollowPlayer(); break;
+            case Step.Supported: BesidePlayer(); break;
+            case Step.OnStretcher: BetweenThem(); break;
+            case Step.GoingIn: WalkIn(); break;
+            default: return;
+        }
+        Stride();
+    }
+
+    bool Started => group.Count > 0;
+
+    void FollowPlayer()
+    {
+        var player = FootRescuer.Instance;
+        var to = HandoverPoint.For(GoesTo);
+        var hall = HandoverPoint.For(Triage.Yellow);
+        // Near the hall or their own place somebody waves them in, and they manage the rest alone.
+        if ((to != null && to.DistanceTo(transform.position) < WavedInFrom) || (hall != null && hall.DistanceTo(transform.position) < WavedInFrom))
+        {
+            point = to;
+            spot = to.NextSpot();
+            foreach (var c in Together()) RescueManager.Instance.OnDroppedOff(c.Survivor);
+            foreach (var c in Together()) c.Record.landedAs = transform;
+            Go(Step.GoingIn);
+            nextPlanAt = 0f;
+            inBy = Time.time + 40f;
+            Mission.SetStatus("A volunteer waves " + FirstName + " in. Go on.", 3f);
+            return;
+        }
+        if (Time.time < nextPlanAt) return;
+        nextPlanAt = Time.time + 0.3f;
+        if (agent == null || !agent.isOnNavMesh) { Walk(true); return; }
+        // They wait where they are while the crew drives off.
+        if (player.IsMounted) { agent.ResetPath(); return; }
+        Vector3 d = player.transform.position - transform.position;
+        float away = d.magnitude;
+        agent.speed = Aftershock.Shaking ? 0.6f : Mathf.Clamp(player.Speed + (away > 4f ? 0.8f : 0f), 1.4f, 3.4f);
+        if (away > 2.4f) agent.SetDestination(player.transform.position - d.normalized * 1.6f);
+        else agent.ResetPath();
+    }
+
+    float inBy;
+
+    void WalkIn()
+    {
+        // Whatever is in the way, they are written down in the end.
+        bool late = Time.time > inBy;
+        if (!late && (agent == null || !agent.isOnNavMesh)) { Walk(true); return; }
+        if (!late) agent.speed = Aftershock.Shaking ? 0.6f : (anim != null && (anim.Overlays & PoseOverlay.Limp) != 0) ? 1.3f : 2.3f;
+        if (!late && Time.time >= nextPlanAt) { nextPlanAt = Time.time + 1f; agent.SetDestination(spot.position); }
+        Vector3 d = transform.position - spot.position;
+        d.y = 0f;
+        bool there = late || d.sqrMagnitude < 0.8f * 0.8f || (d.sqrMagnitude < 9f && !agent.pathPending && agent.hasPath && agent.velocity.sqrMagnitude < 0.01f && agent.remainingDistance < 0.6f);
+        if (!there) return;
+        Walk(false);
+        Go(Step.HandedOver);
+        transform.rotation = spot.rotation;
+        SetAnim(false);
+        point.Receive(this);
+    }
+
+    /// <summary>An arm over the player's shoulder, step for step.</summary>
+    void BesidePlayer()
+    {
+        var player = FootRescuer.Instance;
+        player.SpeedLimit = Mathf.Min(player.SpeedLimit, player.supportSpeed);
+        Vector3 want = player.transform.position + player.transform.right * (0.48f * side);
+        transform.position = Vector3.Lerp(transform.position, want, 1f - Mathf.Exp(-14f * Time.deltaTime));
+        transform.rotation = player.transform.rotation;
+        var neck = player.Animator != null ? player.Animator.Bone("Neck") : null;
+        if (anim != null && neck != null) { anim.LookTarget = neck.position; anim.Overlays |= PoseOverlay.Support; }
+        var theirs = anim != null ? anim.Bone("Spine") : null;
+        if (player.Animator != null && theirs != null) { player.Animator.LookTarget = theirs.position; player.Animator.Overlays |= PoseOverlay.Support; }
+    }
+
+    /// <summary>On the stretcher: the player behind, the partner in front.</summary>
+    void BetweenThem()
+    {
+        var player = FootRescuer.Instance;
+        var stretcher = Mission.Stretcher;
+        player.SpeedLimit = Mathf.Min(player.SpeedLimit, player.carrySpeed);
+        heading = Mathf.LerpAngle(heading, player.transform.eulerAngles.y, 1f - Mathf.Exp(-5f * Time.deltaTime));
+        Vector3 way = Quaternion.Euler(0f, heading, 0f) * Vector3.forward;
+        Vector3 middle = player.transform.position + way * StretcherProp.End;
+        stretcher.transform.SetPositionAndRotation(middle + Vector3.up * StretcherProp.Carried, Quaternion.LookRotation(way));
+        stretcher.Hold(player.Animator, -1);
+        stretcher.Lay(transform, anim);
+        var partner = Mission.partner.transform;
+        Vector3 front = Ground(middle + way * StretcherProp.End);
+        partner.SetPositionAndRotation(Vector3.Lerp(partner.position, front, 1f - Mathf.Exp(-12f * Time.deltaTime)), Quaternion.LookRotation(way));
+    }
+
+    void Stride()
+    {
+        if (anim == null || Time.deltaTime <= 0f) return;
+        float speed = Vector3.ProjectOnPlane(transform.position - last, Vector3.up).magnitude / Time.deltaTime;
+        last = transform.position;
+        shown = Mathf.Lerp(shown, Mathf.Min(speed, 6f), 1f - Mathf.Exp(-10f * Time.deltaTime));
+        bool walks = State != Step.OnStretcher && shown > 0.2f;
+        anim.Play(walks ? CharacterPose.Walk : CharacterPose.Idle);
+        anim.SpeedScale = walks ? Mathf.Clamp(shown / 1.5f, 0.6f, 2f) : 0.8f;
+    }
+
+    void SetAnim(bool walking)
+    {
+        if (anim == null) return;
+        anim.Play(walking ? CharacterPose.Walk : CharacterPose.Idle);
+        anim.SpeedScale = walking ? 1f : 0.85f;
+    }
+
+    // ------------------------------------------------------------------ in
+    /// <summary>The last few steps, once they are on the list: on their own feet, or carried by two of the staff.</summary>
+    public IEnumerator GoInto(Vector3 to, HandoverPoint at)
+    {
+        if (Lies && at.staff.Length >= 2) yield return CarriedIn(to, at.staff[0], at.staff[1]);
+        else
+        {
+            if (Lies) Stand();
+            if (anim != null && !Survivor.Injured) { anim.Overlays |= PoseOverlay.WaveForHelp; yield return new WaitForSeconds(0.9f); anim.Overlays &= ~PoseOverlay.WaveForHelp; }
+            yield return WalkStraight(to, 1.5f, () => true);
+        }
+        Go(Step.Safe);
+        if (at.staysInSight) { SetAnim(false); if (anim != null) anim.Overlays |= PoseOverlay.Seated; }
+        else ShowBody(false);
+    }
+
+    IEnumerator CarriedIn(Vector3 to, Neighbour front, Neighbour back)
+    {
+        // The one before is still being carried in.
+        while (front.Working || back.Working) yield return null;
+        front.Working = back.Working = true;
+        Vector3 frontHome = front.transform.position, backHome = back.transform.position;
+        Quaternion frontFacing = front.transform.rotation, backFacing = back.transform.rotation;
+        var stretcher = StretcherProp.Create(Mission.stretcherModel);
+        stretcher.gameObject.SetActive(true);
+        Vector3 middle = Middle, way = to - middle;
+        way.y = 0f;
+        float distance = way.magnitude;
+        way = distance > 0.1f ? way / distance : transform.forward;
+        for (float t = 0f; t < distance; t += 1.4f * Time.deltaTime)
+        {
+            Vector3 p = middle + way * t;
+            stretcher.transform.SetPositionAndRotation(p + Vector3.up * StretcherProp.Carried, Quaternion.LookRotation(way));
+            stretcher.Lay(transform, anim);
+            Bear(front, stretcher, p + way * StretcherProp.End, way, 1);
+            Bear(back, stretcher, p - way * StretcherProp.End, way, -1);
+            yield return null;
+        }
+        Destroy(stretcher.gameObject);
+        foreach (var n in new[] { front, back })
+        {
+            n.Working = false;
+            if (n.Animator == null) continue;
+            n.Animator.Overlays &= ~PoseOverlay.Carry;
+            n.Animator.Play(CharacterPose.Idle);
+        }
+        front.transform.SetPositionAndRotation(frontHome, frontFacing);
+        back.transform.SetPositionAndRotation(backHome, backFacing);
+    }
+
+    static void Bear(Neighbour who, StretcherProp stretcher, Vector3 at, Vector3 way, int end)
+    {
+        who.transform.SetPositionAndRotation(at, Quaternion.LookRotation(way));
+        if (who.Animator == null) return;
+        who.Animator.Play(CharacterPose.Walk);
+        stretcher.Hold(who.Animator, end);
+    }
+
+    IEnumerator WalkStraight(Vector3 to, float speed, System.Func<bool> goOn)
+    {
+        Walk(false);
+        SetAnim(true);
+        while (goOn())
+        {
+            Vector3 d = to - transform.position;
+            Vector3 flat = new Vector3(d.x, 0f, d.z);
+            if (flat.sqrMagnitude < 0.0025f) break;
+            transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(flat), 1f - Mathf.Exp(-10f * Time.deltaTime));
+            transform.position = Vector3.MoveTowards(transform.position, to, speed * Time.deltaTime);
+            yield return null;
+        }
+        SetAnim(false);
+        last = transform.position;
+    }
+}

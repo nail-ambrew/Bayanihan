@@ -245,6 +245,7 @@ public class SurvivorVisual : MonoBehaviour
     /// <summary>Where help is: the swimmer if the player is in the water, otherwise the boat.</summary>
     Vector3 RescuerPosition()
     {
+        if (FootRescuer.Instance != null) return FootRescuer.Instance.EyePoint;
         if (player != null && !player.IsMounted) return player.transform.position + Vector3.up * 0.3f;
         if (boat != null) return boat.transform.position + Vector3.up * 1.2f;
         return transform.position;

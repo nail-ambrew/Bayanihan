@@ -34,6 +34,7 @@ public static class GreeneryBuilder
         public float[] room;                // metres to the nearest thing that is not open ground
         public MapHeightField field;
         public float ground;
+        public float drained;               // metres the flood stands lower than in the flood mission: what grows where goes by the depth
         public readonly Dictionary<Vector2Int, List<Vector3>> placed = new Dictionary<Vector2Int, List<Vector3>>();    // x, z, radius
         public System.Random random = new System.Random(6011);
 
@@ -62,7 +63,10 @@ public static class GreeneryBuilder
         }
     }
 
-    public static string Build(Scene scene, BarangayMockSettings settings)
+    /// <param name="within">Only this part of the map (world x, z), or null for all of it.</param>
+    /// <param name="keepOut">Ground that is not to be planted, or null.</param>
+    /// <param name="drained">How far the flood has gone down, for a map that is dry: plants choose their ground by its depth.</param>
+    public static string Build(Scene scene, BarangayMockSettings settings, Rect? within = null, System.Func<Vector2, bool> keepOut = null, float drained = 0f)
     {
         var root = scene.GetRootGameObjects().FirstOrDefault(g => g.name == "BarangayMock");
         var foliage = root != null ? root.transform.Find(FoliageBuilder.GroupName) : null;
@@ -71,7 +75,7 @@ public static class GreeneryBuilder
         if (old != null) Object.DestroyImmediate(old.gameObject);
         Physics.SyncTransforms();
 
-        var land = Survey(scene, settings, root.transform);
+        var land = Survey(scene, settings, root.transform, within, keepOut, drained);
         int cut = ClearOld(foliage);
 
         var holder = new GameObject(FieldName);
@@ -109,7 +113,7 @@ public static class GreeneryBuilder
 
     static readonly RaycastHit[] hits = new RaycastHit[32];
 
-    static Land Survey(Scene scene, BarangayMockSettings settings, Transform root)
+    static Land Survey(Scene scene, BarangayMockSettings settings, Transform root, Rect? within, System.Func<Vector2, bool> keepOut, float drained)
     {
         var layout = settings.Layout;
         var lib = settings.library;
@@ -117,7 +121,7 @@ public static class GreeneryBuilder
         var edge = MabuhayLevelBuilder.EdgeArea(settings, layout);
         var l = new Land
         {
-            area = Rect.MinMaxRect(edge.xMin * scale, edge.yMin * scale, edge.xMax * scale, edge.yMax * scale), ground = root.position.y,
+            area = within ?? Rect.MinMaxRect(edge.xMin * scale, edge.yMin * scale, edge.xMax * scale, edge.yMax * scale), ground = root.position.y, drained = drained,
             field = AssetDatabase.LoadAssetAtPath<MapHeightField>(settings.generatedFolder + "/" + TerrainBuilder.FieldName),
         };
         l.w = Mathf.CeilToInt(l.area.width / Cell);
@@ -140,7 +144,7 @@ public static class GreeneryBuilder
                 top = hits[k].point.y;
                 ground = soil.Contains(hits[k].collider);
             }
-            l.open[i] = ground;
+            l.open[i] = ground && (keepOut == null || !keepOut(p));
         }
 
         UnderEaves(l, soil);
@@ -190,7 +194,7 @@ public static class GreeneryBuilder
             var box = MapGeometry.BoundsOf(m.footprint);
             for (float x = box.xMin * scale; x <= box.xMax * scale; x += Cell)
                 for (float y = box.yMin * scale; y <= box.yMax * scale; y += Cell)
-                { int i = l.At(new Vector2(x, y)); if (i >= 0 && l.Y(l.Centre(i)) > -0.05f && (toHouse[i] < 9f || l.room[i] < 5f) && MapGeometry.Contains(m.footprint, new Vector2(x, y) / scale)) l.quiet[i] = true; }
+                { int i = l.At(new Vector2(x, y)); if (i >= 0 && l.Y(l.Centre(i)) + l.drained > -0.05f && (toHouse[i] < 9f || l.room[i] < 5f) && MapGeometry.Contains(m.footprint, new Vector2(x, y) / scale)) l.quiet[i] = true; }
         }
         yards = toHouse;
         return l;
@@ -281,7 +285,7 @@ public static class GreeneryBuilder
     /// </summary>
     static int Choose(Land l, GreenUse use, Vector2 at, float room, bool low)
     {
-        float y = l.Y(at), a = Noise(at, 34f, 311f), b = Noise(at, 21f, 97f), total = 0f;
+        float y = l.Y(at) + l.drained, a = Noise(at, 34f, 311f), b = Noise(at, 21f, 97f), total = 0f;
         bool stray = l.R() < 0.14f;
         var kinds = GreeneryPlants.All;
         var chance = new float[kinds.Length];

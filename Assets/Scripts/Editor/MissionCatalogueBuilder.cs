@@ -3,8 +3,8 @@ using UnityEngine;
 
 /// <summary>
 /// Builds the Category and Mission catalogue in Assets/Resources/MissionSelect: Flood, Earthquake and Fire (in that
-/// order), two missions each. Flood Mission 1 opens the existing flood rescue (through the Loadout); the rest are blank
-/// placeholders until they are made. Re-running it keeps the assets' GUIDs and overwrites their values.
+/// order), two missions each. Flood Mission 1 opens the flood rescue and Earthquake Mission 1 the earthquake one (both through
+/// the Loadout); the rest are blank placeholders until they are made. Re-running it keeps the assets' GUIDs and overwrites their values.
 /// </summary>
 public static class MissionCatalogueBuilder
 {
@@ -20,7 +20,7 @@ public static class MissionCatalogueBuilder
         var flood2 = Mission("flood_2", "MISSION 2", "mission_flood_2", "");
         Category("flood", "FLOOD", "cat_flood", 0, flood1, flood2);
         Category("earthquake", "EARTHQUAKE", "cat_earthquake", 1,
-                 Mission("earthquake_1", "MISSION 1", null, ""), Mission("earthquake_2", "MISSION 2", null, ""));
+                 Mission("earthquake_1", "MISSION 1", null, SceneFlow.Loadout, MapChoice.QuakeId), Mission("earthquake_2", "MISSION 2", null, ""));
         Category("fire", "FIRE", "cat_fire", 2,
                  Mission("fire_1", "MISSION 1", null, ""), Mission("fire_2", "MISSION 2", null, ""));
         AssetDatabase.SaveAssets();
@@ -35,13 +35,14 @@ public static class MissionCatalogueBuilder
         return a;
     }
 
-    static MissionEntry Mission(string id, string name, string image, string scene)
+    static MissionEntry Mission(string id, string name, string image, string scene, string mapId = "")
     {
         var m = Asset<MissionEntry>("Mission_" + id);
         m.id = id;
         m.displayName = name;
         m.image = image != null ? AssetDatabase.LoadAssetAtPath<Sprite>(Art + image + ".png") : null;
         m.scene = scene;
+        m.mapId = mapId;
         EditorUtility.SetDirty(m);
         return m;
     }

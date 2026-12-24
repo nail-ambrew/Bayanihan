@@ -76,7 +76,7 @@ public class MabuhayMissionTests
     public void It_mixes_every_situation_and_every_need_and_keeps_the_families_together()
     {
         var def = Mabuhay();
-        foreach (Situation situation in System.Enum.GetValues(typeof(Situation)))
+        foreach (var situation in System.Enum.GetValues(typeof(Situation)).Cast<Situation>().Where(s => !s.OnLand()))
             Assert.Greater(def.Count(situation), 0, "nobody is " + situation);
         Assert.Greater(def.CountNeeding(Need.Lifebuoy), 0);
         Assert.Greater(def.CountNeeding(Need.Rope), 0);

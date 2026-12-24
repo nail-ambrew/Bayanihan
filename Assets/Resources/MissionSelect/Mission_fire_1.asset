@@ -16,3 +16,4 @@ MonoBehaviour:
   displayName: MISSION 1
   image: {fileID: 0}
   scene: 
+  mapId: 

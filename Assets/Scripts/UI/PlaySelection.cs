@@ -106,7 +106,11 @@ public class PlaySelection : MonoBehaviour
             case Step.Mission:
                 var mission = category.missions[picked];
                 if (mission.IsPlaceholder) { blankFrom = Step.Mission; Show(Step.Blank, picked); }
-                else SceneFlow.Load(mission.scene);
+                else
+                {
+                    MapChoice.SelectForMission(mission.mapId);      // before the loading screen, whose tip is the mission's
+                    SceneFlow.Load(mission.scene);
+                }
                 break;
         }
     }
