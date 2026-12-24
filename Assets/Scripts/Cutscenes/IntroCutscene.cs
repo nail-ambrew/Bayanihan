@@ -101,6 +101,7 @@ public class IntroCutscene : MonoBehaviour
         if (cues != null) cues.Cue += OnCue;
 
         manager.Finished += OnFinished;
+        CutsceneHold.Begin();                   // its limit counts from here: on a slow phone, loading would use up what the film needs
         manager.Play();
         Started = true;
         ScreenFade.In(0.6f);

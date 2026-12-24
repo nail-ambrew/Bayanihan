@@ -51,6 +51,18 @@ public class IntroCutsceneTests
     static IntroCutscene Intro => IntroCutscene.Current;
 
     [UnityTest]
+    public IEnumerator A_slow_load_does_not_use_up_the_time_the_film_needs()
+    {
+        // As on a weak phone: the film's scene takes two seconds more.
+        UnityEngine.Events.UnityAction<Scene, LoadSceneMode> slow = (s, m) => { if (m == LoadSceneMode.Additive) System.Threading.Thread.Sleep(2000); };
+        SceneManager.sceneLoaded += slow;
+        yield return LaunchWithIntro();
+        SceneManager.sceneLoaded -= slow;
+        Assert.IsTrue(CutsceneHold.Active);
+        Assert.Less(CutsceneHold.HeldFor, 1f, "the hold's limit counts from the film, or the mission starts under it");
+    }
+
+    [UnityTest]
     public IEnumerator The_intro_starts_over_a_held_mission_with_skip_on_screen()
     {
         yield return LaunchWithIntro();
@@ -185,14 +197,18 @@ public class IntroCutsceneTests
         Assert.GreaterOrEqual(Intro.BeatsSeen.Count, 5, "all five beats played");
         CollectionAssert.AreEqual(Intro.BeatsSeen.OrderBy(b => b).ToList(), Intro.BeatsSeen, "in order");
 
-        // Across the hand-over and a second after it, the camera moves smoothly: no cut, no pop.
+        // Across the hand-over and a second after it, the camera moves smoothly: no cut, no pop. The film flies at some 9 m/s, so
+        // what it covers in a slow frame is no jump; the camera shows a slow frame one frame late.
+        const float flight = 12f;
+        float before = Time.deltaTime;
         var jumps = new List<float>();
         Vector3 last = cam.position;
         float until = Time.unscaledTime + 2.5f;
         while (Time.unscaledTime < until)
         {
             yield return null;
-            jumps.Add(Vector3.Distance(last, cam.position));
+            jumps.Add(Vector3.Distance(last, cam.position) - flight * Mathf.Max(Time.deltaTime, before));
+            before = Time.deltaTime;
             last = cam.position;
         }
         Assert.IsFalse(CutsceneHold.Active, "the mission has started");

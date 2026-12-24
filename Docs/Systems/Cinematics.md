@@ -19,8 +19,8 @@ and placeholders: `Assets/Cutscenes/REPORT.md`.
   flood climb, controls and HUD; `IntroCutscene` binds the Timeline to the map at runtime and lands on the gameplay
   camera (whichever of the boat's or the swimmer's camera is live).
 - **SKIP** on every real cutscene (the loadout's 2 s READY is not one, so it has none) (button, Esc, Space, Enter, gamepad Start/B): 0.3 s fade, then hand-over. Watchdogs: 3 s stall,
-  length + 5 s, intro start 8 s, hold 60 s (the film is 55 s, so there is little margin: keep it under about 57 s or raise
-  `CutsceneHold.MaxSeconds`).
+  length + 5 s, intro start 8 s, hold 60 s, counted from the film's first frame and not from the loading (the film is 55 s: keep it under
+  about 57 s or raise `CutsceneHold.MaxSeconds`).
 - **Settings**: Play Intro (on), Reduce Motion (off), Subtitles (on). Lightning ≤ 3 flashes/s (`FlashLimiter`).
 - **Flood level**: `FloodLevel.Offset` (0 = mission level, -0.92 = just over the ground).
 - **Water**: `Water_Mabuhay.mat` uses `Bayanihan/FloodWater` (edge foam needs the depth texture: always on for PC; on phones only in the missions, on Medium and High).

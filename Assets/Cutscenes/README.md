@@ -65,7 +65,7 @@ Lightning never flashes more than **3 times a second** (`FlashLimiter`).
   the spoken lines (`Lines`) and the cues (who is where, the photo, the shanty) are in `FillTimeline`. Then Bayanihan >
   Cutscenes > Build Intro. Every shot's camera is kept out of walls by the builder (`Clear`: it raises a camera that is inside a house
   or cannot see its subject); the build log lists any shot it could not fix. Keep the film under about 57 s: `CutsceneHold` lets go
-  after 60 s (`MaxSeconds`).
+  60 s (`MaxSeconds`) after the film has started.
 - **Menu**: edit `Shots`, the `Add(...)` calls and `StillFrame` in `MenuCinematicBuilder.cs`, then Build Menu Cinematic.
 - For a one-off try-out you can drag clips in the Timeline window (Window > Sequencing > Timeline, select the
   `IntroDirector` or `MenuDirector`), but a rebuild puts the builder's times back.
