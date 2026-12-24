@@ -101,8 +101,10 @@ walls about 200, the row houses about 150; triangles are spread over the terrain
 Halving the far clip again saves little (100 m: 377k triangles, 1,355 draw calls), so the far clip is not the limit.
 
 Still to do:
-- **No frame times from a phone.** Android and iOS build support are installed, and an Android build was made on 20 November 2026
-  (311 MB, before the street models), but nothing in the repo records how it ran. Make a development build and measure it on a real low-end
-  phone, on Low first. Editor numbers are counts, not frame times.
+- **No frame times from a phone.** Android and iOS build support are installed, and a development build of `b26818f` was made on 24 December
+  2026 (`../Builds/Bayanihan-dev-2026-12-24.apk`, arm64, Android 7.1 and up), but it has not run on a phone yet. Measure it on a real low-end phone, on Low first.
+  Editor numbers are counts, not frame times.
+- **The Android build is big: 645 MB** (311 MB in November, before the street models). The flood's scene alone unpacks to 424 MB and the
+  earthquake's to 258 MB, which a phone with little memory may not take. Watch memory in the first test.
 - Low is above the 100–300 draw calls a very weak phone wants. The next levers are content work: merge the compound
   walls per block, give the boat and the residents fewer materials, and fewer plant kinds per tile.
