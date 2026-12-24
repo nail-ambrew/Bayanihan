@@ -91,6 +91,8 @@ Packages/packages-lock.json linguist-generated
 *.ma                    lfs
 *.max                   lfs
 *.mb                    lfs
+# The vehicles; the older .glb files are in git itself, and moving them would rewrite history.
+"Assets/3D Models/Vehicles/*.glb" lfs
 *.obj                   lfs
 *.ply                   lfs
 *.skp                   lfs
