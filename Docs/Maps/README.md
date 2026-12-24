@@ -167,6 +167,8 @@ The flood-rescue mission can be played on this map, in `Assets/Scenes/Maps/Mabuh
 
 **Checks.** `MabuhaySmokeTests`, `MabuhayLevelTests`, `MabuhayFlowTests` and `MapChoiceFlowTests` run in PlayMode. `MapChoiceTests`, `MabuhayMissionTests` and `BoatReachTests` run in EditMode. The level tests ask the physics engine where a boat can go (`BoatReach`), so they hold whatever the map is built from.
 
+**Roads.** The last step of the build, `RoadClearer` (also **Bayanihan > Roads > Clear the Carriageways**), presses down what comes up through a road and moves the corners of plain blocks off it. **Bayanihan > Roads > Check the Map** (`MapCheck`) then walks every named street and names each hole, blocked lane, step, missing part and buried or floating house; `MapCheckTests` keeps both maps at none.
+
 **The keyboard bot.** `MabuhayBotTests.The_bot_rescues_all_ten_residents_with_real_key_input_and_the_report_appears` plays the whole mission with a virtual keyboard. It is explicit, so run it by name with the Game view showing:
 
 ```bash

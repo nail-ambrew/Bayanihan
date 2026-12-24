@@ -131,6 +131,7 @@ public static class MabuhayGameplayBuilder
         terrain += "\n" + LookBuilder.DressMap();
         // The walls, kerbs and lines along the roads, where the finished map leaves room; it bakes the NavMesh again.
         terrain += "\n" + RoadsideBuilder.Build(scene, settings);
+        terrain += "\n" + RoadClearer.Clear(scene, settings);
         // The plants of the open ground go in last, between all of that. Nothing solid, so the NavMesh stands.
         terrain += "\n" + GreeneryBuilder.Build(scene, settings);
 
