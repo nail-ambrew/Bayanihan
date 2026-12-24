@@ -150,6 +150,14 @@ public static class EarthquakeSceneBuilder
             Object.DestroyImmediate(f);
             afloat++;
         }
+        // The flood hid the court; what it and the flagpoles wore under there was only the map's marker colour, which here is kept for people.
+        string court = Folder + "/Court.mat";
+        var worn = AssetDatabase.LoadAssetAtPath<Material>(court);
+        if (worn == null) AssetDatabase.CreateAsset(worn = new Material(Shader.Find("Bayanihan/Surface")), court);
+        worn.SetColor("_BaseColor", new Color32(0x9A, 0x94, 0x88, 0xFF));
+        EditorUtility.SetDirty(worn);
+        foreach (var r in site.map.GetComponentsInChildren<MeshRenderer>(true))
+            if (r.sharedMaterial != null && r.sharedMaterial.name is "Mock_Block_ff801a" or "Mock_Block_ff8c1a") r.sharedMaterial = worn;
         site.notes.Add("The flood, the storm and the boat are out" + (afloat > 0 ? ", with " + afloat + " floating things." : "."));
     }
 
@@ -252,6 +260,14 @@ public static class EarthquakeSceneBuilder
             }
             if (what != null) site.notes.Add("!! the road is blocked at " + at + " by " + what);
         }
+        // Vehicles stop for people, so nobody may stand where they have to drive. People have no collider: they are measured.
+        var people = Object.FindObjectsByType<Neighbour>(FindObjectsSortMode.None).Select(n => ("a neighbour", new Vector2(n.transform.position.x, n.transform.position.z)))
+            .Concat(QuakeRoute.Residents.Select(r => (r.Key, site.Flat(r.Value))));
+        foreach (var (who, at) in people)
+        {
+            float away = Enumerable.Range(0, road.Length - 1).Min(i => HandleUtility.DistancePointToLineSegment(at, new Vector2(road[i].x, road[i].z), new Vector2(road[i + 1].x, road[i + 1].z)));
+            if (away < 2.4f) site.notes.Add("!! " + who + " stands in the vehicles' way at " + at + ", " + away.ToString("0.0") + " m from the middle of the road");
+        }
     }
 
     static void AssignMission(MissionDefinition mission)
@@ -329,7 +345,7 @@ public static class EarthquakeSceneBuilder
                     kept.Add((field.instances[i], field.heights[i], field.sizes[i]));
             }
 
-        site.notes.Add(GreeneryBuilder.Build(site.scene, site.settings, area, site.Protected, 1.8f));
+        site.notes.Add(GreeneryBuilder.Build(site.scene, site.settings, area, p => site.Protected(p) || Trodden(site, p), 1.8f));
 
         field = site.map.Find(FoliageBuilder.GroupName + "/" + GreeneryBuilder.FieldName).GetComponent<GrassField>();
         foreach (var (at, height, size) in kept)
@@ -341,6 +357,10 @@ public static class EarthquakeSceneBuilder
         EditorUtility.SetDirty(field);
         site.notes.Add(kept.Count + " plants of the flood's map kept where they were.");
     }
+
+    /// <summary>Where the camps stand and people come and go: no tall grass through the tents.</summary>
+    static bool Trodden(Site site, Vector2 p) =>
+        new[] { ("Place_Medical", 9f), ("Start", 5f), ("Place_Field", 12f) }.Any(c => (site.Flat(QuakeRoute.Places[c.Item1]) - p).sqrMagnitude < c.Item2 * c.Item2);
 
     /// <summary>The scene has to be in Build Settings to be loaded by name.</summary>
     static void AddToBuildSettings()

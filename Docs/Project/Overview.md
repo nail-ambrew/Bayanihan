@@ -61,7 +61,7 @@ map was built for (its LOD bias is 0.65, not the PC level's 2: see below). Phone
 
 | | Low | Medium | High |
 |---|---|---|---|
-| Camera far clip | 140 m | 280 m | the camera's own (1,000 m) |
+| Camera far clip | 140 m (105 m in the earthquake's dust) | 280 m | the camera's own (1,000 m) |
 | Least fog density (exp²) | 0.0125 (95 % fog at 140 m) | 0.0062 | the weather's own |
 | Shadows | off | on | on |
 | LOD bias (houses drop out nearer) | 0.27 | 0.5 | 0.65 (the PC level's own is 2) |

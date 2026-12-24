@@ -71,8 +71,8 @@ it from the Unity menu:
 - **Bayanihan > Cutscenes > Build Audio / Build Intro / Build Menu Cinematic**: the cinematics.
 
 ## Tests
-Open **Window > General > Test Runner**: about 340 EditMode and 250 PlayMode tests cover the rescue rules, the map,
-the boat and swimmer, the UI and the cinematics. See [Running Tests](Docs/Workflows/Running%20Tests.md).
+Open **Window > General > Test Runner**: about 450 EditMode and 310 PlayMode tests cover the rescue rules, the map,
+the boat and swimmer, the earthquake mission, the UI and the cinematics. See [Running Tests](Docs/Workflows/Running%20Tests.md).
 
 ## Contributing
 Work happens on a branch and reaches `main` by pull request. See

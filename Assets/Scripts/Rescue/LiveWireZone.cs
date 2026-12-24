@@ -317,8 +317,8 @@ public class LiveWireZone : MonoBehaviour
         float surface = water != null ? water.GetHeight(transform.position) : transform.position.y;
 
         // A little under the water, so the boat's floor and stern hide it. It is drawn after the water, so it still shows.
-        // On dry ground it lies just clear of the road.
-        disc.transform.position = new Vector3(transform.position.x, onLand ? surface + 0.04f : surface - 0.35f, transform.position.z);
+        // On dry ground it lies just clear of the road, which is 0.1 m above the ground.
+        disc.transform.position = new Vector3(transform.position.x, onLand ? surface + 0.13f : surface - 0.35f, transform.position.z);
 
         // Red and pulsing while live, amber once the power company has been called, a calm green once it is dead.
         float pulse = 0.82f + 0.18f * Mathf.Sin(Time.time * (CutRequested ? 6f : 3.5f));

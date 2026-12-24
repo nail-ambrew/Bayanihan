@@ -608,7 +608,8 @@ public class PlayerRescuer : MonoBehaviour
                 // Looking steeply down, the eye stays out in front and further off rather than going under the chin: over
                 // the water, not over his own vest, and with the whole head still behind it.
                 float ahead = Mathf.Min(camPitch, EyeLowest);
-                float reach = (radius + firstPersonClearance) / Mathf.Cos((camPitch - ahead) * Mathf.Deg2Rad);
+                float reach = (radius + firstPersonClearance) / Mathf.Cos((camPitch - ahead) * Mathf.Deg2Rad)
+                              * (1f + 0.005f * (camPitch - ahead));         // his chest rises and falls: room for a deep breath
                 eye = centre + Quaternion.Euler(ahead, camYaw, 0f) * Vector3.forward * reach;
             }
             else

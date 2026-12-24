@@ -52,7 +52,7 @@ public class VisualCaptureTests
         new View("02_west_along_the_street", new Vector3(-9.5f, 1.8f, 10.1f), new Vector3(-66.1f, 0f, -15.2f)),
         new View("03_rosing", new Vector3(-20.1f, 0.9f, 4.3f), new Vector3(-25.3f, 0f, -4.2f)),
         new View("04_store_and_fire", new Vector3(-33.6f, 1.3f, 0.5f), new Vector3(-45.7f, 0.3f, -12.4f)),
-        new View("05_ben_slab", new Vector3(-77.3f, 1.3f, -16.9f), new Vector3(-84.7f, 0f, -28f)),
+        new View("05_ben_slab", new Vector3(-82f, 1.3f, -20.4f), new Vector3(-86.6f, 0f, -27f)),
         new View("06_corner", new Vector3(-99.3f, 1.6f, -36.2f), new Vector3(-92.6f, 0f, -44.8f)),
         new View("07_dodong_wall", new Vector3(-92.4f, 1.2f, -50.4f), new Vector3(-84.3f, -0.3f, -40.9f)),
         new View("08_mapalad_tree_and_line", new Vector3(-72.2f, 1.4f, -44.3f), new Vector3(-49.1f, -0.3f, -37.9f)),

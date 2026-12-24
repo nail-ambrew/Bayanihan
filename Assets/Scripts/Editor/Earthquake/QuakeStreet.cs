@@ -68,9 +68,10 @@ public static class QuakeStreet
         QuakeProps.Sign(field, new Vector3(-4.4f, 0f, 1.6f), 14f, "EVACUATION AREA", QuakeProps.Green);
         QuakeProps.Tent(field, new Vector3(-3.4f, 0f, -5.5f), 6f, QuakeProps.Green, 4f, 3f);
         QuakeProps.Tent(field, new Vector3(3.6f, 0f, -6.2f), -8f, QuakeProps.Cream, 4f, 3f);
-        QuakeProps.Mats(field, new Vector3(-3.4f, 0f, -5.5f), 6f, QuakeProps.Blue);
-        QuakeProps.Mats(field, new Vector3(3.6f, 0f, -6.2f), -8f, QuakeProps.Green);
-        QuakeProps.Mats(field, new Vector3(0f, 0f, -8.6f), 0f, QuakeProps.Straw);
+        const float court = 0.12f;             // the slab of the basketball court the mats are laid out on
+        QuakeProps.Mats(field, new Vector3(-3.4f, court, -5.5f), 6f, QuakeProps.Blue);
+        QuakeProps.Mats(field, new Vector3(3.6f, court, -6.2f), -8f, QuakeProps.Green);
+        QuakeProps.Mats(field, new Vector3(0f, court, -8.6f), 0f, QuakeProps.Straw);
         QuakeProps.Belongings(field, new Vector3(-5.9f, 0f, -4.4f), 40f);
         QuakeProps.Belongings(field, new Vector3(6.3f, 0f, -4.9f), 160f);
         QuakeProps.Jugs(field, new Vector3(6.2f, 0f, -2.2f), -70f);
@@ -81,7 +82,7 @@ public static class QuakeStreet
         Seated(field, "", new Vector3(0.2f, 0f, -8f), 0f);
 
         var exit = Put(root, "Hospital exit", QuakeRoute.Places["Place_Exit"], true);
-        QuakeProps.Sign(exit, new Vector3(-4.4f, 0f, 0.4f), 20f, "OSPITAL", QuakeProps.Red, 2f);
+        QuakeProps.Sign(exit, new Vector3(3.6f, 0f, 0.4f), -20f, "OSPITAL", QuakeProps.Red, 2f);
         // The road past it is closed to other traffic.
         foreach (float x in new[] { -2.4f, 2.4f }) QuakeStaging.Model(RoadKit + "Props/TrafficCone.glb", exit, new Vector3(x, 0f, -2.6f), 0f, false);
     }
@@ -103,7 +104,7 @@ public static class QuakeStreet
         void Decal(string name, QuakeRoute.Spot at)
         {
             var t = Put(root, name, at, true);              // paint on the carriageway, nothing that stands
-            QuakeStaging.Model(RoadKit + "Damage/" + name + ".glb", t, new Vector3(0f, 0.03f, 0f), 0f, false);
+            QuakeStaging.Model(RoadKit + "Damage/" + name + ".glb", t, new Vector3(0f, RoadBuilder.PaintY + 0.01f, 0f), 0f, false);      // the road lies above the ground a place is on
         }
         foreach (var (s, side, turn) in new[] { (160f, 0.6f, 20f), (118f, -0.8f, 200f), (98f, 0.4f, 70f), (93f, -1.4f, 150f), (68f, 0.8f, 10f), (62f, -0.8f, 95f), (47f, 0.3f, 210f), (41f, -1.2f, 30f), (28f, 0.2f, 120f), (12f, 0.4f, 0f) })
             Decal((int)(s + side) % 2 == 0 ? "Decal_Cracks_A" : "Decal_Cracks_B", B(s, side, turn));
@@ -116,7 +117,7 @@ public static class QuakeStreet
         foreach (var at in new[] { B(67f, -1.1f, 8f), M(203f, 1.1f, -10f) })
         {
             var t = Put(root, "Lifted slab", at, true);
-            QuakeProps.LiftedSlab(t, Vector3.zero, 0f);
+            QuakeProps.LiftedSlab(t, new Vector3(0f, RoadBuilder.CarriageY - 0.02f, 0f), 0f);
         }
         // Barriers keep people off the live line, on the side the crew comes from.
         foreach (var (at, yaw) in new[] { (M(211.4f, -3.7f, 90f), -6f) })
@@ -133,14 +134,14 @@ public static class QuakeStreet
         // Rubble at the feet of the houses, off the carriageway. (Along the road, to the side, how large.)
         var heaps = new[]
         {
-            B(97f, -5.4f, 40f), B(83f, -6.4f, 200f), B(75f, -5.2f, 90f), B(57f, -5.4f, 10f), B(50f, -5.8f, 130f), B(64.5f, -8f, 70f),
+            B(114.5f, -6f, 15f), B(97f, -5.4f, 40f), B(83f, -6.4f, 200f), B(75f, -5.2f, 90f), B(57f, -5.4f, 10f), B(50f, -5.8f, 130f), B(64.5f, -8f, 70f),
             M(187f, 8.2f, 10f), M(229f, -5.6f, 160f), M(243f, 5.8f, 300f)
         };
         for (int i = 0; i < heaps.Length; i++) Prop(root, i % 2 == 0 ? "Concrete_Rubble_A" : "Concrete_Rubble_B", heaps[i], 0.8f + i % 3 * 0.15f);
         Prop(root, "Concrete_BlockStack_Half", B(67.5f, -8.4f, 25f));
         Prop(root, "Concrete_BlockStack_Low", M(193.4f, 7.6f, 70f));
         int sheet = 1;
-        foreach (var at in new[] { B(99.6f, -5.2f, 30f), B(82f, -5.2f, 80f), B(59.5f, -4.9f, 140f), B(36f, -3.9f, 200f), B(12.5f, -6.4f, 60f), M(194.2f, 4.1f, 15f), M(224.6f, 3.8f, 250f) })
+        foreach (var at in new[] { B(112f, -5f, 60f), B(99.6f, -5.2f, 30f), B(82f, -5.2f, 80f), B(59.5f, -4.9f, 140f), B(22.5f, -4.8f, 200f), B(12.5f, -6.4f, 60f), M(194.2f, 4.1f, 15f), M(224.6f, 3.8f, 250f) })
             Prop(root, "RoofSheet_" + (sheet++).ToString("00"), at);
 
         // Outside Nida's store.
@@ -158,12 +159,15 @@ public static class QuakeStreet
         if (tricycle != null && stopped != null) PrefabUtility.InstantiatePrefab(tricycle, stopped);
 
         // Poles that lean, with a wire that stirs.
-        foreach (var (at, lean) in new[] { (B(63f, -5.2f, 90f), 9f), (B(38.5f, -3.9f, 90f), -8f), (M(218.5f, 4f, 90f), 11f) })
+        foreach (var (at, lean) in new[] { (B(63f, -5.2f, 90f), 9f), (B(47f, -3.9f, 90f), -8f), (M(218.5f, 4f, 90f), 11f) })
         {
             var t = Put(root, "Leaning pole", at);
             if (t == null) continue;
             var pole = QuakeStaging.Model(RoadKit + "Props/Pole_Utility_Wood.glb", t, new Vector3(0f, -0.15f, 0f), 0f, true);
             pole.transform.localRotation = Quaternion.Euler(0f, 0f, lean);
+            // The live line comes off the pole beside it.
+            var top = at.mapalad ? GameObject.Find("Obstacles/Live line/Pole top") : null;
+            if (top != null) top.transform.position = t.TransformPoint(Quaternion.Euler(0f, 0f, lean) * new Vector3(0.8f, 7.1f, 0f));
             var hang = EarthquakeSceneBuilder.New("Hanging wire", t);
             hang.localPosition = Quaternion.Euler(0f, 0f, lean) * new Vector3(0f, 6.6f, 0f);
             new QuakeProps().Box(QuakeProps.Black, new Vector3(0f, -1.3f, 0f), new Vector3(0.03f, 2.6f, 0.03f)).Make("Wire", hang, Vector3.zero, 0f, false);
@@ -185,10 +189,9 @@ public static class QuakeStreet
         Stand(B(110.2f, -6.2f));
         Stand(B(95.4f, -4.8f, 60f));
         Stand(B(57f, -4.4f, 180f), true);
-        Stand(B(36f, -3.7f, 60f));
+        Stand(B(40.5f, -3.4f, 60f));
         Stand(B(11f, -5.6f, 60f));
         Stand(M(187.4f, 5.4f, -90f), true);
-        Stand(M(183.4f, -5.2f));
     }
 
     // ------------------------------------------------------------------ the aftershock's three events

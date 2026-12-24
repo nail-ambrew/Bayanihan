@@ -148,16 +148,16 @@ public static class QuakeStaging
         wall.shutsThemIn = false;
         wall.needsWedge = true;
         wall.wedgeAt = EarthquakeSceneBuilder.New("Kalso here", wall.transform);
-        wall.wedgeAt.localPosition = new Vector3(1.35f, 0f, 0.55f);
-        BlockWall(wall.piece, new Vector3(2.4f, 1.7f, 0.15f), new Vector3(0f, 0.34f, 0f), Quaternion.Euler(-72f, 0f, 0f));
-        wall.grab.localPosition = new Vector3(0f, 0.55f, 0f);
+        wall.wedgeAt.localPosition = new Vector3(1.35f, 0f, 0.1f);
+        BlockWall(wall.piece, new Vector3(2.4f, 1.7f, 0.15f), new Vector3(0f, 0.34f, -0.6f), Quaternion.Euler(-72f, 0f, 0f));      // on his legs: his face and chest are free
+        wall.grab.localPosition = new Vector3(0f, 0.55f, -0.4f);
 
         // Tonyo: a tree right across the street, and a live line lying past it.
         var line = Make<LiveWireZone>(site, root, "Live line", QuakeRoute.Places["Line"]);
         line.onLand = true;
         line.radius = 5f;
         line.cableFrom = EarthquakeSceneBuilder.New("Pole top", line.transform);
-        line.cableFrom.localPosition = new Vector3(3.2f, 7.6f, -4.4f);
+        line.cableFrom.localPosition = new Vector3(3.2f, 7.6f, -4.4f);      // QuakeStreet puts it on the pole that leans here
         var tree = Lift(site, root, "Fallen tree", QuakeRoute.Places["Tree"], QuakeRoute.Set["Tree_Aside"], "tree");
         tree.holds = new[] { "tonyo" };
         tree.shutsThemIn = false;

@@ -50,7 +50,7 @@ public class StretcherProp : MonoBehaviour
         float face = anim != null ? anim.ForwardSign() : 1f;
         body.rotation = Quaternion.LookRotation(Vector3.up * face, head);
         if (anim != null) { anim.transform.localRotation = Quaternion.identity; anim.transform.localPosition = Vector3.zero; }
-        body.position = at + Vector3.up * 0.09f - head * 0.85f;      // the origin is at the feet
+        body.position = at + Vector3.up * 0.2f - head * 0.85f;      // the origin is at the feet, and the back is this far behind it
     }
 
     /// <summary>The hands of whoever stands at an end: +1 the front, -1 the back.</summary>

@@ -456,7 +456,7 @@ public static class VehicleImporter
         {
             var renderers = chassis.GetComponentsInChildren<MeshRenderer>();
             var lod = root.AddComponent<LODGroup>();
-            lod.SetLODs(new[] { new LOD(0.012f, renderers) });
+            lod.SetLODs(new[] { new LOD(0.022f, renderers) });
             lod.RecalculateBounds();
             PrefabUtility.SaveAsPrefabAsset(root, Prefabs + "/" + name + ".prefab");
             return name + ": " + draws + " draws, " + triangles + " triangles, " + renderers.Length + " objects.";

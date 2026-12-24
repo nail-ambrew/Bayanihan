@@ -88,3 +88,10 @@ Choices made without stopping to ask, newest last. Each says what, why, and how 
 | 80 | The fire truck keeps to 4 m/s on broken road and the ambulance does not slow. | The design gives only the truck a slower speed there. |
 | 81 | Somebody pinned or shut in never counts as "passed over" when the crew takes another first. | Nobody could have taken them yet. The flood has no such residents, so its score is unchanged. |
 | 82 | The code of phases 1 to 8 was drafted together outside the project while the flood's tests ran, so the first commit holds more than its phase needs. | One Editor runs one test run at a time, and nothing under `Assets` may change during it. |
+| 83 | The vehicles wait behind the crew at the start, in the order ambulance, tractor, fire truck. | Parked in front, the tractor hid the street, the smoke and Rosing: the first thing seen was the back of a tractor. |
+| 84 | On LOW the earthquake is seen to 105 m, not 140 m, unless RENDER DISTANCE says otherwise. | Dry streets show more houses and people at once than the flood. The dust hides the edge, and it keeps LOW under 200,000 triangles. |
+| 85 | Neighbours, the camps' crew and parked vehicles are left undrawn when they are only a few pixels tall. Residents always are drawn. | They were a tenth of LOW's triangles, behind haze. Nobody who has to be rescued may vanish. |
+| 86 | The basketball court and the flagpoles wear plain grey concrete in the earthquake scene only. | On the flood's map they have the map's marker orange, which the art bible keeps for people. |
+| 87 | The fire truck has 8,992 triangles, over the 8,000 set for a vehicle. | It is one of a kind and the mission as a whole is inside the budget. Cutting more would break its ladder. |
+| 88 | Commits are split by subject, not one for each phase. | The phases were written together (82); a commit that says what it holds is worth more than one that says when. |
+| 89 | In first person, the eye moves out up to 15 % further when looking steeply down. | At the limit of 55° a deep breath brought the swimmer's own chest into the middle of the picture now and then. |

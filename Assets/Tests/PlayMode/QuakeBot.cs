@@ -214,10 +214,11 @@ public sealed class QuakeBot
             TouchInput.Stick = back ? new Vector2(Mathf.Clamp(-error / 25f, -1f, 1f), -speed) : new Vector2(Mathf.Clamp(error / 25f, -1f, 1f), speed);
 
             if (v.IsWedged) { Say("wedged at " + v.transform.position + " on the way to " + what); TouchInput.Stick = Vector2.zero; yield return Do("reset the", () => !v.IsWedged); }
-            if (Flat(v.transform.position, stillAt) > 0.8f || Aftershock.Shaking || v.HeldForPeople) { stillAt = v.transform.position; stillSince = Now; }
-            else if (Now - stillSince > 3f)
+            if (Flat(v.transform.position, stillAt) > 0.8f || Aftershock.Shaking) { stillAt = v.transform.position; stillSince = Now; }
+            else if (Now - stillSince > (v.HeldForPeople ? 5f : 3f))
             {
-                Say("stuck driving at " + stillAt + " heading " + v.transform.eulerAngles.y.ToString("0"));
+                var who = LandCase.All.Cast<Component>().Concat(Neighbour.All).OrderBy(p => Flat(p.transform.position, v.transform.position)).First();
+                Say((v.HeldForPeople ? "held up by " + who.name + " at " + who.transform.position + ", " : "stuck ") + "driving at " + stillAt + " heading " + v.transform.eulerAngles.y.ToString("0"));
                 float until = Now + 1.5f;
                 while (Now < until) { TouchInput.Stick = new Vector2(v.spinRate > 0f ? 0f : error > 0f ? -1f : 1f, -1f); yield return null; }
                 stillSince = Now;

@@ -25,7 +25,7 @@ public static class QuakeRoute
     /// <summary>The residents' places. The six houses of the set pieces stand round these.</summary>
     public static readonly Dictionary<string, Spot> Residents = new Dictionary<string, Spot>
     {
-        { "nico",   B(159.5f, -4.4f) },
+        { "nico",   B(166f, -3.3f) },
         { "rosing", B(103f, -6.2f) },
         { "nida",   B(79f, -5.6f) },
         { "lorna",  B(86.4f, -6.5f) },
@@ -42,10 +42,11 @@ public static class QuakeRoute
     {
         { "Start",          B(125.5f, -2.2f, 90f) },
         { "Start_Partner",  B(127f, -3.2f, 90f) },
-        // Parked nose to the west along the south kerb, so the street stays open past them. The hall's front stays clear.
-        { "Park_Tractor",   B(113f, -3.1f, 90f) },
-        { "Park_Ambulance", B(136f, -2.1f, 90f) },
-        { "Park_FireTruck", B(153f, -2.1f, 90f) },
+        // Parked nose to the west along the south kerb, so the street stays open past them, and behind the crew, so the
+        // first thing they see is the street. The two behind stand nose out, with room to pull past. The hall's front stays clear.
+        { "Park_Tractor",   B(145.5f, -2.2f, 68f) },
+        { "Park_Ambulance", B(134f, -2.1f, 90f) },
+        { "Park_FireTruck", B(156f, -1.9f, 80f) },
         { "Hydrant",        B(131f, -3.9f) },
         { "Place_Medical",  B(127f, -5f) },
         { "Place_Field",    B(203f, -9f) },

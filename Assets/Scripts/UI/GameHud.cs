@@ -360,11 +360,17 @@ public class GameHud : MonoBehaviour
         }
         if (land != null)
         {
+            float last = float.MaxValue;
             foreach (var h in HandoverPoint.All)
-                Mark(UiKit.Rounded(2f), h.takes == Triage.Red ? UiTheme.Error : UiTheme.Ok, h.shortName.Substring(0, 1), 11f)
-                    .rectTransform.anchoredPosition = MapPoint(h.transform.position - me, scale, half);
+            {
+                var at = MapPoint(h.transform.position - me, scale, half);
+                // Two that are off the same edge of the map: one above the other.
+                if (at.x >= half && Mathf.Abs(at.y - last) < 13f) at.y = last + (at.y >= last ? 13f : -13f);
+                if (at.x >= half) last = at.y;
+                Mark(UiKit.Rounded(2f), h.takes == Triage.Red ? UiTheme.Error : UiTheme.Ok, h.shortName.Substring(0, 1), 11f).rectTransform.anchoredPosition = at;
+            }
             foreach (var v in RescueVehicle.All)
-                if (!v.IsDriven) Mark(QuakeIcons.Of(v.kind), UiTheme.White, null, 12f).rectTransform.anchoredPosition = MapPoint(v.transform.position - me, scale, half);
+                if (!v.IsDriven) Mark(QuakeIcons.Of(v.kind), UiTheme.White, null, 8f).rectTransform.anchoredPosition = MapPoint(v.transform.position - me, scale, half);
         }
         if (manager.Evac != null)
         {

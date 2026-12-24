@@ -145,6 +145,22 @@ public class EarthquakeMissionTests
     }
 
     [UnityTest]
+    public IEnumerator Somebody_led_along_steps_out_of_a_vehicles_way()
+    {
+        // They stop where they are when the crew drives off. In the middle of the street, that would hold the vehicle for good.
+        var c = Case("rosing");
+        Invoke(c, "Assess");
+        yield return Take(Ambulance);
+        Vector3 on = Ambulance.transform.forward, from = Ambulance.transform.position;
+        c.transform.position = from + on * 9f;
+        Invoke(c, "Follow");
+        yield return WaitSeconds(0.5f);
+        TouchInput.Stick = Vector2.up;
+        yield return WaitUntil(() => Vector3.Dot(Ambulance.transform.position - from, on) > 14f, 15f, "the ambulance to get past her");
+        TouchInput.Stick = Vector2.zero;
+    }
+
+    [UnityTest]
     public IEnumerator A_wedged_vehicle_can_be_put_back_on_the_road()
     {
         yield return Take(Ambulance);

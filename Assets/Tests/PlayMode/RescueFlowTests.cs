@@ -304,6 +304,7 @@ public class RescueFlowTests
 
         GameSettings.RenderDistance = 100;
         yield return WaitSeconds(0.5f);
+        Camera.main.Render();                   // the cut-off is set as the camera draws, and a run without a window draws nothing
         Assert.AreEqual(100f, Camera.main.farClipPlane, 1f);
     }
 }

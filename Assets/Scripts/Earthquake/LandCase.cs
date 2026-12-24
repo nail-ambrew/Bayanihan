@@ -99,7 +99,7 @@ public class LandCase : MonoBehaviour
         Lies = Survivor.situation == Situation.Pinned;
         if (Lies)
         {
-            StretcherProp.LayDown(transform, anim, transform.position, transform.forward);
+            StretcherProp.LayDown(transform, anim, Ground(transform.position), transform.forward);
             if (anim != null) anim.Overlays |= PoseOverlay.Limp;       // no waving from the ground
         }
         else Stand();
@@ -119,6 +119,7 @@ public class LandCase : MonoBehaviour
         Blob(new Vector3(0f, 0f, 0f), new Vector3(0.17f, 0.34f, 0.17f), 78f, cloth);
         Blob(new Vector3(0.17f, 0.05f, 0f), new Vector3(0.14f, 0.14f, 0.14f), 0f, ProceduralArt.Lit(new Color(0.72f, 0.52f, 0.38f)));
         Blob(new Vector3(0.19f, 0.06f, -0.02f), new Vector3(0.17f, 0.17f, 0.15f), 0f, cloth);
+        GameplayQuality.DropFarOff(bundle, 0.004f);
     }
 
     void Blob(Vector3 at, Vector3 size, float roll, Material material)
@@ -466,7 +467,17 @@ public class LandCase : MonoBehaviour
         else agent.ResetPath();
     }
 
-    float inBy;
+    /// <summary>A vehicle has stopped for them. Whoever is only waiting for the crew steps out of its way, to the side they are nearest to.</summary>
+    public void MakeWay(Transform vehicle)
+    {
+        if (State != Step.Following || agent == null || !agent.isOnNavMesh || Time.time < makingWayUntil) return;
+        float side = Vector3.Dot(transform.position - vehicle.position, vehicle.right) >= 0f ? 1f : -1f;
+        agent.speed = 2f;
+        agent.SetDestination(Ground(transform.position + vehicle.right * (side * 3f)));
+        nextPlanAt = makingWayUntil = Time.time + 2f;            // the plan to stand still can wait
+    }
+
+    float inBy, makingWayUntil;
 
     void WalkIn()
     {

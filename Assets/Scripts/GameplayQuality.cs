@@ -62,6 +62,9 @@ public struct GameplayQuality
 
     // ------------------------------------------------------------------ applying it
 
+    /// <summary>How far Low sees through an earthquake's dust (metres): dry streets show more houses and people at once than the flood does.</summary>
+    const int DustyLow = 105;
+
     static GameplayQuality applied = High;
     static float baseLodBias = -1f;
     static int baseLevel = -1;
@@ -105,10 +108,19 @@ public struct GameplayQuality
     }
 
     /// <summary>The least fog density the mission's weather may set now (0 = no floor): the preset's, in a mission.</summary>
-    public static float FogFloor => RescueManager.Instance != null ? applied.fogFloor : 0f;
+    public static float FogFloor => RescueManager.Instance != null ? Applied.fogFloor : 0f;
 
-    /// <summary>The preset in effect now.</summary>
-    public static GameplayQuality Applied => applied;
+    /// <summary>The preset in effect now, in the air there is now.</summary>
+    public static GameplayQuality Applied =>
+        applied.farClip == Low.farClip && GameSettings.RenderDistance <= 0 && QuakeAtmosphere.Instance != null ? applied.At(DustyLow) : applied;
+
+    /// <summary>Stops drawing something once it covers less than <paramref name="share"/> of the screen's height (sooner on lower presets, by their LOD bias).</summary>
+    public static void DropFarOff(GameObject thing, float share)
+    {
+        var group = thing.AddComponent<LODGroup>();
+        group.SetLODs(new[] { new LOD(share, thing.GetComponentsInChildren<Renderer>()) });
+        group.RecalculateBounds();
+    }
 
     static void Restore()
     {
@@ -124,7 +136,7 @@ public struct GameplayQuality
     // itself (TyphoonWeather); this covers a mission without weather, just before the frame is drawn.
     static void BeforeRender()
     {
-        var q = applied;
+        var q = Applied;
         if (q.fogFloor > 0f && RescueManager.Instance != null && RenderSettings.fog
             && RenderSettings.fogMode == FogMode.ExponentialSquared && RenderSettings.fogDensity < q.fogFloor)
             RenderSettings.fogDensity = q.fogFloor;
@@ -140,7 +152,7 @@ public struct GameplayQuality
         if (gameplay && data != null) data.requiresDepthOption = applied.waterline ? CameraOverrideOption.On : CameraOverrideOption.UsePipelineSettings;
         if (data != null) Shader.SetGlobalFloat(DepthId, data.requiresDepthTexture ? 1f : 0f);      // the flood reads it only from a camera that has it
         if (!gameplay) return;
-        var q = applied;
+        var q = Applied;
 
         // Cinemachine sets the lens again every frame. A camera without it would keep the clamped value, so the clip it had
         // is remembered while it is clamped, to give it back when the setting goes up.

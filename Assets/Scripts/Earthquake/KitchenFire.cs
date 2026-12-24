@@ -30,7 +30,7 @@ public class KitchenFire : Obstacle
     void Start()
     {
         Build();
-        smoke = Plume.Create(Plume.Kind.Smoke, transform.position + Vector3.up * 2.4f, 1.5f);
+        smoke = Plume.Create(Plume.Kind.Smoke, transform.position + Vector3.up * 2.4f, 1.5f, true);
         roar = QuakeSounds.Loop(QuakeSound.Fire, transform);
     }
 

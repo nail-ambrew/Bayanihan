@@ -35,6 +35,7 @@ public class Neighbour : MonoBehaviour
         Animator = CharacterRig.Spawn(entry, transform, CharacterPose.Idle);
         if (Animator == null) return;
         Animator.animateWithinDistance = 40f;
+        GameplayQuality.DropFarOff(Animator.gameObject, 0.006f);
         Animator.speedRange = new Vector2(0.8f, 1.1f);
         if (Animator.ForwardSign() < 0f) Animator.transform.localRotation = Quaternion.Euler(0f, 180f, 0f);
         if (sits) Animator.Overlays |= PoseOverlay.Seated;

@@ -11,7 +11,7 @@ Entering Play mode reloads the domain, so PlayMode tests only run asynchronously
 1. Make sure the Editor is not in Play mode (`unity cmd editor_status`), and that no run is going
    (`unity cmd test_status` not *running*).
 2. `unity cmd run_tests --mode playmode --filter <Class> --async_tests true` (the filter is a partial name match; leave
-   it out for everything: about 250 tests, 40–60 minutes).
+   it out for everything: about 310 tests, 40–60 minutes).
 3. Wait until `test_status` reports *running* (otherwise you read the last run's results), then poll it until it
    doesn't. The finished status holds a summary and every result.
 - If `test_status` sticks on *running* while the Editor is stopped (a run broke, e.g. Play mode was stopped mid-run),
@@ -49,4 +49,7 @@ what it did is in the log, on lines that begin `[quake]`.
   `git diff ProjectSettings`.
 - In batch mode two tests fail that pass in the Editor: `GameUiTests.Pausing_frees_the_mouse…` and
   `MabuhayGraphicsPresetTests.Low_draws_less…`. They were failing before December 2026.
+- A closed lid on battery puts the Mac to sleep whatever `caffeinate` says, and every timed test then running fails. A failure
+  that says "the longest 913 s" about a frame is that: run it again. `pmset -g log` shows when it slept.
+- The bots play in real time: beside another Unity run they can lose a resident they would have saved.
 - In the background the Game view doesn't redraw: capture with `capture_game_view` or read a RenderTexture, not `ScreenCapture`.

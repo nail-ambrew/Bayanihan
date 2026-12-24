@@ -47,7 +47,8 @@ Its last lines say how many houses stand, are cracked, broken or collapsed, and 
 | Speeds | the vehicle prefabs (`VehicleImporter` sets them); `FootRescuer.walkSpeed`, `runSpeed` |
 | Hold times | `LandCase`, `LiftTarget.seconds`, `KitchenFire` |
 | How fast people get worse | `MissionDefinition.rules` in `EarthquakeMissionBuilder` |
-| The air | `QuakeAtmosphere` and the *Earthquake* `LightLook` |
+| The air | `QuakeAtmosphere` and the *Earthquake* `LightLook`; how far LOW sees, `GameplayQuality.DustyLow` |
+| Heights on the road | the asphalt lies 0.09 m above the ground a place is on, its paint 0.10 m (`RoadBuilder`); put marks on the road above that |
 
 ## Tests
 
