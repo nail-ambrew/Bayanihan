@@ -1,0 +1,131 @@
+using System.Collections.Generic;
+using UnityEditor;
+using UnityEngine;
+
+/// <summary>
+/// Writes Assets/Resources/Maps/MabuhayEarthquakeMission.asset: Earthquake Mission 1, <i>Unang Yanig</i>. The same job as
+/// <see cref="MabuhayMissionBuilder"/>: everything about the mission that is not a place is here. The places are the Anchor_*
+/// objects in the scene, put there by EarthquakeSceneBuilder.
+///
+/// It is not in Resources/Missions, whose first asset is the Manila mission (MissionDefinition.LoadShipped).
+/// </summary>
+public static class EarthquakeMissionBuilder
+{
+    public const string AssetPath = MabuhayMissionBuilder.Folder + "/MabuhayEarthquakeMission.asset";
+
+    [MenuItem("Bayanihan/Earthquake/Build Mission 1 Asset")]
+    public static void Rebuild()
+    {
+        var def = Build();
+        Debug.Log("Earthquake mission asset rebuilt: " + AssetPath + " (" + def.residents.Count + " residents)", def);
+    }
+
+    public static MissionDefinition Build()
+    {
+        var def = AssetDatabase.LoadAssetAtPath<MissionDefinition>(AssetPath);
+        if (def == null)
+        {
+            def = ScriptableObject.CreateInstance<MissionDefinition>();
+            AssetDatabase.CreateAsset(def, AssetPath);
+        }
+        Fill(def);
+        EditorUtility.SetDirty(def);
+        AssetDatabase.SaveAssetIfDirty(def);
+        return def;
+    }
+
+    static void Fill(MissionDefinition d)
+    {
+        d.title = "Unang Yanig · The First Tremor";
+        // The loadout screen has room for about 200 characters.
+        d.briefing =
+            "A magnitude 6.2 earthquake has shaken Barangay Mabuhay, Carmona. Families are hurt and trapped along Bagumbayan Street. " +
+            "Bring everyone to safety before the clock runs out.";
+        d.setting = "Daytime · Earthquake";
+        d.reports = new[]
+        {
+            "Smoke from a kitchen on Bagumbayan Street. The fire truck is by the hall.",
+            "A tree and a live line block A. Mapalad Street. Only the Radyo can have the power cut.",
+            "A man is pinned under a wall at the corner. Set the Kalso before the tractor lifts it.",
+            "No gas mains reported.",
+            "Expect an aftershock. Stop, and hold on."
+        };
+
+        d.onLand = true;
+        d.quakeStrength = 0.5f;
+        d.timeLimit = 600f;
+        d.aftershockAt = 240f;
+        d.aftershockSeconds = 10f;
+        d.stormIntensity = 0f;
+        d.waterRisePerMinute = 0f;
+        d.maxWaterRise = 0f;
+        d.rules = new RescueRules();
+
+        d.items = new[]
+        {
+            RescueItemId.FirstAid, RescueItemId.Flashlight, RescueItemId.Radio,
+            RescueItemId.Stretcher, RescueItemId.Wedge, RescueItemId.Wrench
+        };
+        d.recommended = new[] { RescueItemId.FirstAid, RescueItemId.Stretcher, RescueItemId.Wedge, RescueItemId.Radio };
+        d.itemNotes = new List<ItemNote>
+        {
+            Note(RescueItemId.FirstAid, "Treat the hurt before you move them. It also buys them time."),
+            Note(RescueItemId.Radio, "Call for the power to be cut on a downed line, and confirm a hospital slot."),
+            Note(RescueItemId.Flashlight, "Spot residents from further away in the dust."),
+            Note(RescueItemId.Wrench, "Shuts gas valves. Dispatch: no gas mains reported."),
+        }.ToArray();
+
+        d.tips = new[]
+        {
+            "Bayanihan: when a community lifts together, no one is left behind.",
+            "During shaking: duck, cover and hold.",
+            "Red tags go to the hospital, Yellow to the medical station, Green to the evacuation area.",
+            "Treat the hurt before you move them.",
+            "The ambulance takes two. Plan your trips.",
+            "Set the Kalso first. A wall that shifts hurts whoever is under it.",
+            "Never step near a downed line. Pack the Radyo and have the power cut.",
+            "Aftershocks bring down what is already cracked. Keep clear of damaged walls.",
+            "Dust trickling from a wall means something is about to fall.",
+            "The fire truck's tank is small. Fill it at the hydrant by the hall."
+        };
+        d.advice = "During shaking: duck, cover and hold. Aftershocks can bring down what is already cracked.";
+
+        const VehicleKind none = VehicleKind.None, ambulance = VehicleKind.Ambulance, truck = VehicleKind.FireTruck, tractor = VehicleKind.Tractor;
+        d.residents = new List<ResidentSpec>
+        {
+            Spec("nico",   "Nico Garcia",    "Garcia",   CharacterCategory.Kid,   "C04", Situation.Outdoors,     Need.None,     none,      1.00f, "Unhurt, frightened"),
+            Spec("rosing", "Rosing Garcia",  "Garcia",   CharacterCategory.Elder, "C28", Situation.AtHome,       Need.FirstAid, ambulance, 1.00f, "Sprained ankle"),
+            Spec("nida",   "Nida Flores",    "Flores",   CharacterCategory.Adult, "C14", Situation.Outdoors,     Need.FirstAid, none,      1.00f, "Minor cuts"),
+            Spec("lorna",  "Lorna Mendoza",  "Mendoza",  CharacterCategory.Adult, "C20", Situation.Fire,         Need.None,     truck,     1.00f, "Fire blocks the way out"),
+            Spec("ella",   "Ella Mendoza",   "Mendoza",  CharacterCategory.Kid,   "",    Situation.Fire,         Need.None,     truck,     0.90f, "A baby, with Lorna"),
+            Spec("ben",    "Ben Ramos",      "Ramos",    CharacterCategory.Elder, "C29", Situation.BehindDebris, Need.None,     tractor,   1.00f, "Door jammed by debris"),
+            Spec("kiko",   "Kiko Ramos",     "Ramos",    CharacterCategory.Teen,  "C11", Situation.BehindDebris, Need.FirstAid, tractor | ambulance, 0.85f, "Broken arm"),
+            Spec("mila",   "Mila Castillo",  "Castillo", CharacterCategory.Adult, "C18", Situation.AtHome,       Need.FirstAid, ambulance, 0.85f, "Pregnant, slightly hurt"),
+            Spec("dodong", "Dodong Castillo","Castillo", CharacterCategory.Adult, "C15", Situation.Pinned,       Need.Wedge | Need.Stretcher, tractor | ambulance, 0.35f, "Leg pinned under a wall"),
+            Spec("tonyo",  "Tonyo Flores",   "Flores",   CharacterCategory.Adult, "C17", Situation.Pinned,       Need.Radio | Need.Stretcher | Need.FirstAid, tractor | ambulance, 0.50f, "Head wound, road blocked"),
+        };
+        d.residents.Find(r => r.id == "ella").carriedBy = "lorna";
+
+        // On screen only: nobody has recorded them yet (Docs/Systems/Earthquake Mission.md, placeholders).
+        var calls = new Dictionary<string, string>
+        {
+            ["nico"] = "Ate! Kuya! Natatakot ako!", ["rosing"] = "Dito, anak! My ankle, I can't walk on it.", ["nida"] = "Over here! It's only a few cuts.",
+            ["lorna"] = "Tulong! The kitchen is on fire! I have my baby with me!", ["ben"] = "We're in here! The door won't open!",
+            ["mila"] = "Please, dahan-dahan. I'm pregnant.", ["dodong"] = "Ang binti ko! The wall is on my leg!", ["tonyo"] = "Dito! Watch out for the wire!"
+        };
+        foreach (var r in d.residents) if (calls.TryGetValue(r.id, out string words)) r.call = words;
+    }
+
+    static ItemNote Note(RescueItemId id, string text) => new ItemNote { id = id, text = text };
+
+    static ResidentSpec Spec(string id, string name, string household, CharacterCategory category, string character,
+                             Situation situation, Need needs, VehicleKind vehicles, float condition, string note)
+    {
+        return new ResidentSpec
+        {
+            id = id, displayName = name, household = household, category = category, characterId = character,
+            situation = situation, needs = needs, vehicles = vehicles, startCondition = condition,
+            anchor = "Anchor_" + id, note = note
+        };
+    }
+}

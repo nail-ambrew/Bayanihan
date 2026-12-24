@@ -1,0 +1,149 @@
+using System.Collections.Generic;
+using System.Linq;
+using UnityEditor;
+using UnityEngine;
+
+/// <summary>
+/// Swaps houses along the route for ruined ones out of the kit (<see cref="RuinKitBuilder"/>): about 45% cracked, 25% broken
+/// and 12% collapsed within 60 m, the same every time. Nothing in the protected areas is touched.
+/// </summary>
+public static class QuakeRuins
+{
+    const float Reach = 60f, Apart = 25f;
+
+    public static void Place(EarthquakeSceneBuilder.Site site)
+    {
+        if (RuinKitBuilder.All().Count == 0) RuinKitBuilder.BuildAll();
+        var kit = RuinKitBuilder.All();
+        var group = site.map.Find(MapGroups.Residential);
+        if (kit.Count == 0 || group == null) { Debug.LogWarning("QuakeRuins: there is no ruin kit, or no houses."); return; }
+
+        var root = new GameObject("Ruins").transform;
+        var houses = new List<Transform>();
+        foreach (Transform t in group)
+        {
+            if (!t.name.StartsWith("House ")) continue;
+            var at = Flat(t.position);
+            if (site.FromRoute(at) <= Reach && !Touches(site, t)) houses.Add(t);
+        }
+        // Along the street, so that neighbours are looked at one after the other.
+        houses = houses.OrderBy(h => Along(site, h.position)).ThenBy(h => h.name, System.StringComparer.Ordinal).ToList();
+
+        var random = new System.Random(7);
+        var placed = new List<(Vector2 at, GameObject prefab, int grade)>();
+        var count = new int[4];
+        foreach (var (spot, kind, hit) in QuakeRoute.Houses)
+        {
+            var some = kit.Where(k => k.grade == hit && k.prefab.name.Contains(kind)).ToList();
+            if (some.Count == 0 || site.Protected(site.Flat(spot))) { site.notes.Add("No ruin for the house of kind " + kind + "."); continue; }
+            var it = some[random.Next(some.Count)];
+            var made = (GameObject)PrefabUtility.InstantiatePrefab(it.prefab, root);
+            site.Place(made.transform, spot);
+            made.name += " (set)";
+            placed.Add((site.Flat(spot), it.prefab, hit));
+        }
+        foreach (var house in houses)
+        {
+            var at = Flat(house.position);
+            var source = PrefabUtility.GetCorrespondingObjectFromOriginalSource(house.gameObject);
+            int grade = Grade(random, at, placed);
+            // A house somebody waits beside still stands, or its rubble would bury them.
+            if (grade == 3 && QuakeRoute.Residents.Values.Any(r => (site.Flat(r) - at).sqrMagnitude < 10f * 10f)) grade = 1;
+            // One of its own kind first; a neighbour's kind of the same size if the kit has none.
+            var fits = RuinKitBuilder.For(source).Where(r => r.grade == grade).ToList();
+            if (fits.Count == 0 && grade > 0) fits = SameSize(kit, house, grade);
+            fits = fits.Where(r => placed.All(p => p.prefab != r.prefab || (p.at - at).sqrMagnitude > Apart * Apart)).ToList();
+            if (grade == 0 || fits.Count == 0) { count[0]++; continue; }
+
+            var pick = fits[random.Next(fits.Count)];
+            var ruin = (GameObject)PrefabUtility.InstantiatePrefab(pick.prefab, root);
+            ruin.transform.SetPositionAndRotation(house.position, house.rotation);
+            Object.DestroyImmediate(house.gameObject);
+            placed.Add((at, pick.prefab, grade));
+            count[grade]++;
+        }
+        TiltedHouse(root);
+        int all = Mathf.Max(1, houses.Count);
+        site.notes.Add("Houses within " + Reach + " m: " + houses.Count + ", of them " + string.Join(", ", new[] { "standing", "cracked", "broken", "collapsed" }.Select((n, i) => count[i] + " " + n + " (" + 100 * count[i] / all + "%)")) + ".");
+    }
+
+    static Vector2 Flat(Vector3 p) => new Vector2(p.x, p.z);
+
+    static float Along(EarthquakeSceneBuilder.Site site, Vector3 p)
+    {
+        float b = site.bagumbayan.Project(Flat(p), out float a), m = site.mapalad.Project(Flat(p), out float c);
+        return a <= c ? b : 1000f + m;
+    }
+
+    /// <summary>Any corner of it on protected ground.</summary>
+    static bool Touches(EarthquakeSceneBuilder.Site site, Transform house)
+    {
+        var r = house.GetComponentsInChildren<Renderer>();
+        if (r.Length == 0) return true;
+        var b = r[0].bounds;
+        foreach (var x in r) b.Encapsulate(x.bounds);
+        foreach (var p in new[] { b.min, b.max, new Vector3(b.min.x, 0f, b.max.z), new Vector3(b.max.x, 0f, b.min.z), b.center })
+            if (site.Protected(Flat(p))) return true;
+        return false;
+    }
+
+    /// <summary>
+    /// Neighbours tell one story: beside a collapsed house the others are cracked or broken, and no more than two fell side by side.
+    /// </summary>
+    static int Grade(System.Random random, Vector2 at, List<(Vector2 at, GameObject prefab, int grade)> placed)
+    {
+        int fallen = placed.Count(p => p.grade == 3 && (p.at - at).sqrMagnitude < 9f * 9f);
+        double d = random.NextDouble();
+        if (d < 0.14) return fallen >= 2 ? 2 : 3;
+        if (d < 0.41) return 2;
+        if (d < 0.88 || fallen > 0) return 1;
+        return 0;
+    }
+
+    static List<RuinKitBuilder.Ruin> SameSize(List<RuinKitBuilder.Ruin> kit, Transform house, int grade)
+    {
+        var f = house.GetComponentInChildren<MeshFilter>();
+        if (f == null || f.sharedMesh == null) return new List<RuinKitBuilder.Ruin>();
+        var turn = house.rotation;
+        house.rotation = Quaternion.identity;
+        var r = house.GetComponentsInChildren<Renderer>();
+        var b = r[0].bounds;
+        foreach (var x in r) b.Encapsulate(x.bounds);
+        house.rotation = turn;
+        // Never larger than what stood there by more than a hand, so it cannot reach into the street or the next house.
+        return kit.Where(k => k.grade == grade && k.size.x <= b.size.x + 0.5f && k.size.z <= b.size.z + 0.5f && k.size.x > b.size.x * 0.65f && k.size.z > b.size.z * 0.55f).ToList();
+    }
+
+    /// <summary>The house that finishes falling in the aftershock: the broken one nearest Lorna's that nobody waits beside.</summary>
+    static void TiltedHouse(Transform root)
+    {
+        Transform best = null;
+        float nearest = float.MaxValue;
+        var street = Object.FindObjectsByType<KitchenFire>(FindObjectsSortMode.None).FirstOrDefault();
+        if (street == null) return;
+        foreach (Transform t in root)
+        {
+            if (!t.name.StartsWith("Ruin_G2") || t.name.EndsWith("(set)")) continue;
+            float d = (t.position - street.transform.position).sqrMagnitude;
+            // Not one that somebody waits beside.
+            if (d < 14f * 14f || d >= nearest) continue;
+            if (Object.FindObjectsByType<Obstacle>(FindObjectsSortMode.None).Any(o => (o.StandAt - t.position).sqrMagnitude < 11f * 11f)) continue;
+            nearest = d;
+            best = t;
+        }
+        if (best == null) { Debug.LogWarning("QuakeRuins: no house to bring down in the aftershock."); return; }
+        var holder = new GameObject("Aftershock house").transform;
+        holder.SetParent(root, false);
+        holder.SetPositionAndRotation(best.position, best.rotation);
+        var c = holder.gameObject.AddComponent<Crumble>();
+        best.SetParent(holder, true);
+        foreach (var t in best.GetComponentsInChildren<Transform>()) GameObjectUtility.SetStaticEditorFlags(t.gameObject, 0);      // or it is drawn where it stood
+        c.at01 = 0.55f;
+        c.seconds = 2.2f;
+        c.dust = 6f;
+        c.piece = best;
+        // It leans back, away from the street, and settles.
+        c.endPosition = new Vector3(0f, -0.7f, -0.35f);
+        c.endRotation = Quaternion.Euler(-13f, 0f, 4f);
+    }
+}
