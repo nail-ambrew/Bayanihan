@@ -70,7 +70,11 @@ public class LiftArm : MonoBehaviour
     public string Prompt(out bool warning)
     {
         warning = false;
-        if (Target == null) return null;
+        if (Target == null)
+        {
+            var near = vehicle.IsDriven && !vehicle.IsStopped ? Nearest() : null;
+            return near != null ? "Stop here to lift the " + near.what : null;
+        }
         if (Target.Blocked(out string why)) { warning = true; return why; }
         if (Aftershock.Shaking) { warning = true; return "No lifting while the ground shakes"; }
         return "Hold " + InputHelper.Key("T", "LIFT") + " to lift the " + Target.what;

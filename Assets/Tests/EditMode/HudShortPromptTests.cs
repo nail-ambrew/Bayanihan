@@ -1,4 +1,5 @@
 using NUnit.Framework;
+using UnityEngine;
 
 /// <summary>Every line the game shows at the bottom of the HUD has a short form: an icon and one word.</summary>
 public class HudShortPromptTests
@@ -68,6 +69,22 @@ public class HudShortPromptTests
         Assert.IsTrue(HudShortPrompt.TryShorten(line, out var g, out var w), line);
         Assert.AreEqual(word, w, line);
         Assert.AreEqual(glyph, g, line);
+    }
+
+    // What a vehicle is for has to be read whole: no rule may cut it down to one word.
+    [TestCase("Tractor: 3 jobs. Next: lift the slab, 120 m")]
+    [TestCase("Tractor: 1 job. Waiting: lift the tree (power cut first), 80 m")]
+    [TestCase("Fire truck: 1 job. Next: put out the fire, 300 m")]
+    [TestCase("Ambulance: 4 jobs. Next: fetch a patient, 40 m")]
+    [TestCase("Nothing left for the fire truck, but it can take passengers. Still needed: tractor (3), ambulance (4)")]
+    [TestCase("Get out and fetch Rosing")]
+    [TestCase("Nico is with you. Bring them to the school field. The ambulance and the fire truck can take them.")]
+    [TestCase("Rosing cannot walk far - bring the ambulance or the fire truck closer")]
+    public void A_vehicles_task_is_shown_in_full(string line)
+    {
+        var was = new GameObject("land").AddComponent<LandMission>();
+        try { Assert.IsFalse(HudShortPrompt.TryShorten(line, out _, out var word), line + " became " + word); }
+        finally { Object.DestroyImmediate(was.gameObject); }
     }
 
     // What E offers on land (LandCase, LandMission, LiftTarget) and on the water, with the name of the big button for it.

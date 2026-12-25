@@ -105,10 +105,28 @@ public class VisualCaptureTests
             yield return WithUi(Path.Combine(Folder(), "screen_quake_driving_" + v.kind + Phone + ".png"));
             v.Exit(me);
         }
+        // Before each thing in the way: which vehicle it takes.
+        foreach (var o in Obstacle.All.ToArray())
+        {
+            Vector3 at = LandMission.Instance.road.OrderBy(p => Vector3.Distance(p, o.transform.position)).First(p => Vector3.Distance(p, o.transform.position) > 6f);
+            Vector3 to = o.transform.position - at;
+            me.Teleport(at, Mathf.Atan2(to.x, to.z) * Mathf.Rad2Deg);
+            yield return WaitSeconds(1.2f);
+            yield return WithUi(Path.Combine(Folder(), "screen_quake_clue_" + o.holds[0] + Phone + ".png"));
+        }
         var hurt = LandCase.All.First(c => c.id == "rosing");
         me.Teleport(hurt.Middle + Vector3.forward * 1.6f + Vector3.right * 1.1f, 200f);
         yield return WaitSeconds(1.2f);
         yield return WithUi(Path.Combine(Folder(), "screen_quake_check" + Phone + ".png"));
+        // Somebody walking along, behind a vehicle they can ride in.
+        var walker = LandCase.All.First(c => c.id == "nico");
+        var truck = LandMission.Vehicle(VehicleKind.FireTruck);
+        me.Teleport(truck.RearPoint - truck.transform.forward * 3f, truck.transform.eulerAngles.y);
+        walker.transform.position = me.transform.position + me.transform.right * 1.5f;
+        GameplayTestHelpers.Invoke(walker, "Assess");
+        GameplayTestHelpers.Invoke(walker, "Follow");
+        yield return WaitSeconds(1.2f);
+        yield return WithUi(Path.Combine(Folder(), "screen_quake_passenger" + Phone + ".png"));
         EarthquakeMissionTests.JumpTo(MissionDefinition.Current.aftershockAt - 2.5f);
         yield return WaitSeconds(1.2f);
         yield return WithUi(Path.Combine(Folder(), "screen_quake_birds" + Phone + ".png"));

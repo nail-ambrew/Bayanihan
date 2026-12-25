@@ -217,6 +217,39 @@ public class EarthquakeMissionTests
         Assert.AreEqual(2, Ambulance.Patients.Count, "a third does not fit");
     }
 
+    [UnityTest]
+    [Timeout(120000)]
+    public IEnumerator Whoever_can_sit_rides_in_the_ambulance_or_the_fire_truck_and_nobody_in_the_tractor()
+    {
+        // One who walks along, one with an arm round their shoulder, one on the stretcher.
+        foreach (var (id, how, inTruck) in new[] { ("nico", "Follow", true), ("rosing", "Support", true), ("tonyo", "PickUp", false) })
+        {
+            var c = Case(id);
+            Invoke(c, "Assess");
+            c.Survivor.Treated = true;
+            foreach (var v in new[] { Tractor, Truck, Ambulance })
+            {
+                bool takes = v == Ambulance || (v == Truck && inTruck);
+                Me.Teleport(v.RearPoint, v.transform.eulerAngles.y);
+                c.transform.position = v.RearPoint - v.transform.forward;
+                Invoke(c, how);
+                yield return WaitSeconds(0.4f);
+                bool offered = Land.Action.text == "to load " + c.FirstName;
+                Assert.AreEqual(takes, offered, id + " and the " + v.displayName + ": " + Land.Action.text);
+                if (takes)
+                {
+                    Assert.IsTrue(Chips.Any(t => t.StartsWith("LOAD " + c.FirstName.ToUpperInvariant() + " HERE")), AllChips);
+                    c.Load(v);
+                    yield return null;
+                    Assert.Contains(c, v.Patients);
+                    v.Patients.Clear();
+                    c.transform.SetParent(null, true);
+                }
+                else if (how != "Follow") c.SetDown();
+            }
+        }
+    }
+
     // ------------------------------------------------------------------ what is in the way
 
     [UnityTest]
@@ -284,6 +317,86 @@ public class EarthquakeMissionTests
         Assert.IsTrue(Land.TryRequestCut(), Land.PowerPrompt);
         yield return WaitUntil(() => !line.IsLive, 13f, "the power to be cut");
         Assert.IsFalse(tree.Blocked(out _));
+    }
+
+    // ------------------------------------------------------------------ what each vehicle is for
+
+    /// <summary>The chips over the 3D view that are on show.</summary>
+    static string[] Chips => Object.FindObjectsByType<RectTransform>(FindObjectsSortMode.None).Where(t => t.name == "Chip")
+        .Select(t => t.GetComponentInChildren<TMPro.TMP_Text>().text).ToArray();
+    static Rect OnScreen(RectTransform t)
+    {
+        var c = new Vector3[4];
+        t.GetWorldCorners(c);
+        return Rect.MinMaxRect(c[0].x, c[0].y, c[2].x, c[2].y);
+    }
+    static string AllChips => string.Join(" | ", Chips);
+
+    [UnityTest]
+    [Timeout(180000)]
+    public IEnumerator Each_vehicle_says_what_it_is_for_and_points_at_it()
+    {
+        foreach (var (v, jobs, task) in new[] { (Tractor, 3, "lift the "), (Truck, 1, "put out the fire"), (Ambulance, LandCase.All.Count(c => c.Carrier == null && c.NeedsAmbulance), "fetch ") })
+        {
+            Assert.IsNull(Land.NextJob.text, "nothing to point at on foot");
+            Assert.AreEqual(jobs, LandMission.JobsFor(v.kind, v.transform.position).Count, v.displayName);
+            yield return Take(v);
+            yield return WaitUntil(() => Land.NextJob.text != null, 2f, v.displayName + " to have a job");
+            StringAssert.StartsWith(task, Land.NextJob.text);
+            Assert.IsNull(Land.NextJob.before, "what can be done now comes first");
+            yield return WaitUntil(() => Land.Status != null && Land.Status.Contains(jobs + " job"), 6f, "the " + v.displayName + "'s task to be said, not " + Land.Status);
+            yield return WaitUntil(() => Chips.Any(c => c.StartsWith(Land.NextJob.text.ToUpperInvariant())), 2f, "the marker, not " + AllChips);
+            var marker = Object.FindObjectsByType<RectTransform>(FindObjectsSortMode.None).First(t => t.name == "Chip" && t.GetComponentInChildren<TMPro.TMP_Text>().text.StartsWith(Land.NextJob.text.ToUpperInvariant()));
+            foreach (var button in Object.FindObjectsByType<TouchButton>(FindObjectsSortMode.None).Where(b => b.Visible))
+                Assert.IsFalse(OnScreen(marker).Overlaps(OnScreen((RectTransform)button.transform)), "the marker is behind " + button.name);
+            v.Exit(Me);
+            yield return WaitSeconds(0.5f);
+            Assert.IsFalse(Land.Status != null && Land.Status.Contains(" job"), "on foot, but it still says " + Land.Status);
+        }
+    }
+
+    [UnityTest]
+    public IEnumerator A_full_ambulance_hands_over_first_and_then_hears_its_next_job()
+    {
+        foreach (var id in new[] { "mila", "rosing" }) Case(id).Load(Ambulance);
+        yield return Take(Ambulance);
+        yield return WaitSeconds(4f);
+        Assert.IsNull(Land.NextJob.text);
+        Assert.IsFalse(Land.Status != null && Land.Status.Contains(" job"), Land.Status);
+        Ambulance.Patients.Clear();
+        yield return WaitUntil(() => Land.Status != null && Land.Status.StartsWith("Ambulance: 3 jobs."), 4f, "the next job, not " + Land.Status);
+    }
+
+    [UnityTest]
+    [Timeout(180000)]
+    public IEnumerator Whatever_is_in_the_way_names_the_vehicle_it_takes()
+    {
+        foreach (var (id, clue, kind) in new[] { ("ben", "TRACTOR: LIFT THE SLAB  ", "TRACTOR  "), ("dodong", "TRACTOR: LIFT THE WALL - KALSO FIRST", null), ("tonyo", "TRACTOR: LIFT THE TREE - POWER CUT FIRST", null), ("lorna", "FIRE TRUCK: PUT OUT THE FIRE", "FIRE TRUCK  ") })
+        {
+            var o = Obstacle.Holding(id);
+            Vector3 at = Land.road.OrderBy(p => Vector3.Distance(p, o.transform.position)).First(p => Vector3.Distance(p, o.transform.position) > 5f);
+            Vector3 to = o.transform.position - at;
+            Me.Teleport(at, Mathf.Atan2(to.x, to.z) * Mathf.Rad2Deg);
+            yield return WaitUntil(() => Chips.Any(c => c.StartsWith(clue)), 4f, id + ": " + clue + ", not " + AllChips);
+            if (kind != null) yield return WaitUntil(() => Chips.Any(c => c.StartsWith(kind)), 2f, id + ": the way to the " + kind + ", not " + AllChips);
+        }
+    }
+
+    [UnityTest]
+    [Timeout(180000)]
+    public IEnumerator With_a_job_done_the_vehicle_is_sent_to_the_next_and_then_says_there_is_none()
+    {
+        yield return Take(Tractor);
+        yield return WaitSeconds(0.5f);
+        for (int left = 2; left >= 0; left--)
+        {
+            var o = Obstacle.All.OfType<LiftTarget>().First(t => !t.Cleared);
+            o.MoveTo(1f);
+            yield return WaitUntil(() => Land.Status != null && Land.Status.Contains(left == 0 ? "Nothing left for the tractor. Still needed" : left + " job"), 14f, left + " left, not " + Land.Status);
+            Assert.AreEqual(left > 0, Land.NextJob.text != null);
+        }
+        StringAssert.Contains("ambulance (", Land.Status);
+        StringAssert.Contains("fire truck (1)", Land.Status);
     }
 
     // ------------------------------------------------------------------ given over

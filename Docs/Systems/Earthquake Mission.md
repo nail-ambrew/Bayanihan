@@ -63,9 +63,26 @@ Its last lines say how many houses stand, are cracked, broken or collapsed, and 
 | The air | the *Earthquake* line in `LookBuilder` (sun, sky, fog colour), `QuakeAtmosphere` (how thick), `QuakeFilter` (the picture), `QuakeAir` (what drifts and falls); how far LOW sees, `GameplayQuality.DustyLow` |
 | Heights on the road | the asphalt lies 0.09 m above the ground a place is on, its paint 0.10 m (`RoadBuilder`); put marks on the road above that |
 
+## What tells the player which vehicle to use
+
+`LandMission.JobsFor(kind)` is the one list of what is left for a vehicle: every `Obstacle` by its `ClearedBy`, and for the ambulance everybody who `NeedsAmbulance`. The HUD
+(`GameHud.VehicleJobs`) and the messages read it.
+
+| Where the player is | The clue |
+|---|---|
+| Getting into a vehicle, and after each of its jobs | "Tractor: 3 jobs. Next: lift the slab, 203 m"; with none left, which vehicles are still needed |
+| At the wheel | A yellow marker to the next job, on the edge of the view if it is out of sight, and its tool on the minimap. An empty tank points to the hydrant |
+| Close to the job | "Stop here to lift the tree", the ring and LIFT; HOSE; for the ambulance "Get out and fetch Rosing" |
+| Within 40 m of something in the way, on foot or in another vehicle | Over it, the vehicle and what for: "TRACTOR: LIFT THE WALL - KALSO FIRST" |
+| Standing before it, or before somebody who needs the ambulance | A marker to where that vehicle is parked |
+| On foot with somebody along | "LOAD NICO HERE" at the back of the nearest vehicle that can take them |
+
+A new kind of obstacle needs its `Task` (and `Before`, if something has to be done first).
+
 ## Riders
 
-Whoever can walk may ride in any vehicle with room: the ambulance takes two, the fire truck two. Whoever lies down needs the ambulance.
+The ambulance takes two, the fire truck two: anybody who can walk or sit, on foot beside the player or with an arm round their shoulder. LOAD at the back door. Whoever lies on the stretcher needs the
+ambulance (`LandMission.Suits`). The tractor has no seat for anybody.
 
 ## The vehicles' sizes
 

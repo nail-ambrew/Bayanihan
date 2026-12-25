@@ -12,6 +12,8 @@ public struct LandAction
     public float hold;
     /// <summary>It cannot be done yet, and the text says why.</summary>
     public bool blocked;
+    /// <summary>If blocked: the vehicle to bring here, for the HUD to point at.</summary>
+    public VehicleKind bring;
     /// <summary>Down on one knee for it.</summary>
     public bool kneel;
     public Vector3 at;
@@ -185,10 +187,13 @@ public class LandCase : MonoBehaviour
 
         if (NeedsAmbulance)
         {
-            var ambulance = LandMission.Vehicle(VehicleKind.Ambulance);
-            if (ambulance == null || ambulance.DistanceTo(Middle) > AmbulanceNear)
-                return Block(ref a, FirstName + " cannot walk far - bring the ambulance closer");
-            if (ambulance.IsFull) return Block(ref a, "The ambulance is full - hand over first, then come back for " + FirstName);
+            if (LandMission.RideFor(this, Middle, AmbulanceNear) == null)
+            {
+                var full = LandMission.RideFor(this, Middle, AmbulanceNear, true);
+                if (full != null) return Block(ref a, "The " + full.displayName + " is full - hand over first, then come back for " + FirstName);
+                a.bring = VehicleKind.Ambulance;
+                return Block(ref a, FirstName + " cannot walk far - bring the ambulance" + (Survivor.NeedsStretcher ? "" : " or the fire truck") + " closer");
+            }
         }
         if (Survivor.NeedsStretcher)
         {
@@ -285,7 +290,7 @@ public class LandCase : MonoBehaviour
         TakeAlong();
         Go(Step.Following);
         Walk(true);
-        Mission.SetStatus(FirstName + " is with you. " + Where, 3f);
+        Mission.SetStatus(FirstName + " is with you. " + Where + " The ambulance and the fire truck can take them.", 4f);
     }
 
     void Support()
@@ -295,7 +300,7 @@ public class LandCase : MonoBehaviour
         var by = FootRescuer.Instance.transform;
         side = Vector3.Dot(transform.position - by.position, by.right) >= 0f ? 1f : -1f;
         Mission.Burden = this;
-        Mission.SetStatus("Walk " + FirstName + " to the back of the ambulance", 3f);
+        Mission.SetStatus("Walk " + FirstName + " to the back of the " + RideName, 3f);
     }
 
     void PickUp()
@@ -310,10 +315,11 @@ public class LandCase : MonoBehaviour
         stretcher.gameObject.SetActive(true);
         heading = player.transform.eulerAngles.y;
         Mission.partner.Carrying = stretcher;
-        Mission.SetStatus("Carry " + FirstName + " to the back of the ambulance", 3f);
+        Mission.SetStatus("Carry " + FirstName + " to the back of the " + RideName, 3f);
     }
 
     float heading;
+    string RideName { get { var v = LandMission.RideFor(this, transform.position, AmbulanceNear * 2f); return v != null ? v.displayName : "ambulance"; } }
     string Where { get { var p = HandoverPoint.For(GoesTo); return p != null ? "Bring them to " + p.displayName + "." : ""; } }
 
     /// <summary>Set down gently where the crew stands. They keep their tag, their treatment and their place in the queue.</summary>

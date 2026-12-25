@@ -24,6 +24,8 @@ public class GameHud : MonoBehaviour
     public float knownMarkerRange = 90f;
     [Tooltip("Live wires are labelled on screen when the edge of their zone is closer than this (metres).")]
     public float hazardMarkerRange = 70f;
+    [Tooltip("From how far off something in the way says which vehicle it takes. Metres.")]
+    public float obstacleMarkerRange = 40f;
     [Tooltip("How many metres from the middle to the edge of the minimap.")]
     public float minimapRange = 60f;
     [Tooltip("The same for a mission on land, whose streets are a kilometre round.")]
@@ -88,7 +90,7 @@ public class GameHud : MonoBehaviour
     // Where this frame's cards, the throw reticle and the voice subtitle are, in marker space, so the next card can keep clear of them.
     readonly List<Rect> taken = new List<Rect>();
     RectTransform subtitle;
-    readonly Vector3[] subtitleCorners = new Vector3[4];
+    readonly Vector3[] worldCorners = new Vector3[4];
     readonly Pool<Chip> chips = new Pool<Chip>();
     TargetFrame frame;
     RescueBanner banner;
@@ -374,6 +376,9 @@ public class GameHud : MonoBehaviour
             }
             foreach (var v in RescueVehicle.All)
                 if (!v.IsDriven) Mark(QuakeIcons.Of(v.kind), UiTheme.White, null, 8f).rectTransform.anchoredPosition = MapPoint(v.transform.position - me, scale, half);
+                else if (land.NextJob.text != null)     // its next job, by the tool it takes
+                    Mark(GlyphSprite(v.Arm != null ? PromptGlyph.Lift : v.Hose != null ? PromptGlyph.Water : PromptGlyph.FirstAid), UiTheme.Notice, null, 13f)
+                        .rectTransform.anchoredPosition = MapPoint(land.NextJob.at - me, scale, half);
         }
         if (manager.Evac != null)
         {
@@ -799,6 +804,13 @@ public class GameHud : MonoBehaviour
         taken.Clear();
         if (cam == null) { cards.End(); tags.End(); chips.End(); return; }
         KeepClearOfSubtitle();
+        if (land != null && !classic)
+        {
+            foreach (var control in touch.Shown()) Avoid(control);
+            Avoid(minimap);
+            Avoid(rosterCard);
+            if (hazardPill.gameObject.activeSelf) Avoid(hazardPill.rectTransform);
+        }
         // The reticle first: the cards are placed round it, never over it.
         if (!manager.GameOver && !classic) ThrowTarget();
 
@@ -874,7 +886,7 @@ public class GameHud : MonoBehaviour
 
     /// <summary>
     /// Moves <paramref name="r"/> up until it overlaps nothing placed this frame (the reticle, earlier cards); if that
-    /// would take it above <paramref name="top"/> (under the chips), it moves sideways instead, away from the middle.
+    /// would take it above <paramref name="top"/> (under the chips), it moves sideways instead, away from the middle, or down.
     /// </summary>
     Rect Clear(Rect r, float top)
     {
@@ -886,7 +898,14 @@ public class GameHud : MonoBehaviour
         bool right = side.center.x >= 0f;
         for (int tries = 0; tries < 8 && Hits(side, out var t); tries++)
             side.x = right ? t.xMax + 2f : t.xMin - side.width - 2f;
-        return side;
+        // Not off the edge of the screen: then under what is in the way.
+        return side.xMin >= markers.rect.xMin && side.xMax <= markers.rect.xMax ? side : Below(r);
+    }
+
+    Rect Below(Rect r)
+    {
+        for (int tries = 0; tries < 8 && Hits(r, out var t); tries++) r.y = t.yMin - r.height - 2f;
+        return r;
     }
 
     bool Hits(Rect r, out Rect hit)
@@ -907,8 +926,14 @@ public class GameHud : MonoBehaviour
             if (box == null) return;
             subtitle = (RectTransform)box.transform;
         }
-        subtitle.GetWorldCorners(subtitleCorners);
-        Vector2 min = markers.InverseTransformPoint(subtitleCorners[0]), max = markers.InverseTransformPoint(subtitleCorners[2]);
+        Avoid(subtitle);
+    }
+
+    /// <summary>Nothing over the 3D view is placed where this is.</summary>
+    void Avoid(RectTransform shown)
+    {
+        shown.GetWorldCorners(worldCorners);
+        Vector2 min = markers.InverseTransformPoint(worldCorners[0]), max = markers.InverseTransformPoint(worldCorners[2]);
         taken.Add(Rect.MinMaxRect(min.x, min.y, max.x, max.y));
     }
 
@@ -960,8 +985,10 @@ public class GameHud : MonoBehaviour
             if (dist < 6f) continue;
             var at = EdgeLocal(h.transform.position + Vector3.up * 2.5f, Screen.height * 0.12f);
             bool red = h.takes == Triage.Red;
-            chips.Next(markers, Chip.Create).Show(h.shortName + "  " + (going == 1 ? FirstName(one.Survivor) : going.ToString()) + "  " + dist.ToString("0") + " m", at,
+            var chip = chips.Next(markers, Chip.Create);
+            chip.Show(h.shortName + "  " + (going == 1 ? FirstName(one.Survivor) : going.ToString()) + "  " + dist.ToString("0") + " m", at,
                 red ? UiTheme.Error : h.takes == Triage.Yellow ? UiTheme.Notice : UiTheme.Green, red ? UiTheme.White : UiTheme.Ink, TriageStyle.Colour(h.takes));
+            KeepClear(chip);
         }
         // Somebody the crew put down again has no card of their own any more.
         foreach (var c in LandCase.All)
@@ -971,7 +998,7 @@ public class GameHud : MonoBehaviour
 
     void Evacuation()
     {
-        if (land != null) { Handovers(); return; }
+        if (land != null) { Handovers(); VehicleJobs(); return; }
         var evac = manager.Evac;
         if (evac == null || manager.boat == null || manager.boat.Passengers <= 0) return;
         Vector3 offset = evac.transform.position - manager.boat.transform.position;
@@ -980,6 +1007,58 @@ public class GameHud : MonoBehaviour
         if (dist < 10f) return;
         var at = EdgeLocal(evac.transform.position + Vector3.up * 2f, Screen.height * 0.12f);
         chips.Next(markers, Chip.Create).Show("EVAC  " + dist.ToString("0") + " m", at, UiTheme.Green, UiTheme.Ink, UiTheme.GreenDeep);
+    }
+
+    /// <summary>
+    /// The clues to the vehicles: an arrow to the next job of the one being driven; over anything in the way, the vehicle it
+    /// takes and what for; with somebody along on foot, the vehicle they can ride in; and, standing before what needs one, an arrow to where that vehicle is.
+    /// </summary>
+    void VehicleJobs()
+    {
+        var me = FootRescuer.Instance;
+        if (me == null) return;
+        var driven = me.Vehicle != null ? me.Vehicle.kind : VehicleKind.None;
+        var next = land.NextJob;
+        if (next.text != null && me.IsMounted && me.Vehicle.DistanceTo(next.at) > 6f)
+            JobChip(next.text + (next.before != null ? " - " + next.before : ""), EdgeLocal(next.at + Vector3.up * 2.4f, Screen.height * 0.12f), next.at, true);
+        var needed = land.Action.blocked ? land.Action.bring : VehicleKind.None;
+        foreach (var o in Obstacle.All)
+        {
+            float away = Vector3.Distance(o.transform.position, me.EyePoint);
+            if (o.Cleared || o.ClearedBy == driven || away > obstacleMarkerRange) continue;
+            if (driven == VehicleKind.None && away < 8f && o.Before == null) needed = o.ClearedBy;
+            if (ToLocal(o.transform.position + Vector3.up * 2.4f, out var over))
+                JobChip(LandMission.NameOf(o.ClearedBy) + ": " + o.Task + (o.Before != null ? " - " + o.Before : ""), over, o.transform.position, false);
+        }
+        // Somebody is with the crew on foot: where they can get in.
+        var with = driven == VehicleKind.None ? land.WithUs : null;
+        var ride = with != null ? LandMission.RideFor(with, me.EyePoint, obstacleMarkerRange) : null;
+        if (ride != null) JobChip("load " + with.FirstName + " here", EdgeLocal(ride.RearPoint + Vector3.up * 2f, Screen.height * 0.12f), ride.RearPoint, true);
+
+        var bring = LandMission.Vehicle(needed);
+        if (bring != null) JobChip(bring.displayName, EdgeLocal(bring.transform.position + Vector3.up * 2.4f, Screen.height * 0.12f), bring.transform.position, true);
+    }
+
+    void JobChip(string text, Vector2 at, Vector3 place, bool bright)
+    {
+        var chip = chips.Next(markers, Chip.Create);
+        chip.Show(text.ToUpperInvariant() + "  " + Vector3.Distance(FootRescuer.Instance.EyePoint, place).ToString("0") + " m", at,
+            bright ? UiTheme.Notice : UiTheme.HudPanel, bright ? UiTheme.Ink : UiTheme.White, UiTheme.Warning);
+        KeepClear(chip);
+    }
+
+    /// <summary>Moves a chip up, or else down, off whatever has its place already: cards, chips, the minimap and the buttons, which would hide it.</summary>
+    void KeepClear(Chip chip)
+    {
+        var rt = (RectTransform)chip.transform;
+        Vector2 size = rt.sizeDelta;
+        float side = Mathf.Max(0f, markers.rect.width * 0.5f - size.x * 0.5f - 6f), top = BelowStats(rt);
+        var start = new Rect(new Vector2(Mathf.Clamp(rt.anchoredPosition.x, -side, side), rt.anchoredPosition.y) - size * 0.5f, size);
+        var r = start;
+        for (int tries = 0; tries < 8 && Hits(r, out var t); tries++) r.y = t.yMax + 2f;
+        if (r.yMax > top) r = Below(start);
+        rt.anchoredPosition = r.center;
+        taken.Add(r);
     }
 
     void RadioFind()

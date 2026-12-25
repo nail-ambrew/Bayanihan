@@ -17,6 +17,7 @@ public class KitchenFire : Obstacle
     public float Heat { get; private set; } = 1f;
     public override VehicleKind ClearedBy => VehicleKind.FireTruck;
     public override string Hint => "Fire blocks the way out - bring the fire truck and hold " + InputHelper.Key("T", "HOSE");
+    public override string Task => "put out the fire";
     /// <summary>What to aim at.</summary>
     public Vector3 Centre => transform.position + Vector3.up * 0.9f;
 

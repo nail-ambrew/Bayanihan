@@ -22,6 +22,10 @@ public abstract class Obstacle : MonoBehaviour
     public abstract VehicleKind ClearedBy { get; }
     /// <summary>What it takes, for the prompt beside it.</summary>
     public abstract string Hint { get; }
+    /// <summary>What its vehicle does here, in a few words: "lift the slab".</summary>
+    public abstract string Task { get; }
+    /// <summary>What has to be done before the vehicle can start, in a few words. Null if nothing.</summary>
+    public virtual string Before => null;
     /// <summary>Where the crew stands to deal with it.</summary>
     public virtual Vector3 StandAt => transform.position;
 

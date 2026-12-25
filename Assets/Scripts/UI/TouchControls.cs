@@ -49,6 +49,14 @@ public class TouchControls : MonoBehaviour
         return c;
     }
 
+    /// <summary>The joystick and the buttons that are on screen now, so nothing is drawn behind them.</summary>
+    public IEnumerable<RectTransform> Shown()
+    {
+        if (GameSettings.ShowTouchControls) yield return joystickRoot;
+        foreach (var b in new[] { main, throwButton, powerCut, light, radio })
+            if (b.Visible) yield return (RectTransform)b.transform;
+    }
+
     void OnEnable() => all.Add(this);
     void OnDisable()
     {
@@ -361,6 +369,8 @@ public class TouchButton : MonoBehaviour, IPointerDownHandler, IPointerUpHandler
         if (b.label.color == UiTheme.White) b.label.TextShadow(new Color(0, 0, 0, 0.4f));       // it smudges dark letters
         return b;
     }
+
+    public bool Visible => group.alpha > 0f;
 
     public void Show(bool visible)
     {

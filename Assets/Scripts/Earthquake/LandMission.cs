@@ -1,6 +1,16 @@
 using System.Collections.Generic;
 using UnityEngine;
 
+/// <summary>Something left to do for one kind of vehicle, for the clue on the HUD.</summary>
+public struct VehicleJob
+{
+    /// <summary>"lift the slab", "fetch Rosing". Null = no job.</summary>
+    public string text;
+    /// <summary>What has to be done first, or null.</summary>
+    public string before;
+    public Vector3 at;
+}
+
 /// <summary>
 /// Runs a mission on land beside the RescueManager: works out the one thing RESCUE would do right now (check, treat, lead out,
 /// load, hand over, get in or out), runs the hold, and keeps the crew's tools (finding people, the flashlight, the Radyo and
@@ -28,6 +38,8 @@ public class LandMission : MonoBehaviour
 
     /// <summary>What RESCUE does now. Text is null if nothing.</summary>
     public LandAction Action { get; private set; }
+    /// <summary>Where the vehicle the player drives is needed next. Text is null on foot, with a full ambulance, and when nothing is left for it.</summary>
+    public VehicleJob NextJob { get; private set; }
     /// <summary>0..1 while RESCUE is held.</summary>
     public float HoldProgress01 { get; private set; }
     /// <summary>Whoever the player has an arm round, or on the stretcher.</summary>
@@ -76,6 +88,10 @@ public class LandMission : MonoBehaviour
     bool statusIsRadio, letGo = true;
     Light torch;
     readonly List<LandAction> offers = new List<LandAction>();
+    RescueVehicle briefed;
+    int jobsLeft;
+    bool briefDue;
+    string brief;
 
     // Statics do not survive a script reload in Play mode; OnEnable runs again afterwards and Awake does not.
     void OnEnable() => Instance = this;
@@ -101,6 +117,34 @@ public class LandMission : MonoBehaviour
     {
         foreach (var v in RescueVehicle.All) if (v.kind == kind) return v;
         return null;
+    }
+
+    /// <summary>Whoever lies down needs the ambulance; everybody else can sit in the fire truck too. The tractor has no seat for anybody.</summary>
+    static bool Suits(RescueVehicle v, LandCase who) => v.capacity > 0 && (v.kind == VehicleKind.Ambulance || !who.Survivor.NeedsStretcher);
+
+    /// <summary>The nearest vehicle that can take them and has a seat free (or, if asked, has none), or null.</summary>
+    public static RescueVehicle RideFor(LandCase who, Vector3 from, float within, bool full = false)
+    {
+        RescueVehicle best = null;
+        foreach (var v in RescueVehicle.All)
+        {
+            if (!Suits(v, who) || v.IsFull != full) continue;
+            float d = v.DistanceTo(from);
+            if (d <= within) { within = d; best = v; }
+        }
+        return best;
+    }
+
+    /// <summary>Somebody the crew has with them, on foot: held, carried, or walking along within a few steps. Null if nobody.</summary>
+    public LandCase WithUs
+    {
+        get
+        {
+            if (Burden != null) return Burden;
+            foreach (var c in LandCase.All)
+                if (c.State == LandCase.Step.Following && c.Carrier == null && Flat(c.transform.position, player.transform.position) < 8f) return c;
+            return null;
+        }
     }
 
     // ------------------------------------------------------------------ what is said
@@ -147,7 +191,72 @@ public class LandMission : MonoBehaviour
         warning = false;
         var v = player != null ? player.Vehicle : null;
         if (v == null) return null;
-        return v.Hose != null ? v.Hose.Prompt(out warning) : v.Arm != null ? v.Arm.Prompt(out warning) : null;
+        if (v.Hose != null) return v.Hose.Prompt(out warning);
+        if (v.Arm != null) return v.Arm.Prompt(out warning);
+        if (NextJob.text == null || NextJob.before != null || v.DistanceTo(NextJob.at) > LandCase.AmbulanceNear) return null;
+        return (v.IsStopped ? "Get out and " : "Stop here to ") + NextJob.text;
+    }
+
+    // ------------------------------------------------------------------ what each vehicle is for
+    /// <summary>Everything left for this kind of vehicle: what can be done now before what has to wait, and the nearest first.</summary>
+    public static List<VehicleJob> JobsFor(VehicleKind kind, Vector3 from)
+    {
+        var jobs = new List<VehicleJob>();
+        foreach (var o in Obstacle.All)
+            if (!o.Cleared && o.ClearedBy == kind) jobs.Add(new VehicleJob { text = o.Task, before = o.Before, at = o.transform.position });
+        if (kind == VehicleKind.Ambulance)
+            foreach (var c in LandCase.All)
+            {
+                if (c.State != LandCase.Step.Waiting || c.Carrier != null || !c.NeedsAmbulance) continue;
+                var held = Obstacle.Holding(c.id);
+                // Dispatch knows that somebody is hurt there, not who: the name comes with finding them.
+                jobs.Add(new VehicleJob { text = "fetch " + (c.Survivor.Discovered ? c.FirstName : "a patient"), before = held != null ? NameOf(held.ClearedBy) + " first" : null, at = c.Middle });
+            }
+        jobs.Sort((a, b) => a.before == null != (b.before == null) ? (a.before == null ? -1 : 1) : Flat(a.at, from).CompareTo(Flat(b.at, from)));
+        return jobs;
+    }
+
+    /// <summary>As the HUD calls it: "fire truck".</summary>
+    public static string NameOf(VehicleKind kind) { var v = Vehicle(kind); return v != null ? v.displayName : ""; }
+
+    /// <summary>Finds the next job of the vehicle being driven, and says it on getting in and after each job done.</summary>
+    void PlanJobs()
+    {
+        var v = player.Vehicle;
+        var jobs = v != null ? JobsFor(v.kind, v.transform.position) : null;
+        int left = jobs != null ? jobs.Count : 0;
+        if (v != briefed)
+        {
+            briefDue = v != null;
+            if (status == brief) statusUntil = 0f;          // out of it again: that line no longer concerns them
+        }
+        else if (left < jobsLeft) briefDue = true;
+        briefed = v;
+        jobsLeft = left;
+
+        NextJob = left > 0 && !(v.kind == VehicleKind.Ambulance && v.IsFull) ? jobs[0] : default;
+        var hose = v != null ? v.Hose : null;
+        if (left > 0 && hose != null && hydrant != null && (hose.Water01 <= 0f || hose.IsFilling && hose.Water01 < 1f))
+            NextJob = new VehicleJob { text = "fill the tank", at = hydrant.position };
+
+        // Whatever was just said is read first; and with a full ambulance the way to hand over is on screen, so the next job waits.
+        if (!briefDue || Status != null || (left > 0 && NextJob.text == null)) return;
+        briefDue = false;
+        string name = char.ToUpperInvariant(v.displayName[0]) + v.displayName.Substring(1);
+        if (NextJob.text != null)
+            brief = name + ": " + left + (left == 1 ? " job. " : " jobs. ") + (NextJob.before != null ? "Waiting" : "Next") + ": " + NextJob.text
+                      + (NextJob.before != null ? " (" + NextJob.before + ")" : "") + ", " + Mathf.RoundToInt(Flat(NextJob.at, v.transform.position)) + " m";
+        else
+        {
+            string others = "";
+            foreach (var other in RescueVehicle.All)
+            {
+                int n = JobsFor(other.kind, other.transform.position).Count;
+                if (n > 0) others += (others == "" ? " Still needed: " : ", ") + other.displayName + " (" + n + ")";
+            }
+            brief = "Nothing left for the " + v.displayName + (v.capacity > v.Patients.Count ? ", but it can take passengers." : ".") + others;
+        }
+        SetStatus(brief, 5f);
     }
 
     // ------------------------------------------------------------------ each frame
@@ -155,7 +264,7 @@ public class LandMission : MonoBehaviour
     {
         var mission = RescueManager.Instance;
         if (player == null || mission == null || CutsceneHold.Active) return;
-        if (Time.time >= nextLookAt) { nextLookAt = Time.time + 0.2f; Look(); }
+        if (Time.time >= nextLookAt) { nextLookAt = Time.time + 0.2f; Look(); PlanJobs(); }
         if (mission.GameOver) { Action = default; HoldProgress01 = 0f; player.Kneeling = player.Busy = false; return; }
 
         Tools();
@@ -237,9 +346,12 @@ public class LandMission : MonoBehaviour
         foreach (var p in HandoverPoint.All)
             if (p.takes == who.GoesTo && p.DistanceTo(player.transform.position) < p.footRange)
                 return new LandAction { text = "to hand over " + who.FirstName, hold = 1f, done = () => who.HandOver(p, null) };
-        var ambulance = Vehicle(VehicleKind.Ambulance);
-        if (ambulance != null && ambulance.IsStopped && !ambulance.IsFull && Flat(player.transform.position, ambulance.RearPoint) < 2.8f)
-            return new LandAction { text = "to load " + who.FirstName, hold = 1.5f, done = () => who.Load(ambulance) };
+        foreach (var v in RescueVehicle.All)
+        {
+            if (!v.IsStopped || v.IsFull || !Suits(v, who) || Flat(player.transform.position, v.RearPoint) > 2.8f) continue;
+            var ride = v;
+            return new LandAction { text = "to load " + who.FirstName, hold = 1.5f, done = () => who.Load(ride) };
+        }
         return new LandAction { text = "to set " + who.FirstName + " down", hold = 1.2f, done = who.SetDown };
     }
 

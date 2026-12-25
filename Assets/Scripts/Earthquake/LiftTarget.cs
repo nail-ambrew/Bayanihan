@@ -34,6 +34,11 @@ public class LiftTarget : Obstacle
     public override string Hint =>
         Blocked(out string why) ? why : "The " + what + " is too heavy - bring the tractor and hold " + InputHelper.Key("T", "LIFT");
 
+    public override string Task => "lift the " + what;
+    public override string Before =>
+        line != null && line.IsLive ? (line.CutRequested || LoadoutState.Has(RescueItemId.Radio) ? "power cut first" : "no Radyo packed")
+        : needsWedge && !Wedged ? (LoadoutState.Has(RescueItemId.Wedge) ? "Kalso first" : "no Kalso packed") : null;
+
     /// <summary>Where the arm has hold of it right now.</summary>
     public Vector3 GrabPoint => grab != null ? grab.position : piece.position;
 

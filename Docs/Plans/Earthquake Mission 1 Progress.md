@@ -77,3 +77,14 @@ What there is now: [[Earthquake Mission]]; the choices: `DECISIONS.md` 101 to 10
 **Checked there.** Worst view beside every resident, during the aftershock: Low 170,103 triangles and 508 draw calls, Medium 705,615 and 1,862. The bot saves all ten; the last two are handed over at 843 s of
 the 1,080, 84 s sooner than with the big vehicles. The flood's tests and its bot pass too. The two halves of them: 278 tests, one skipped; the test of the mouse pointer needs a window and passes in one.
 Not checked: High, frame times on a real phone, and the smear and grain in motion on one. The pictures of the HUD in the aftershock show coloured edges on it that the game does not have: the capture draws the HUD through the camera.
+
+## Clues for the vehicles, and passengers (25 December 2026)
+
+The owner asked that every vehicle's job works and is announced: debris says it needs the tractor, and a vehicle says where it is needed. And that residents can ride in the ambulance and the fire truck, not in the
+tractor. What there is now: [[Earthquake Mission]], "What tells the player which vehicle to use" and "Riders"; the choices: `DECISIONS.md` 109 to 111.
+
+**What the pictures and the tests found:**
+- The marker to the next job lay behind the RADIO and LIGHT buttons. Markers and cards now keep clear of what is on the screen's edges.
+- If the flood's film was taken away before its first frame, the controls stayed locked for up to a minute. It lets go now (`IntroCutscene.OnDestroy`).
+
+**Checked there.** The bot plays the whole mission with every vehicle and saves all ten; the last is handed over at 842 s of the 1,080.

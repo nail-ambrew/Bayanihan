@@ -83,6 +83,7 @@ public static class HudShortPrompt
         (new[] { "to reset the" }, PromptGlyph.Reset, "Hold: reset"),
         (new[] { "filling the tank" }, PromptGlyph.Water, "Filling"),
         (new[] { "aim at the fire" }, PromptGlyph.Water, "Hold: hose"),
+        (new[] { "stop here to lift" }, PromptGlyph.Lift, "Stop here"),
         (new[] { "to lift the" }, PromptGlyph.Lift, "Hold: lift"),
         (new[] { "no lifting while" }, PromptGlyph.Lift, "Wait"),
     };
