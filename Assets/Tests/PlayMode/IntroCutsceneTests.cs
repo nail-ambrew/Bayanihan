@@ -51,6 +51,21 @@ public class IntroCutsceneTests
     static IntroCutscene Intro => IntroCutscene.Current;
 
     [UnityTest]
+    public IEnumerator A_film_that_goes_before_it_began_does_not_keep_the_controls()
+    {
+        bool gone = false;
+        UnityEngine.Events.UnityAction<Scene, LoadSceneMode> remove = (s, m) => { if (m == LoadSceneMode.Additive) { Object.Destroy(Intro.gameObject); gone = true; } };
+        SceneManager.sceneLoaded += remove;
+        IntroFlow.Arm();
+        yield return MabuhayTestHelpers.LoadMabuhay();
+        yield return WaitUntil(() => gone, 20f, "the film's scene");
+        SceneManager.sceneLoaded -= remove;
+        yield return null;
+        yield return null;
+        Assert.IsFalse(CutsceneHold.Active, "the player would wait a minute for nothing");
+    }
+
+    [UnityTest]
     public IEnumerator A_slow_load_does_not_use_up_the_time_the_film_needs()
     {
         // As on a weak phone: the film's scene takes two seconds more.

@@ -421,14 +421,13 @@ public class IntroCutscene : MonoBehaviour
     {
         if (Current == this) Current = null;
         if (lookProfile != null) Destroy(lookProfile);
-        if (!Ended && Started)
-        {
-            InstancedFoliage.DistanceScale = 1f;
-            // Unloaded mid-way (a test, the editor): never leave the mission held.
-            FloodLevel.Set(0f);
-            foreach (var field in drifting) if (field != null) field.gameObject.SetActive(true);
-            CutsceneHold.Release();
-        }
+        if (Ended) return;
+        // Unloaded mid-way, or before it began (a test, the editor): never leave the mission held.
+        CutsceneHold.Release();
+        if (!Started) return;
+        InstancedFoliage.DistanceScale = 1f;
+        FloodLevel.Set(0f);
+        foreach (var field in drifting) if (field != null) field.gameObject.SetActive(true);
     }
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
