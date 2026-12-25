@@ -143,7 +143,7 @@ public class LooseDebris : MonoBehaviour
     {
         var player = FootRescuer.Instance;
         var mission = LandMission.Instance;
-        if (mission == null) return;
+        if (mission == null || mission.IsCovered) return;       // down in the open: nothing reaches them
         if (player != null && !player.IsMounted)
         {
             Vector3 d = at - player.transform.position;

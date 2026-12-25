@@ -24,6 +24,10 @@ public class EarthquakeFlowTests
     [UnityTearDown]
     public IEnumerator Put_everything_back()
     {
+        // The flood's film has just begun when the last test ends.
+        IntroFlow.Disarm();
+        CutsceneHold.Release();
+        ScreenFade.Clear();
         MabuhayTestHelpers.Restore();
         yield return null;
     }

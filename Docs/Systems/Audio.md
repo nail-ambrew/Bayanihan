@@ -14,7 +14,7 @@ is always on top.
 | Interface sounds, and the rescue chime (`UiSoundKind.Celebrate`, made in code) | `UiSound.Play(UiSoundKind)` | 0.35 | Sound Effects |
 | Outboard engine | `BoatEngineSound` (put on every boat as a scene loads) | 0.25 idle to 0.9 full | Sound Effects |
 | Residents calling out | `ResidentCalls` | 1.0 | Sound Effects |
-| The earthquake mission: rumble, engines, siren, hose, fire, steps, debris | `QuakeSounds` | per sound | Sound Effects |
+| The earthquake mission: rumble, engines, siren, hose, fire, steps, debris, blocks, knocks. `QuakeSounds.Hush` turns the rest down while the crew listens | `QuakeSounds` | per sound | Sound Effects |
 
 ## Where the clips come from
 - **Music:** "To the Ends" (menus) and "Stay the Course" (missions), Kevin MacLeod, incompetech.com, CC BY 4.0.

@@ -37,7 +37,11 @@ public class HandoverPoint : MonoBehaviour
     /// <summary>Seconds until the hospital confirms a slot (no Radyo), or 0.</summary>
     public float ConfirmIn => waiting.Count > 0 ? Mathf.Max(0f, confirmedAt - Time.time) : 0f;
 
+    /// <summary>What a wrong tag costs: the desk sees it and checks them again first (seconds).</summary>
+    public const float RecheckSeconds = 8f;
+
     readonly List<LandCase> waiting = new List<LandCase>();
+    readonly Dictionary<LandCase, float> checkedAgainAt = new Dictionary<LandCase, float>();
     float confirmedAt = -1f;
     bool radioUsed;
     int goingIn, used, seated;
@@ -71,6 +75,15 @@ public class HandoverPoint : MonoBehaviour
     {
         if (waiting.Contains(who)) return;
         waiting.Add(who);
+        Confirm();
+        if (!who.Record.WrongTag) return;
+        checkedAgainAt[who] = Time.time + RecheckSeconds;
+        LandMission.Instance?.SetStatus("Desk: that tag looks wrong. We are checking " + who.FirstName + " again.", 4f);
+    }
+
+    /// <summary>The hospital takes nobody before a slot is confirmed.</summary>
+    void Confirm()
+    {
         if (unconfirmedWait <= 0f) return;
         if (LoadoutState.Has(RescueItemId.Radio))
         {
@@ -90,9 +103,10 @@ public class HandoverPoint : MonoBehaviour
         for (int i = 0; i < waiting.Count; i++)
         {
             var c = waiting[i];
+            if (checkedAgainAt.TryGetValue(c, out float at) && Time.time < at) continue;
             foreach (var one in c.Together()) Desk.Enqueue(one.Record);
+            waiting.RemoveAt(i--);
         }
-        waiting.Clear();
     }
 
     void Registered(ResidentRecord record)

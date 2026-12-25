@@ -85,14 +85,16 @@ public static class EarthquakeMissionBuilder
             "The ambulance takes two. Plan your trips.",
             "People who can walk may ride in the fire truck too.",
             "The fire truck is too long to turn round in a street. Go on round the block.",
-            "A ? on the map is somebody who called for help. Go and look.",
+            "An amber circle on the map: somebody is in there. Call, stand still and listen.",
             "Set the Kalso first. A wall that shifts hurts whoever is under it.",
             "Never step near a downed line. Pack the Radyo and have the power cut.",
             "Aftershocks bring down what is already cracked. Keep clear of damaged walls.",
-            "Dust trickling from a wall means something is about to fall.",
+            "Trapped? Knock instead of shouting. It carries further and saves your strength.",
+            "Real aftershocks can come without warning.",
             "The fire truck's tank is small. Fill it at the hydrant on Hebron Street."
         };
-        d.advice = "During shaking: duck, cover and hold. Aftershocks can bring down what is already cracked.";
+        d.advice = "During shaking: duck, cover and hold. Aftershocks can bring down what is already cracked. "
+                 + "The tags here are a simplified START: the real one also checks the pulse, counts, and has its own version for children.";
 
         const VehicleKind none = VehicleKind.None, ambulance = VehicleKind.Ambulance, truck = VehicleKind.FireTruck, tractor = VehicleKind.Tractor;
         d.residents = new List<ResidentSpec>
@@ -109,6 +111,7 @@ public static class EarthquakeMissionBuilder
             Spec("tonyo",  "Tonyo Flores",   "Flores",   CharacterCategory.Adult, "C17", Situation.Pinned,       Need.Radio | Need.Stretcher | Need.FirstAid, tractor | ambulance, 0.50f, "Head wound, road blocked"),
         };
         d.residents.Find(r => r.id == "ella").carriedBy = "lorna";
+        d.residents.Find(r => r.id == "nico").answersWithin = 30f;       // six years old and frightened: only when they are near
 
         // On screen only: nobody has recorded them yet (Docs/Systems/Earthquake Mission.md, placeholders).
         var calls = new Dictionary<string, string>
@@ -118,6 +121,22 @@ public static class EarthquakeMissionBuilder
             ["mila"] = "Please, dahan-dahan. I'm pregnant.", ["dodong"] = "Ang binti ko! The wall is on my leg!", ["tonyo"] = "Dito! Watch out for the wire!"
         };
         foreach (var r in d.residents) if (calls.TryGetValue(r.id, out string words)) r.call = words;
+
+        // Those who are hurt or pinned are checked by the player: three signs, then the tag. Each has their own words for them, all
+        // within the simplified START of the mechanics plan; no medical detail goes in here that an expert has not seen.
+        void Signs(string id, string greenWalks, string yellowWalks, string redWalks, string wellAnswers, string redAnswers) =>
+            d.residents.Find(r => r.id == id).signs = new[]
+            {
+                greenWalks, "Breathes normally", wellAnswers,
+                yellowWalks, "Breathes normally", wellAnswers,
+                redWalks, "Breathes too fast", redAnswers
+            };
+        Signs("rosing", "Walks alone", "Needs an arm to walk", "Cannot get up", "Answers clearly", "Slow, confused");
+        Signs("nida", "Walks alone", "Needs help to walk", "Cannot get up", "Talks clearly", "Slow, confused");
+        Signs("kiko", "Walks alone", "Dizzy, needs help", "Cannot get up", "Answers clearly", "Slow, confused");
+        Signs("mila", "Walks alone", "Needs help to walk", "Cannot get up", "Answers clearly", "Slow, confused");
+        Signs("dodong", "Could walk alone", "Would need help", "Cannot get up", "Answers clearly", "Mumbles, confused");
+        Signs("tonyo", "Walks alone", "Needs help to walk", "Cannot get up", "Answers clearly", "Slow, confused");
     }
 
     static ItemNote Note(RescueItemId id, string text) => new ItemNote { id = id, text = text };

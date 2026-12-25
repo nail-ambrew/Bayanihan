@@ -16,6 +16,9 @@ public sealed class QuakeBot
     public static List<string> Transcript = new List<string>();
     public static string Last = "";
 
+    /// <summary>Asks the neighbours where they can help. Otherwise the crew does everything itself.</summary>
+    public bool asks = true;
+
     public Action<string> onLog;
     /// <summary>Waited for at the moments worth a photograph. May be empty.</summary>
     public Func<string, IEnumerator> onMoment;
@@ -53,6 +56,26 @@ public sealed class QuakeBot
 
     static float Flat(Vector3 a, Vector3 b) => new Vector2(a.x - b.x, a.z - b.z).magnitude;
 
+    /// <summary>On foot in the aftershock: to the open ground, and down until it is over.</summary>
+    public IEnumerator Cover()
+    {
+        if (covering || Me.IsMounted || !Aftershock.CoverTime) yield break;
+        covering = true;
+        TouchInput.Release(TouchAction.Interact);
+        yield return null;
+        yield return null;
+        float from = Now;
+        if (!Land.InTheOpen) yield return WalkTo(() => Land.SafeSpot ?? Me.transform.position, 0.4f, "open ground", () => Land.InTheOpen, 12f);
+        Say("open ground after " + (Now - from).ToString("0.0") + " s");
+        TouchInput.Press(TouchAction.Interact);
+        while (Aftershock.CoverTime && !Over) yield return null;
+        TouchInput.Release(TouchAction.Interact);
+        yield return null;
+        covering = false;
+    }
+
+    bool covering;
+
     /// <summary>Runs to a place. Stops when within <paramref name="near"/> metres, or as soon as <paramref name="done"/>.</summary>
     public IEnumerator WalkTo(Func<Vector3> where, float near, string what, Func<bool> done = null, float timeout = 90f)
     {
@@ -62,6 +85,7 @@ public sealed class QuakeBot
         int corner = 1;
         while (Now < end && !Over)
         {
+            if (Aftershock.CoverTime && !covering) { yield return Cover(); end = Mathf.Max(end, Now + timeout * 0.5f); planAt = 0f; stillSince = Now; continue; }
             Vector3 goal = where();
             if (done != null && done()) break;
             if (Flat(goal, Me.transform.position) <= near) break;
@@ -99,7 +123,14 @@ public sealed class QuakeBot
         while (Now < end && !Over)
         {
             if (done()) { Did = true; break; }
-            if (Aftershock.Shaking) end = Now + timeout;            // nothing can be done until it is over
+            if (Aftershock.CoverTime)
+            {
+                // Nothing else can be done until it is over; then back to where this was being done.
+                Vector3 at = Me.transform.position;
+                yield return Cover();
+                if (!Me.IsMounted) yield return WalkTo(() => at, 0.5f, "back to " + says, null, 20f);
+                end = Now + timeout;
+            }
             bool offered = Land.Action.text != null && !Land.Action.blocked && Land.Action.text.Contains(says);
             // A tap that came too soon after the last job is made again.
             if (offered && Land.Action.hold <= 0f && Now - tappedAt > 0.4f) TouchInput.Release(TouchAction.Interact);
@@ -156,12 +187,21 @@ public sealed class QuakeBot
     int[] WayTo(int there, int here)
     {
         bool onward = Me.Vehicle.kind == VehicleKind.FireTruck;
-        if (wayTo == there && (!onward || wayFrom == here)) return way;
+        if (wayTo == there && wayClosed == ClosedStreet.IsClosed && (!onward || wayFrom == here)) return way;
+        wayClosed = ClosedStreet.IsClosed;
         wayTo = there;
         wayFrom = here;
         Search(there, onward);
         if (onward && here != there && way[here] == here) Search(there, false);     // the end of a dead end
         return way;
+    }
+
+    /// <summary>Whether the rubble that closes a street lies between two points of the road.</summary>
+    static bool Shut(Vector3 a, Vector3 b)
+    {
+        if (!ClosedStreet.IsClosed) return false;
+        Vector3 at = ClosedStreet.Instance.before.Last(), across = ClosedStreet.Instance.beyond.Last() - at, middle = at + across * 0.5f;
+        return Flat(a, middle) < 9f && Flat(b, middle) < 9f && Vector3.Dot(a - middle, across) * Vector3.Dot(b - middle, across) <= 0f;
     }
 
     void Search(int there, bool onward)
@@ -182,12 +222,13 @@ public sealed class QuakeBot
             foreach (int i in open)
             {
                 float d = Flat(Road[i], Road[at]);
-                if (d < 5.7f && far[at] + d < far[i] && !(onward && Backwards(i, at))) { far[i] = far[at] + d; way[i] = at; }
+                if (d < 5.7f && !Shut(Road[i], Road[at]) && far[at] + d < far[i] && !(onward && Backwards(i, at))) { far[i] = far[at] + d; way[i] = at; }
             }
         }
     }
 
     int wayTo = -1, wayFrom = -1;
+    bool wayClosed;
     int[] way;
 
     /// <summary>
@@ -226,10 +267,13 @@ public sealed class QuakeBot
         float end = Now + timeout, stillSince = Now;
         Vector3 stillAt = v.transform.position, stuckAt = Vector3.zero;
         int again = 0;
+        float alongUntil = 0f;
         while (Now < end && !Over && Me.Vehicle == v)
         {
             if (done != null && done()) break;
-            Vector3 goal = to();
+            if (Aftershock.CoverTime) { TouchInput.Stick = Vector2.zero; stillSince = Now; yield return null; continue; }
+            Vector3 goal = to(), street = Road[Nearest(Road, goal)];
+            if (Flat(goal, street) > 7f) goal = street;             // behind the houses: as near as the street goes
             float left = Flat(goal, v.transform.position);
             if (left <= near) break;
             int here = Nearest(Road, v.transform.position), there = Nearest(Road, goal);
@@ -239,13 +283,16 @@ public sealed class QuakeBot
             // Round a corner, not across it; what has wheels starts to turn before it gets there.
             if (Vector3.Angle(Road[next] - Road[here], Road[ahead] - Road[next]) > 30f && Flat(Road[next], v.transform.position) > (v.spinRate > 0f ? 2f : v.kind == VehicleKind.FireTruck ? 8f : 5f)) ahead = next;
             bool truck = v.kind == VehicleKind.FireTruck;
-            Vector3 aim = ahead == there && !truck ? goal : Lane(here, ahead, on[ahead] != ahead ? on[ahead] : ahead, truck && left < 24f);
+            Vector3 aim = Now < alongUntil ? Road[ahead] : ahead == there && !truck ? goal : Lane(here, ahead, on[ahead] != ahead ? on[ahead] : ahead, truck && left < 24f);
             float error = Vector3.SignedAngle(v.transform.forward, Vector3.ProjectOnPlane(aim - v.transform.position, Vector3.up), Vector3.up);
-            bool back = mayReverse && Mathf.Abs(error) > 110f;
-            if (!back && Mathf.Abs(error) > 95f && v.spinRate <= 0f)
+            // A place just passed: back to it, there is no road ahead to turn round for.
+            bool back = Mathf.Abs(error) > (mayReverse ? 110f : 95f) && (mayReverse || (ahead == there && left < 14f));
+            if (!back && Now >= alongUntil && Mathf.Abs(error) > 95f && v.spinRate <= 0f)
             {
                 yield return TurnRound(() => { int at = Nearest(Road, v.transform.position); return Vector3.SignedAngle(v.transform.forward, Vector3.ProjectOnPlane(Road[on[on[at]]] - v.transform.position, Vector3.up), Vector3.up); });
                 stillSince = Now;
+                // Facing along the road, only the side to pass on was behind: on along the middle for a moment.
+                alongUntil = Now + 2f;
                 continue;
             }
             if (back) error = Mathf.DeltaAngle(180f, error);
@@ -323,9 +370,66 @@ public sealed class QuakeBot
         yield return WalkTo(() => c.Middle, 1.7f, id);
         // Somebody else is nearer: right up to them.
         if (Land.Action.text == null || !Land.Action.text.Contains(c.FirstName)) yield return WalkTo(() => c.Middle, 0.6f, id, null, 4f);
-        yield return Do(c.FirstName, () => c.Assessed);
+        yield return CheckAndTag(c);
         if (c.Survivor.NeedsFirstAidKit && !c.Survivor.Treated) yield return Do("treat", () => c.Survivor.Treated);
         if (c.Assessed) Say(id + " checked: " + c.Survivor.Triage);
+        if (!(Obstacle.Holding(id) is HandRubble rubble) || Over) yield break;
+        float from = Now;
+        var pair = PairNear(rubble.transform.position);
+        if (pair != null) { yield return Ask(pair); while (pair.Now != Helpers.Job.None && !Over) yield return null; }
+        if (!rubble.Cleared) { yield return WalkTo(() => rubble.transform.position, 1.2f, "the rubble"); yield return Do("clear the rubble", () => rubble.Cleared, 30f); }
+        Say("the gate is clear after " + (Now - from).ToString("0") + " s");
+        yield return WalkTo(() => c.Middle, 1.5f, id);
+    }
+
+    /// <summary>Neighbours who stand by near here, if they are to be asked.</summary>
+    Helpers PairNear(Vector3 at) => asks ? Helpers.All.FirstOrDefault(h => h.Now == Helpers.Job.None && Flat(h.Middle, at) < 20f) : null;
+
+    /// <summary>Goes up to the neighbours and holds ASK.</summary>
+    public IEnumerator Ask(Helpers pair)
+    {
+        yield return WalkTo(() => pair.Middle, 2f, "the neighbours of " + pair.street, () => Land.Action.text != null && Land.Action.text.Contains("ask the neighbours"), 25f);
+        yield return Do("ask the neighbours", () => pair.Now != Helpers.Job.None, 6f);
+        if (Did) Say("the neighbours of " + pair.street + ": " + pair.Now);
+    }
+
+    /// <summary>Holds CHECK, and for somebody hurt waits for the signs and taps a tag: the right one, unless told another.</summary>
+    public IEnumerator CheckAndTag(LandCase c, Triage? other = null)
+    {
+        float end = Now + 40f;
+        while (!c.Assessed && Now < end && !Over)
+        {
+            yield return Do("check on " + c.FirstName, () => c.Assessed || (Land.Check != null && Land.Check.Who == c));
+            if (!c.HasSigns || !Did) yield break;
+            while (Land.Check != null && !Land.Check.Ready) yield return null;
+            if (Land.Check != null) yield return Tap(TouchAction.TagGreen + (int)(other ?? Land.Check.Right));       // an aftershock may have ended it: then once more
+        }
+    }
+
+    /// <summary>
+    /// Finds somebody by ear: calls where the map's circle is, and goes the way the knocking came from until they are found. It
+    /// reads only what the screen shows.
+    /// </summary>
+    public IEnumerator SearchFor(string id)
+    {
+        var c = Case(id);
+        float end = Now + 90f;
+        Vector3? towards = null;
+        while (c.IsUnfound && Now < end && !Over)
+        {
+            if (Me.IsMounted) yield return GetOut();
+            if (Aftershock.CoverTime) { yield return Cover(); continue; }
+            var heard = Land.Listening;
+            while (heard.ReadyIn > 0f && Now < end) yield return null;
+            Vector3 stood = Me.transform.position;
+            yield return Tap(TouchAction.Throw);
+            while (heard.Active && !(heard.Shown && heard.IsClear) && !Aftershock.CoverTime) yield return null;
+            Say("called at " + stood + ": " + (heard.Line ?? Land.Status));
+            if (!c.IsUnfound) break;
+            towards = heard.Shown ? stood + Quaternion.Euler(0f, heard.Bearing, 0f) * Vector3.ProjectOnPlane(Me.LookDirection, Vector3.up).normalized * 14f : c.SearchCentre;
+            yield return WalkTo(() => towards.Value, 2f, "the knocking", () => !c.IsUnfound, 8f);
+        }
+        Say(id + (c.IsUnfound ? " was not found" : " is found"));
     }
 
     /// <summary>Takes somebody along on foot.</summary>
@@ -346,6 +450,13 @@ public sealed class QuakeBot
         yield return Do(c.FirstName, () => Land.Burden == c);
         if (Land.Burden != c) yield break;
         Say(id + (c.State == LandCase.Step.OnStretcher ? " on the stretcher" : " on my arm"));
+        var pair = c.State == LandCase.Step.OnStretcher ? PairNear(c.Middle) : null;
+        if (pair != null)
+        {
+            yield return Ask(pair);
+            while (pair.Now != Helpers.Job.None && !Over) { if (Aftershock.CoverTime) yield return Cover(); yield return null; }
+            if (c.State == LandCase.Step.Loaded) { Say(id + " in the ambulance, carried by the neighbours"); yield break; }
+        }
         yield return WalkTo(() => a.RearPoint, 0.8f, "the ambulance", () => Land.Action.text != null && Land.Action.text.Contains("to load"), 60f);
         yield return Do("to load", () => c.State == LandCase.Step.Loaded);
         if (Did) Say(id + " in the ambulance (" + a.Patients.Count + "/2)");
@@ -357,6 +468,9 @@ public sealed class QuakeBot
         var c = Case(id);
         var v = Vehicle(kind);
         yield return Lead(id);
+        var pair = c.GoesTo == Triage.Green ? PairNear(c.transform.position) : null;
+        if (pair != null) yield return Ask(pair);
+        if (c.With != null) { Say(id + " goes with the neighbours"); yield break; }
         yield return WalkTo(() => v.RearPoint, 0.5f, "the " + v.displayName, () => Land.Action.text != null && Land.Action.text.Contains("to load"), 40f);
         yield return Do("to load", () => c.State == LandCase.Step.Loaded);
         if (Did) Say(id + " rides in the " + v.displayName);
@@ -384,10 +498,27 @@ public sealed class QuakeBot
         yield return DriveTo(() => t.GrabPoint, 5.2f, "the " + t.what, () => arm.Target == t && Flat(t.GrabPoint, arm.upper.position) < arm.reach - 0.8f);
         float end = Now + 30f;
         while (t.Blocked(out _) && Now < end) yield return null;
+        if (t.InSteps) while (!t.Cleared && Now < end && !Over) yield return LiftStep(t);
+        else
+        {
+            TouchInput.Press(TouchAction.Throw);
+            while (!t.Cleared && Now < end && !Over) yield return null;
+            TouchInput.Release(TouchAction.Throw);
+        }
+        Say("the " + t.what + (t.Cleared ? (t.InSteps ? " rests on its blocks" : " is out of the way") : " did not move"));
+    }
+
+    /// <summary>One step of a load that goes up on blocks: holds LIFT until the bar is this far, lets go, and waits for what comes of it.</summary>
+    public IEnumerator LiftStep(LiftTarget t, float letGoAt = LiftTarget.MarkFrom + 0.1f)
+    {
+        float end = Now + 14f;
         TouchInput.Press(TouchAction.Throw);
-        while (!t.Cleared && Now < end && !Over) yield return null;
+        bool up = false;
+        while (Now < end && !Over && t.Rise < letGoAt && !(up && t.Rise <= 0f)) { up |= t.Rise > 0f; yield return null; }
         TouchInput.Release(TouchAction.Throw);
-        Say("the " + t.what + (t.Cleared ? " is out of the way" : " did not move"));
+        yield return null;
+        yield return null;
+        while (Now < end && !Over && (t.SettingBlock || t.Rise > 0f)) yield return null;
     }
 
     /// <summary>The fire truck: parks in range, turns the view to the fire and holds HOSE until it is out.</summary>
@@ -436,6 +567,8 @@ public sealed class QuakeBot
         if (tree.line.IsLive && !tree.line.CutRequested) yield return Tap(TouchAction.PowerCut);
         yield return Lift(tree);
         yield return Moment("tree");
+        yield return DriveTo(() => Case("ben").SearchCentre, 9f, "the circle on J. M. Loyola", () => !Case("ben").IsUnfound, 60f);
+        yield return SearchFor("ben");
         yield return Lift(Find<LiftTarget>("ben"));
         yield return Moment("slab");
         yield return DriveTo(() => wall.StandAt, 8f, "Dodong");
@@ -450,22 +583,32 @@ public sealed class QuakeBot
 
         // The two reds, then each pair on the way back to where they go.
         foreach (var trip in new[] { new[] { "tonyo", "dodong" }, new[] { "mila", "kiko" }, new[] { "ben", "rosing" }, new[] { "nida", "nico" } })
-        {
-            foreach (var id in trip)
-            {
-                yield return GetIn(VehicleKind.Ambulance);
-                yield return DriveTo(() => Case(id).Middle, 7f, id);
-                yield return GetOut();
-                if (Case(id).NeedsAmbulance) yield return Load(id);
-                else yield return Ride(id, VehicleKind.Ambulance);
-            }
-            if (trip[0] == "tonyo") yield return Moment("stretcher");
-            yield return Deliver();
-        }
+            yield return Trip(trip);
+        // Whoever was missed, as a player would who reads the roster.
+        var missed = LandCase.All.Where(c => c.Carrier == null && c.State < LandCase.Step.Loaded).Select(c => c.id).Take(2).ToArray();
+        if (missed.Length > 0 && !Over) { Say("once more for " + string.Join(", ", missed)); yield return Trip(missed); }
         yield return GetOut();
         Say("safe: " + RescueManager.Instance.Evacuated + "; not yet: " + string.Join(", ", LandCase.All.Where(c => !c.Record.IsSafe).Select(c => c.id + " " + c.State)));
         float end = Now + 60f;
         while (!Over && Now < end) yield return null;
         yield return Moment("report");
+    }
+
+    /// <summary>One round with the ambulance: everybody in, then to where they go.</summary>
+    IEnumerator Trip(string[] ids)
+    {
+        foreach (var id in ids)
+        {
+            yield return GetIn(VehicleKind.Ambulance);
+            if (Case(id).IsUnfound) yield return DriveTo(() => Case(id).SearchCentre, 12f, "the circle of " + id, () => !Case(id).IsUnfound, 90f);
+            if (id == "nico") yield return SearchFor(id);
+            yield return GetIn(VehicleKind.Ambulance);
+            yield return DriveTo(() => Case(id).Middle, 9f, id);
+            yield return GetOut();
+            if (Case(id).NeedsAmbulance) yield return Load(id);
+            else yield return Ride(id, VehicleKind.Ambulance);
+        }
+        if (ids[0] == "tonyo") yield return Moment("stretcher");
+        yield return Deliver();
     }
 }

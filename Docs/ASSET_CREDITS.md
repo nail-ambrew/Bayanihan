@@ -52,6 +52,6 @@ Nothing was downloaded or bought.
 |---|---|---|
 | Ambulance, fire truck, excavator (the tractor), stretcher | `Assets/3D Models/Vehicles`; prefabs in `Assets/Prefabs/Vehicles` | From `../Source Assets/Vehicle`. Written by three.js's exporter; **who made them is not recorded** |
 | Damaged houses | `Assets/Prefabs/Ruins`, `Assets/Generated/Ruins` | Cut in the project from the team's own houses by `RuinKitBuilder` |
-| 22 sounds | `Assets/Audio/Earthquake` | Drawn from noise and tones by `../Source Assets/Audio/Earthquake/make_quake_sounds.py`. Placeholders |
+| 27 sounds | `Assets/Audio/Earthquake` | Drawn from noise and tones by `../Source Assets/Audio/Earthquake/make_quake_sounds.py`. Placeholders |
 | Stretcher, wedge and wrench for the loadout | `Assets/Cutscenes/Loadout/Models` | `../Source Assets/Loadout/make_loadout_models.py`. Placeholders |
 | Vehicle and item icons | drawn in code (`QuakeIcons`) and in `UiAssets` | Placeholders in the Figma icons' style |

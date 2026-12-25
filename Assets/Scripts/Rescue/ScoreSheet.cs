@@ -15,8 +15,10 @@ public class SafetyRecord
     // Missions on land:
     public int DebrisHits;          // something fell on the crew or their vehicle
     public int VehicleStrikes;      // a vehicle hit something hard
+    public int NotCovered;          // on their feet, or under a wall, while the ground shook
+    public int LiftSlips;           // a load was lifted too far at once and slipped back
 
-    public int Incidents => HullStrikes + UnsafePasses + RushedPickups + Shocks + UntetheredSwims + UnneededSwims + LinesLost + DebrisHits + VehicleStrikes;
+    public int Incidents => HullStrikes + UnsafePasses + RushedPickups + Shocks + UntetheredSwims + UnneededSwims + LinesLost + DebrisHits + VehicleStrikes + LiftSlips + NotCovered;
     public bool IsClean => Incidents == 0;
 }
 
@@ -36,7 +38,8 @@ public class HouseholdResult
 /// report - and tested without playing anything.
 ///
 ///   Residents  - 100 each when they are registered at the hall, times how urgent they were tagged when taken
-///                (Red 1.5, Yellow 1.25, Green 1), or half if they had gone critical by then.
+///                (Red 1.5, Yellow 1.25, Green 1), or half if they had gone critical by then. On land the player
+///                gives the tag; a wrong one scores as Green.
 ///   Households - a bonus per member for every household of two or more that got everybody to the hall.
 ///   Priority   - up to 100, by how often the crew took the most urgent person they could see.
 ///   Clean run  - 100 if there was nothing in the safety record at all.
@@ -74,7 +77,7 @@ public class ScoreSheet
             if (r.status != ResidentStatus.Registered) continue;
 
             sheet.Registered++;
-            sheet.ResidentPoints += rules.Points(r.tagWhenPickedUp, r.criticalWhenPickedUp);
+            sheet.ResidentPoints += rules.Points(r.ScoredTag, r.criticalWhenPickedUp);
         }
 
         // Households of one are not households as far as the bonus goes.

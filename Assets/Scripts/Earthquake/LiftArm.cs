@@ -17,15 +17,21 @@ public class LiftArm : MonoBehaviour
 
     /// <summary>What LIFT would move now, or null.</summary>
     public LiftTarget Target { get; private set; }
-    public bool IsLifting => Target != null && Target.Progress > 0f && !Target.Cleared;
+    public bool IsLifting => Target != null && !Target.Cleared && (Target.Progress > 0f || Target.Rise > 0f || Target.SettingBlock);
+    /// <summary>The arm stays on a load that has blocks under it already, for the next step.</summary>
+    bool HasHold => IsLifting || (Target != null && !Target.Cleared && Target.Blocks > 0);
     /// <summary>0..1.</summary>
-    public float Progress => Target != null ? Target.Progress : 0f;
+    public float Progress => Target == null ? 0f : Target.InSteps ? Target.Blocks / (float)LiftTarget.Steps : Target.Progress;
+
+    /// <summary>The load in reach that goes up in steps and may be lifted now, for the bar; or null.</summary>
+    public LiftTarget Stepping => Target != null && Target.InSteps && !Target.Cleared && !Target.Blocked(out _) ? Target : null;
 
     RescueVehicle vehicle;
     float boomLength, stickLength, boomRest, stickRest, bucketRest, gripDrop, yaw;
     Vector3 restGrip, hand;     // the grip's place in the upper body's space, folded; and where it is now
     AudioSource pump;
     LineRenderer frame;
+    bool looking;
 
     void Awake()
     {
@@ -77,6 +83,10 @@ public class LiftArm : MonoBehaviour
         }
         if (Target.Blocked(out string why)) { warning = true; return why; }
         if (Aftershock.Shaking) { warning = true; return "No lifting while the ground shakes"; }
+        if (Target.InSteps)
+            return Target.SettingBlock ? "Hold it there"
+                 : Target.InMark ? "Let go now!"
+                 : "Hold " + InputHelper.Key("T", "LIFT") + ", let go in the green (" + (Target.Blocks + 1) + " of " + LiftTarget.Steps + ")";
         return "Hold " + InputHelper.Key("T", "LIFT") + " to lift the " + Target.what;
     }
 
@@ -89,27 +99,38 @@ public class LiftArm : MonoBehaviour
         if (Target != null && !Aftershock.Shaking)
         {
             bool can = !Target.Blocked(out _);
+            if (Target.InSteps && can)
+            {
+                LandMission.Instance?.Teach("A little at a time: let go in the green, and a block goes under it.", 5f);
+                moving = Target.Step(held);
+            }
             float step = Time.deltaTime / Target.seconds;
-            float want = held && can ? 1f : 0f;
+            float want = held && can && !Target.InSteps ? 1f : 0f;
             float p = Mathf.MoveTowards(Target.Progress, want, held ? step : step * 2f);
-            moving = !Mathf.Approximately(p, Target.Progress);
-            if (moving) Target.MoveTo(p);
+            if (!Mathf.Approximately(p, Target.Progress)) { moving = true; Target.MoveTo(p); }
         }
         vehicle.IsWorking = IsLifting;
+        // From the side, so the gap and the blocks can be seen from the seat.
+        bool look = vehicle.IsDriven && Target != null && Target.InSteps && HasHold;
+        if (look != looking && FootRescuer.Instance != null)
+        {
+            looking = look;
+            if (look) FootRescuer.Instance.LookCloseAt(Target.GrabPoint); else FootRescuer.Instance.LookAway();
+        }
         QuakeSounds.Set(pump, moving ? 0.4f : 0f, 1f);
 
         // The hand goes to the piece while a lift is on, and folds away again after it.
         Vector3 goal = restGrip;
         float turn = 0f;
-        if (IsLifting)
+        if (HasHold)
         {
-            Vector3 at = Target.GripAt(Target.Progress) + Vector3.up * gripDrop;
+            Vector3 at = (Target.InSteps ? Target.GrabPoint : Target.GripAt(Target.Progress)) + Vector3.up * gripDrop;
             Vector3 fromBase = transform.InverseTransformPoint(at) - transform.InverseTransformPoint(upper.position);
             turn = Mathf.Atan2(fromBase.x, fromBase.z) * Mathf.Rad2Deg;
             Quaternion will = transform.rotation * Quaternion.Euler(0f, turn, 0f);
             goal = Quaternion.Inverse(will) * (at - upper.position);
         }
-        float speed = IsLifting ? 1f - Mathf.Exp(-9f * Time.deltaTime) : 1f - Mathf.Exp(-2.5f * Time.deltaTime);
+        float speed = HasHold ? 1f - Mathf.Exp(-9f * Time.deltaTime) : 1f - Mathf.Exp(-2.5f * Time.deltaTime);
         yaw = Mathf.LerpAngle(yaw, turn, speed);
         hand = Vector3.Lerp(hand, goal, speed);
         Pose();
@@ -122,7 +143,7 @@ public class LiftArm : MonoBehaviour
         float nearest = reach;
         foreach (var o in Obstacle.All)
         {
-            if (!(o is LiftTarget t) || t.Cleared) continue;
+            if (!(o is LiftTarget t) || t.Cleared || !t.Known) continue;
             float d = Vector3.ProjectOnPlane(t.GrabPoint - upper.position, Vector3.up).magnitude;
             if (d < nearest) { nearest = d; best = t; }
         }
@@ -150,7 +171,7 @@ public class LiftArm : MonoBehaviour
     /// <summary>A ring round the piece: green when LIFT will take it, amber when something has to be done first.</summary>
     void Frame()
     {
-        bool show = Target != null && !Target.Cleared && !IsLifting;
+        bool show = Target != null && !Target.Cleared && !HasHold;
         frame.enabled = show;
         if (!show) return;
         bool ready = !Target.Blocked(out _) && !Aftershock.Shaking;

@@ -26,6 +26,10 @@ public class TouchControls : MonoBehaviour
     CanvasGroup group;
     RectTransform root, joystickRoot, buttonsRoot;
     TouchButton main, throwButton, light, radio, powerCut;
+    readonly TouchButton[] tags = new TouchButton[3];
+    /// <summary>The tags' row stands over the big button, which stays for TREAT (HUD units from the bottom).</summary>
+    const float TagsAt = 118f, TagSize = 56f;
+    public const float TagsTop = TagsAt + TagSize;
     Joystick joystick;
     CanvasGroup lookGroup, stickGroup;
     bool classic;
@@ -53,7 +57,7 @@ public class TouchControls : MonoBehaviour
     public IEnumerable<RectTransform> Shown()
     {
         if (GameSettings.ShowTouchControls) yield return joystickRoot;
-        foreach (var b in new[] { main, throwButton, powerCut, light, radio })
+        foreach (var b in new[] { main, throwButton, powerCut, light, radio, tags[0], tags[1], tags[2] })
             if (b.Visible) yield return (RectTransform)b.transform;
     }
 
@@ -106,6 +110,13 @@ public class TouchControls : MonoBehaviour
         }
 
         throwButton.MakeStick();
+        // A shape and a word on each, so nobody has to tell the colours apart.
+        var shapes = new[] { UiKit.Circle(), UiKit.Triangle(), UiKit.Rounded(2f) };
+        for (int i = 0; i < tags.Length; i++)
+        {
+            tags[i] = TouchButton.Create(rt, TriageStyle.Label((Triage)i), TouchAction.TagGreen + i, TagSize, TriageStyle.Colour((Triage)i), shapes[i], (i + 1).ToString());
+            tags[i].Show(false);
+        }
         Layout();
     }
 
@@ -117,6 +128,7 @@ public class TouchControls : MonoBehaviour
         Vector2 joyCorner = joyLeft ? UiKit.BottomLeft : UiKit.BottomRight;
         Vector2 btnCorner = joyLeft ? UiKit.BottomRight : UiKit.BottomLeft;
         float s = joyLeft ? 1f : -1f;      // mirror x when swapped
+        for (int i = 0; i < tags.Length; i++) Place(tags[i], btnCorner, new Vector2(-(16f + (joyLeft ? 2 - i : i) * (TagSize + 10f)) * s, TagsAt));    // green to red, left to right
 
         if (!classic)
         {
@@ -130,6 +142,12 @@ public class TouchControls : MonoBehaviour
             Vector2 side = joyLeft ? UiKit.Right : UiKit.Left;
             Place(light, side, new Vector2(-16 * s, 18));
             Place(radio, side, new Vector2(-72 * s, 18));
+            if (LandMission.Instance != null && !joyLeft)
+            {
+                // Half-way up the left side is the minimap, with the vehicle markers under it: over CALL there is room.
+                Place(radio, btnCorner, new Vector2(124f, 118f));
+                Place(light, btnCorner, new Vector2(176f, 118f));
+            }
             return;
         }
 
@@ -188,14 +206,27 @@ public class TouchControls : MonoBehaviour
         if (driving != null) joystick.Say("DRIVE", ActionIcons.Wheel);
         else joystick.Say("WALK", ActionIcons.Walk);
         bool hose = driving != null && driving.Hose != null, lift = driving != null && driving.Arm != null;
+        bool again = land.CheckAgain != null;
         if (hose) throwButton.Say("HOSE", QuakeIcons.Drop);
         if (lift) throwButton.Say("LIFT", QuakeIcons.Lift);
-        throwButton.Show(hose || lift);
-        light.Show(driving != null || LoadoutState.Has(RescueItemId.Flashlight));
+        if (again) throwButton.Say("CHECK", ActionIcons.Check);
+        throwButton.Aims = hose || lift;
+        bool call = !again && land.CanCall;
+        if (call) throwButton.Say("CALL", QuakeIcons.Ear);
+        throwButton.SetCooldown(call ? land.Listening.ReadyIn / Listening.ReadyAfter : 0f);
+        throwButton.Show(hose || lift || again || call);
+        // While somebody is being checked there is only the tag to give, and TREAT.
+        bool checking = land.Check != null;
+        for (int i = 0; i < tags.Length; i++)
+        {
+            tags[i].Show(checking && land.Check.Ready);
+            tags[i].ShowKey(!GameSettings.ShowTouchControls);
+        }
+        light.Show(!checking && (driving != null || LoadoutState.Has(RescueItemId.Flashlight)));
         light.SetOn(driving != null ? driving.HeadlightsOn : land.FlashlightOn);
-        radio.Show(LoadoutState.Has(RescueItemId.Radio));
+        radio.Show(!checking && LoadoutState.Has(RescueItemId.Radio));
         radio.SetCooldown(land.RadioCooldown01);
-        powerCut.Show(land.ZoneToCut != null);
+        powerCut.Show(!checking && land.ZoneToCut != null);
         if (!classic) foreach (var b in new[] { main, throwButton, powerCut, light, radio }) b.ShowKey(!GameSettings.ShowTouchControls);
     }
 
@@ -327,6 +358,9 @@ public class TouchButton : MonoBehaviour, IPointerDownHandler, IPointerUpHandler
     /// <summary>The word on it now.</summary>
     public string Word => label.text;
 
+    /// <summary>A stick shows its ring and knob while it is held. Off = a plain button for now.</summary>
+    public bool Aims { get; set; } = true;
+
     /// <summary>Pale, its word still readable: a press would do nothing now. It still takes the finger, so nothing jumps under a thumb.</summary>
     public void SetIdle(bool value)
     {
@@ -451,7 +485,7 @@ public class TouchButton : MonoBehaviour, IPointerDownHandler, IPointerUpHandler
         transform.localScale = down && stick == null ? Vector3.one * 0.94f : Vector3.one;
         if (stick != null)
         {
-            stick.gameObject.SetActive(down);
+            stick.gameObject.SetActive(down && Aims);
             if (!down) knob.anchoredPosition = Vector2.zero;
         }
     }

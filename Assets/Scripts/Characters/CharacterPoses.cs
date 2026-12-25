@@ -17,7 +17,10 @@ public enum PoseOverlay
     Kneel = 512,        // down on one knee, leaning in over somebody or something on the ground
     Carry = 1024,       // arms down at the sides, hands closed on the poles of a stretcher
     Support = 2048,     // an arm round somebody walking alongside, or round the one who holds them up (LookTarget: their shoulders)
-    Run = 4096          // leaning into it, elbows bent
+    Run = 4096,         // leaning into it, elbows bent
+    FastBreath = 8192,  // the chest and shoulders rise and fall quickly: breathing too fast
+    Cover = 16384,      // down on both knees, curled forward, arms over the head
+    FistUp = 32768      // one fist held high: everybody quiet
 }
 
 /// <summary>
@@ -41,6 +44,7 @@ public static class CharacterPoses
         if ((overlays & PoseOverlay.Kneel) != 0) Kneel(a, facing);
         if ((overlays & PoseOverlay.Run) != 0) Run(a, facing);
         if ((overlays & PoseOverlay.Limp) != 0) Limp(a, facing);
+        if ((overlays & PoseOverlay.FastBreath) != 0) FastBreath(a, facing);
         if ((overlays & PoseOverlay.WaveForHelp) != 0) Wave(a);
         if ((overlays & PoseOverlay.HoldTiller) != 0) Tiller(a, facing);
         if ((overlays & PoseOverlay.HoldOn) != 0) HoldOn(a, facing);
@@ -50,6 +54,35 @@ public static class CharacterPoses
         if ((overlays & PoseOverlay.Hug) != 0) Hug(a, facing);
         if ((overlays & PoseOverlay.ShoutCall) != 0) ShoutCall(a, facing);
         if ((overlays & PoseOverlay.HeadLook) != 0) HeadLook(a, facing);
+        if ((overlays & PoseOverlay.FistUp) != 0) FistUp(a, facing);
+        if ((overlays & PoseOverlay.Cover) != 0) Cover(a, facing);
+    }
+
+    /// <summary>On both knees, sitting back on the heels, back rounded, head tucked under both arms. Lowered by <see cref="CoverDrop"/>.</summary>
+    static void Cover(CharacterAnimator a, float facing)
+    {
+        foreach (var side in new[] { "L", "R" })
+        {
+            Set(a.Bone("Thigh" + side), Quaternion.Euler(-66f * facing, 0f, 0f));
+            Set(a.Bone("Shin" + side), Quaternion.Euler(154f * facing, 0f, 0f));
+        }
+        Turn(a.Bone("Spine"), Quaternion.Euler(52f * facing, 0f, 0f));
+        Turn(a.Bone("Neck"), Quaternion.Euler(22f * facing, 0f, 0f));
+        Turn(a.Bone("Head"), Quaternion.Euler(18f * facing, 0f, 0f));
+        var head = a.Bone("Head");
+        if (head == null) return;
+        // Hands on the back of the head, elbows out.
+        Vector3 forward = a.transform.forward * facing, right = a.transform.right * facing, at = head.position + Vector3.up * 0.2f + forward * 0.06f;
+        ReachBoth(a, at + right * 0.07f, at - right * 0.07f, forward * 0.6f + Vector3.down * 0.2f);
+    }
+
+    /// <summary>The right arm straight up, still.</summary>
+    static void FistUp(CharacterAnimator a, float facing)
+    {
+        var upper = a.Bone("UpperArmR"); var fore = a.Bone("ForearmR"); var hand = a.Bone("HandR");
+        if (upper == null || fore == null || hand == null) return;
+        Vector3 right = a.transform.right * facing;
+        Reach(upper, fore, hand, upper.position + Vector3.up * 0.9f + right * 0.05f, right);
     }
 
     /// <summary>
@@ -76,6 +109,13 @@ public static class CharacterPoses
     {
         var knee = a.Bone("ShinR"); var foot = a.Bone("FootR");
         return knee != null && foot != null ? Vector3.Distance(knee.position, foot.position) : 0.4f;
+    }
+
+    /// <summary>The same for somebody taking cover, whose hips come down nearly to the heels (metres).</summary>
+    public static float CoverDrop(CharacterAnimator a)
+    {
+        var hip = a.Bone("ThighR"); var knee = a.Bone("ShinR");
+        return KneelDrop(a) + (hip != null && knee != null ? Vector3.Distance(hip.position, knee.position) * 0.59f : 0.2f);
     }
 
     /// <summary>How far somebody has to be lowered to sit with their hips on the cushion they were put at, not their feet (metres).</summary>
@@ -194,6 +234,16 @@ public static class CharacterPoses
         Turn(a.Bone("Spine"), Quaternion.Euler(8f * facing, 0f, 0f));
         Turn(a.Bone("Neck"), Quaternion.Euler(18f * facing, 0f, 0f));
         Turn(a.Bone("Head"), Quaternion.Euler(14f * facing, 0f, 6f));
+    }
+
+    /// <summary>The back arches and the shoulders lift with each breath, about fifty a minute: quick enough to see beside an idle's slow one.</summary>
+    static void FastBreath(CharacterAnimator a, float facing)
+    {
+        float breath = Mathf.Sin(Time.time * 5.2f);
+        Turn(a.Bone("Spine"), Quaternion.Euler(-5f * breath * facing, 0f, 0f));
+        Turn(a.Bone("Chest"), Quaternion.Euler(-4f * breath * facing, 0f, 0f));
+        Turn(a.Bone("UpperArmR"), Quaternion.Euler(0f, 0f, 5f * breath));
+        Turn(a.Bone("UpperArmL"), Quaternion.Euler(0f, 0f, -5f * breath));
     }
 
     /// <summary>Right arm straight up, waving from the elbow. Replaces whatever the clip had that arm doing.</summary>

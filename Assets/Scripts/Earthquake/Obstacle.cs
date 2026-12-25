@@ -13,11 +13,23 @@ public abstract class Obstacle : MonoBehaviour
     public Transform comeOutTo;
     [Tooltip("The crew cannot get to them at all, not even to check on them (they are behind a door).")]
     public bool shutsThemIn = true;
+    [Tooltip("Dispatch has a report of it. If not, nothing points at it until somebody behind it has been found.")]
+    public bool reported = true;
 
     /// <summary>Every obstacle in the scene, cleared or not.</summary>
     public static readonly List<Obstacle> All = new List<Obstacle>();
 
     public bool Cleared { get; private set; }
+    /// <summary>The crew knows that somebody is behind it: from a report, or because it found them.</summary>
+    public bool Known
+    {
+        get
+        {
+            if (reported) return true;
+            foreach (var c in LandCase.All) if (c.Survivor.Discovered && System.Array.IndexOf(holds, c.id) >= 0) return true;
+            return false;
+        }
+    }
     /// <summary>The vehicle that cleared it.</summary>
     public abstract VehicleKind ClearedBy { get; }
     /// <summary>What it takes, for the prompt beside it.</summary>
@@ -26,6 +38,8 @@ public abstract class Obstacle : MonoBehaviour
     public abstract string Task { get; }
     /// <summary>What has to be done before the vehicle can start, in a few words. Null if nothing.</summary>
     public virtual string Before => null;
+    /// <summary>What anybody behind it has to wait for: "tractor first".</summary>
+    public string First => ClearedBy == VehicleKind.None ? Task + " first" : LandMission.NameOf(ClearedBy) + " first";
     /// <summary>Where the crew stands to deal with it.</summary>
     public virtual Vector3 StandAt => transform.position;
 

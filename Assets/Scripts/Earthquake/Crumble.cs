@@ -27,19 +27,73 @@ public class Crumble : MonoBehaviour
     Quaternion fromRotation;
     float t;
 
+    Bounds? landing;
+
+    /// <summary>The space it comes down on. Empty if nothing falls (only smoke).</summary>
+    public Bounds Landing
+    {
+        get
+        {
+            if (landing.HasValue) return landing.Value;
+            Bounds? all = null;
+            void Add(Transform part, Matrix4x4 moved)
+            {
+                foreach (var f in part.GetComponentsInChildren<MeshFilter>(true))
+                {
+                    if (f.sharedMesh == null) continue;
+                    var to = moved * f.transform.localToWorldMatrix;
+                    var b = f.sharedMesh.bounds;
+                    for (int i = 0; i < 8; i++)
+                    {
+                        Vector3 p = to.MultiplyPoint3x4(b.center + Vector3.Scale(b.extents, new Vector3((i & 1) * 2 - 1, (i & 2) - 1, (i & 4) / 2 - 1)));
+                        if (all.HasValue) { var grown = all.Value; grown.Encapsulate(p); all = grown; }
+                        else all = new Bounds(p, Vector3.zero);
+                    }
+                }
+            }
+            if (piece != null && !Started) Add(piece, transform.localToWorldMatrix * Matrix4x4.TRS(endPosition, endRotation, piece.localScale) * piece.worldToLocalMatrix);
+            if (after != null) Add(after.transform, Matrix4x4.identity);
+            landing = all ?? new Bounds(transform.position, Vector3.zero);
+            return landing.Value;
+        }
+    }
+
+    /// <summary>Whether it comes down within this many metres of a point on the ground.</summary>
+    public bool LandsWithin(Vector3 at, float metres)
+    {
+        var b = Landing;
+        if (b.size == Vector3.zero) return false;
+        Vector3 near = b.ClosestPoint(new Vector3(at.x, b.center.y, at.z));
+        return new Vector2(near.x - at.x, near.z - at.z).sqrMagnitude < metres * metres;
+    }
+
+    /// <summary>Nothing falls while anybody is under it: it waits until they are gone.</summary>
+    bool SomebodyUnder()
+    {
+        foreach (var v in RescueVehicle.All) if (Landing.size != Vector3.zero && v.DistanceTo(Landing.ClosestPoint(v.transform.position)) < 1f) return true;
+        var player = FootRescuer.Instance;
+        if (player != null && !player.IsMounted && LandsWithin(player.transform.position, 1f)) return true;
+        var land = LandMission.Instance;
+        if (land != null && land.partner != null && land.partner.Vehicle == null && LandsWithin(land.partner.transform.position, 0.6f)) return true;
+        foreach (var c in LandCase.All) if (c.IsOnTheStreet && LandsWithin(c.transform.position, 0.6f)) return true;
+        foreach (var n in Neighbour.All) if (LandsWithin(n.transform.position, 0.3f)) return true;
+        return false;
+    }
+
     void Awake() { if (after != null) after.SetActive(false); }
 
     public void Begin()
     {
         if (Started) return;
+        var whereItLands = Landing;             // while it still stands
         Started = true;
-        QuakeSounds.At(QuakeSound.Creak, transform.position, 0.8f, 90f);
         if (piece != null) { fromPosition = piece.localPosition; fromRotation = piece.localRotation; }
     }
 
     void Update()
     {
-        if (!Started || Done) return;
+        if (!Started || Done || (t <= 0f && SomebodyUnder())) return;
+        if (t <= 0f) QuakeSounds.At(QuakeSound.Creak, transform.position, 0.8f, 90f);
         t += Time.deltaTime / Mathf.Max(0.1f, seconds);
         float k = Mathf.Clamp01(t);
         k *= k;                                                 // it falls: slowly, then all at once

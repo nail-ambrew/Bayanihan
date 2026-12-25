@@ -20,11 +20,17 @@ mission, and an amber "?" for somebody nobody has found yet.
 | `FootRescuer` | the player | Walks, runs, kneels, stumbles; owns the camera on foot and at the wheel |
 | `Partner` | the second rescuer | Follows, takes the other end of the stretcher |
 | `LandCase` | added to every resident of a land mission | One person's way to safety: found, checked, treated, led / supported / on the stretcher, loaded, given over, registered |
-| `Obstacle`: `KitchenFire`, `LiftTarget` | in the scene | What stands between the crew and somebody. `holds` names the residents behind it |
+| `Obstacle`: `KitchenFire`, `LiftTarget`, `HandRubble` | in the scene | What stands between the crew and somebody. `holds` names the residents behind it |
+| `Listening` | `LandMission.Listening` | The call, who answers, how clearly, and the line on screen; `ListenArc` draws the arc |
+| `Helpers`, `Neighbour` | in the scene, three pairs | What the neighbours can be asked for, and how they walk, carry and step aside |
 | `RescueVehicle` with `FireHose` or `LiftArm` | prefabs in `Assets/Prefabs/Vehicles` | Driving, seats, the vehicle's tool, and the reset: offered after 8 s without moving, or 30 s of going back and forth inside 10 m |
 | `HandoverPoint` | hall, field, street's end | Takes one tag each: yellow, green, red |
-| `Aftershock` | on the RescueManager's object | Warning 5 s before, shock at 420 s for 10 s, on mission time. The one place that decides the shake |
-| `Crumble`, `LooseDebris`, `Sway` | in the street | What the shock brings down, what falls now and then, what swings |
+| `Aftershock` | on the RescueManager's object | Warning 8 s before, shock at 420 s for 10 s, on mission time. The one place that decides the shake |
+| `Crumble`, `LooseDebris`, `Sway` | in the street | What the shock brings down (it waits while anybody is under it), what falls now and then, what swings |
+| `ClosedStreet` | on the wall that closes P. Barabat Street | Which part of the street a place is on, and where a vehicle has to go round |
+| `OpenGround` | static | Where nothing can fall on somebody. The scene builder and the game use the same test |
+| `TagCheck`, `TagPanel` | made while somebody is checked | The three signs, then the three tags |
+| `CrewDecisions` | `LandMission.Decisions` | What the report's DECISIONS section is written from |
 | `QuakeAtmosphere` | in the scene | Sun, sky and fog of the *Earthquake* look; makes the next two |
 | `QuakeFilter` | made as the scene starts | The picture's filter, three volumes over the player's COLOR look: *Dusty air* (always), *Dust wave* (while one hangs), *Aftershock* (as hard as it shakes) |
 | `QuakeAir` | made as the scene starts | Ash that drifts, haze along the streets; in the shock grit from the eaves and dust out of the road; birds fly up at the warning |
@@ -35,10 +41,10 @@ The mission is data: `Assets/Resources/Maps/MabuhayEarthquakeMission.asset`, cho
 
 ## Controls
 
-The flood's buttons, no new ones. The big one is named after what it does at that moment, with its icon: RIDE, GET OUT, CHECK, TREAT, LEAD, HOLD, CARRY, KALSO,
-LOAD, RELEASE, HAND OVER, RESET. With nothing to do it is pale and says ACTION. Tap it, or hold it until the bar is full, as the prompt says. The names and icons are
+The flood's buttons, and three for the tags (1, 2 and 3 on the keyboard), shown only while a tag is given. The big one is named after what it does at that moment, with its icon: RIDE, GET OUT, CHECK, TREAT, LEAD, HOLD, CARRY, KALSO,
+LOAD, RELEASE, HAND OVER, RESET, COVER, ASK, CLEAR. With nothing to do it is pale and says ACTION. Tap it, or hold it until the bar is full, as the prompt says. The names and icons are
 one table, `HudShortPrompt.Buttons`, matched on the action's text; a new action needs a line there. The joystick says WALK or DRIVE. In a vehicle the THROW button is HOSE (hold, and drag to
-aim) or LIFT (hold). POWER CUT asks for the line to be cut. On the keyboard: E, T and C.
+aim) or LIFT (hold); on foot with nobody along it is CALL, and beside somebody just tagged CHECK. POWER CUT asks for the line to be cut. On the keyboard: E, T and C.
 
 ## Rebuilding
 
@@ -56,6 +62,7 @@ Its last lines say how many houses stand, are cracked, broken or collapsed, and 
 | To change | Look in |
 |---|---|
 | Where anybody or anything stands | `QuakeRoute`: metres along the street and to its side |
+| Listening distances, what the neighbours do | the numbers at the top of `Listening`, `Helpers`, `HandRubble` |
 | Speeds | the vehicle prefabs (`VehicleImporter` sets them); `FootRescuer.walkSpeed`, `runSpeed` |
 | Hold times | `LandCase`, `LiftTarget.seconds`, `KitchenFire` |
 | How fast people get worse | `MissionDefinition.rules` in `EarthquakeMissionBuilder` |
@@ -79,6 +86,58 @@ Its last lines say how many houses stand, are cracked, broken or collapsed, and 
 
 A new kind of obstacle needs its `Task` (and `Before`, if something has to be done first).
 
+## Checking somebody, and the tag
+
+Everybody who is hurt is judged by the player. CHECK brings up three signs, one a second, beside the person: do they walk, how do they breathe, do they answer. Then three buttons: GREEN, YELLOW, RED, each with
+its shape. The rule stands above them. Nothing names the right tag. Walking off leaves the check, and nothing is lost. Until they are moved, the THROW button says CHECK and the tag can be changed.
+Who is not hurt still gets GREEN at once.
+
+A wrong tag never harms anybody: the staff look again at the handover (8 s, `HandoverPoint.RecheckSeconds`), the bonus for that person is lost, and the report says what the signs were. The signs' words are in
+`EarthquakeMissionBuilder.Signs`; they follow the person's condition, so somebody who got worse shows it. The rule is a **simplified START**: no pulse, no counting, nothing of the version for children.
+
+## Lifting in steps
+
+The wall on Dodong goes up in three steps (`LiftTarget.Steps`). The Kalso first; the partner stays at the wall to set the blocks. Hold LIFT, let go inside the green mark on the bar: a block goes in and the wall rests on it.
+Let go early and it comes down softly. Hold too long and it slips back onto the last block: Dodong loses 5 % of his condition, and the report counts it. While the ground shakes it stays where it is.
+The slab and the tree, with nobody under them, still go in one lift.
+
+## Taking cover
+
+From the warning (8 s before) until it stops, the big button is COVER, hold it. A green ring marks the nearest open ground, with its distance: at least 2.5 m from walls, poles, wires and everything that will come
+down, and never more than 18 m away on foot. The banner says GO TO OPEN GROUND until they are there, then TAKE COVER. The builder works these places out, marks them in `LandMission.openGround` and names every gap with `!!`. The partner and whoever walks along get down too; the stretcher is set
+down first. Afterwards everything goes on as it was. At the wheel: stop in the open and stay inside.
+
+On their feet, or covering beside a wall, for more than a second and a half: the player is thrown off their feet, and the report has a mark. Nobody loses condition for it.
+
+**The closed street.** The aftershock brings a wall down across P. Barabat Street (`QuakeRoute.Closed`). People get past on the far side, vehicles do not: the radio says so, a marker over the rubble too, the minimap has a cross, and the markers lead round
+by the other end. It waits while anybody is under it. All three vehicles get out of the part with the evacuation area in under 30 s (tested).
+
+## Calling and listening
+
+Those nobody can see have no marker of their own. Where the radio knows only that somebody is there, the map shows a search circle (25 m) round a place that is not quite theirs. CALL (the THROW button, on foot with free hands):
+the crew calls, the partner holds up a fist, everything else goes quiet, and for 6 s the player stands still. The nearest one not found yet knocks. Moving ends it; the next call can be made after 8 s.
+
+| How far | What is told |
+|---|---|
+| up to 60 m | "(knocking, left, faint)": only ahead, right, behind or left |
+| up to 35 m | "clear", and the arc round the crew points at them |
+| up to 15 m | They are found, also behind a wall |
+
+The line and the arc always show, with sound and subtitles off as well, so the game never has to be heard. The arc does not pulse. Children answer only from nearby (`ResidentSpec.answersWithin`). Whoever cannot be found this way
+is still found by walking up to them, and RADIO makes the nearest circle smaller (10 m), so nobody can stay lost. The numbers are at the top of `Listening`.
+
+## The neighbours
+
+Three pairs stand by, in Espiritu Street, A. Laurora Street and the lane at the school (`QuakeRoute.Helpers`). Within 25 m they wave if there is something they can do; within 8 m the big button is ASK. One thing at a time:
+
+- **Carry** the stretcher to an ambulance that is parked up to 40 m away. Dodong may be taken up with it that far off when a pair is near; otherwise it has to be close.
+- **Guide** somebody with a green tag to the evacuation area.
+- **Clear** light rubble by hand: the gate before Mila (`HandRubble`), 4 s instead of the crew's 10. What is taken away stays away.
+
+They have no training, so they say no near a live line, a fire, the wall on Dodong before it is on its blocks, and while the ground shakes ("Delikado diyan. After you, Kuya."). In the aftershock they get down and go on afterwards.
+If the way is blocked for 3 s they set the person down there, and the message, the marker and the roster say where. They make room for a vehicle. Asking costs nothing and scores nothing; the banner and the report thank them.
+The mission can be finished without them (the bot plays it both ways).
+
 ## Riders
 
 The ambulance takes two, the fire truck two: anybody who can walk or sit, on foot beside the player or with an arm round their shoulder. LOAD at the back door. Whoever lies on the stretcher needs the
@@ -100,5 +159,5 @@ The crew keeps its size, so its seats are set lower (`Seats`, `down`).
 ## Tests
 
 `EarthquakeMissionTests` (Edit Mode: the data; Play Mode: the scene, vehicles, hazards, handover, aftershock), `EarthquakeFlowTests` (menu to mission and back to the flood),
-`RuinCutterTests`, `DrawBudgetTests`, `VisualCaptureTests.Earthquake_views`. The bot (`QuakeBot`) plays the whole mission through the on-screen controls; run
-`The_bot_saves_all_ten_with_a_minute_to_spare` by name, alone. It leaves its account in `Temp/QuakeBot/log.txt`.
+`RuinCutterTests`, `DrawBudgetTests`, `VisualCaptureTests.Earthquake_views`, `Earthquake_decisions`, `Earthquake_cover`, `Earthquake_people` (pictures of each mechanic). The bot (`QuakeBot`) plays the whole mission through the on-screen controls; run
+`The_bot_saves_all_ten_with_a_minute_to_spare` by name, alone: once with the neighbours (`True`), once without (`False`); in a command-line filter escape the brackets. It leaves its account in `Temp/QuakeBot/log.txt`.

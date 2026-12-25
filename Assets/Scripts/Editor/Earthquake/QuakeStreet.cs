@@ -208,28 +208,34 @@ public static class QuakeStreet
 
     static void People(Transform root)
     {
-        void Stand(QuakeRoute.Spot at, bool works = false)
+        Neighbour Stand(QuakeRoute.Spot at, bool works = false, string who = null)
         {
             var t = Put(root, "Neighbour", at);
-            if (t == null) return;
+            if (t == null) return null;
             var n = t.gameObject.AddComponent<Neighbour>();
             n.works = works;
-            n.characterId = Folk[folk++ % Folk.Length];
+            n.characterId = who ?? Folk[folk++ % Folk.Length];
+            return n;
         }
         // Watching from a safe distance, and one with his hands in the rubble: this is bayanihan.
         Stand(L(774f, -4f));
         Stand(L(775.2f, -4.3f));
         Stand(L(708f, 3.6f, 60f));
         Stand(L(606f, 3.7f, 60f));
-        Stand(L(551f, -3.6f, 60f));
-        Stand(L(453f, -3.6f, 180f));
-        Stand(L(303f, 4f, 60f));
         Stand(L(213f, -4.3f, 180f), true);
-        Stand(L(146f, 4.2f));
         Stand(L(60f, -4.3f, 60f));
         Stand(C(5f, 2.4f, -60f));
-        Stand(P(76f, 2.6f, 60f));
-        Stand(P(169f, 2.6f, 60f));
+        // Three pairs who can be asked to lend a hand. Nobody more than stood here before: the budget has no room for it.
+        // They carry people, so they are grown-ups, and the library has three who are no resident here: each stands in two far apart pairs.
+        var adults = new[] { "C13", "C16", "C19" };
+        int next = 0;
+        foreach (var (street, one, other) in QuakeRoute.Helpers)
+        {
+            var h = EarthquakeSceneBuilder.New("Helpers of " + street, root).gameObject.AddComponent<Helpers>();
+            h.street = street;
+            h.first = Stand(one, who: adults[next++ % 3]);
+            h.second = Stand(other, who: adults[next++ % 3]);
+        }
     }
 
     // ------------------------------------------------------------------ the aftershock's three events
@@ -257,7 +263,57 @@ public static class QuakeStreet
             c.at01 = 0.8f;
             c.smokeAt = smoke;
         }
-        // The third, the tilted house, is a ruin: QuakeRuins sets it.
+        Close(root, QuakeRoute.Closed);
+        // The last, the tilted house, is a ruin: QuakeRuins sets it.
+    }
+
+    /// <summary>
+    /// A wall comes down right across a street, and its rubble closes it to vehicles. The far sidewalk stays open: people get past.
+    /// </summary>
+    static void Close(Transform root, Spot at)
+    {
+        var t = Put(root, "Closed street", at);
+        if (t == null) return;
+        var c = t.gameObject.AddComponent<Crumble>();
+        c.at01 = 0.5f;
+        c.dust = 5f;
+        c.piece = EarthquakeSceneBuilder.New("Piece", t);
+        c.piece.gameObject.AddComponent<NavMeshModifier>().ignoreFromBuild = true;
+        c.piece.localRotation = Quaternion.Euler(7f, 0f, 0f);
+        QuakeStaging.BlockWall(c.piece, new Vector3(4.4f, 2.8f, 0.15f), new Vector3(0f, 1.4f, 0f), Quaternion.identity, 33);
+        c.endPosition = new Vector3(0f, 0.25f, 0.2f);
+        c.endRotation = Quaternion.Euler(80f, 6f, 0f);
+        var rubble = EarthquakeSceneBuilder.New("Rubble", t);
+        string[] kinds = { "Concrete_Rubble_A", "Concrete_Rubble_B" };
+        // From the wall's foot to past the middle: a metre and a half is left on the far side, wide enough for people and too narrow for any vehicle.
+        float across = Mathf.Abs(at.side) + 0.6f;
+        for (int i = 0; i < 6; i++)
+        {
+            var asset = AssetDatabase.LoadAssetAtPath<GameObject>(Props + kinds[i % 2] + ".prefab");
+            var go = (GameObject)PrefabUtility.InstantiatePrefab(asset, rubble);
+            go.transform.localPosition = new Vector3(i % 2 == 0 ? -0.7f : 0.8f, 0f, 0.7f + (across - 1.2f) * i / 5f);
+            go.transform.localRotation = Quaternion.Euler(0f, i * 71f, 0f);
+            go.transform.localScale *= 0.95f + i % 3 * 0.15f;
+            foreach (var old in go.GetComponentsInChildren<Collider>()) Object.DestroyImmediate(old);
+        }
+        // One box over all of it: nobody gets a wheel up on it, and people on foot are led round.
+        var box = rubble.gameObject.AddComponent<BoxCollider>();
+        box.center = new Vector3(0f, 0.6f, across * 0.5f);
+        box.size = new Vector3(2.6f, 1.2f, across);
+        var cut = rubble.gameObject.AddComponent<UnityEngine.AI.NavMeshObstacle>();
+        cut.shape = UnityEngine.AI.NavMeshObstacleShape.Box;
+        cut.center = box.center;
+        cut.size = box.size;
+        cut.carving = true;
+        rubble.gameObject.SetActive(false);         // or the way would be baked shut from the start
+        c.after = rubble.gameObject;
+
+        var closed = t.gameObject.AddComponent<ClosedStreet>();
+        closed.fall = c;
+        var street = site.streets[at.way];
+        Vector3[] Middle(float from, float to) => Enumerable.Range(0, Mathf.Max(1, Mathf.CeilToInt(Mathf.Abs(to - from) / 4f))).Select(i => site.On(street.At(Mathf.MoveTowards(from, to, i * 4f)))).ToArray();
+        closed.before = Middle(2f, at.s - 3f);
+        closed.beyond = Middle(street.Length - 2f, at.s + 3f);
     }
 
     /// <summary>Where loose pieces fall from: the eaves of the houses along the way, off the middle of the road.</summary>
@@ -308,6 +364,11 @@ public static class QuakeStreet
         { QuakeSound.Creak, new[] { "Sfx_Creak" } },
         { QuakeSound.Dogs, new[] { "Sfx_DogBark" } },
         { QuakeSound.PowerOut, new[] { "Sfx_PowerOut" } },
+        { QuakeSound.BlockIn, new[] { "Kalso_In" } },
+        { QuakeSound.Slip, new[] { "Slip_Crack" } },
+        { QuakeSound.KnockWood, new[] { "Knock_Wood" } },
+        { QuakeSound.KnockMetal, new[] { "Knock_Metal" } },
+        { QuakeSound.KnockConcrete, new[] { "Knock_Concrete" } },
     };
 
     static AudioClip Clip(string name)

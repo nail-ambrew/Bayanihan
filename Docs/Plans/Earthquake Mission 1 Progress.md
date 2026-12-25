@@ -88,3 +88,43 @@ tractor. What there is now: [[Earthquake Mission]], "What tells the player which
 - If the flood's film was taken away before its first frame, the controls stayed locked for up to a minute. It lets go now (`IntroCutscene.OnDestroy`).
 
 **Checked there.** The bot plays the whole mission with every vehicle and saves all ten; the last is handed over at 842 s of the 1,080.
+
+## Five new mechanics (26 December 2026)
+
+Design: [[Earthquake Mission 1 Mechanics Prompt]]. What there is now: [[Earthquake Mission]]; the choices: `DECISIONS.md` from 112.
+
+**Phases 1 to 3: the signs and the tag, the stepped lift, cover and the closed street.** What the pictures and the tests found:
+- The rescuer's back hid the patient while a tag was given: the camera now goes to the side. The partner filled the view: they are not drawn when they stand right before the camera.
+- The first rubble across the street shut out people too. It leaves a metre and a half now: people pass, the ambulance (1.67 m) does not.
+- The first cover pose read as standing with a bent back. They sit back on their heels now.
+- The scene builder's list of what is wrong (`!!`) is only written to the log by its menu item, not by `BuildAndSave`. Batch builds have to call the menu's method.
+
+The test *The wall is not lifted without the Kalso nor while the ground shakes* held the old lift and was replaced by three about the steps.
+
+**Phases 4 and 5: call and listen, and the neighbours.** What the pictures and the tests found:
+- The arc that shows where a knock comes from was switched on but never drawn: it had no `CanvasRenderer`. The first test only asked whether it was switched on. It asks for the drawn mesh now.
+- One end of the stretcher was carried by a small child. The three pairs are grown-ups now.
+- With the buttons on the left, on a 20:9 phone, the tags and the radio lay on the minimap. The map makes room while somebody is being checked, and RADIO and LIGHT sit over CALL.
+- The signs beside somebody lying at the player's feet ran off the bottom of the screen.
+- The tractor has two jobs at the start, not three: nobody has reported the slab yet.
+
+**What the art reviewer found, and what was done:** the banner said TAKE COVER to somebody still beside a wall (it says GO TO OPEN GROUND until they are there); nothing said that people can pass the closed street (a marker does); the lifting bar turned the
+same green as its mark (it stays orange); ASK did not say for what (it does); the signs were hard to read on a sunlit wall (darker panels), and the live wire's distance was hidden with the map (it stays).
+
+**The bot,** through the on-screen controls, saves all ten: last handover at 889 to 929 s with the neighbours and 896 s without, of 1,080 s (842 s before the five mechanics). It waits for them
+instead of doing something else meanwhile, so it gains only seconds.
+
+**Sentences for an expert to check** (Bureau of Fire Protection, Red Cross or the local disaster office). *Not yet checked by an expert:*
+- "Walks alone: green. Needs help, but breathes and answers well: yellow. Breathing or answers are wrong: red." and the signs in `EarthquakeMissionBuilder.Signs`
+- "The tags here are a simplified START: the real one also checks the pulse, counts, and has its own version for children."
+- "During shaking: duck, cover and hold. Aftershocks can bring down what is already cracked."
+- "Real aftershocks can come without warning."
+- "Get to open ground!", "Get down and cover your head.", and at the wheel: stop in the open and stay in the vehicle
+- "Trapped? Knock instead of shouting. It carries further and saves your strength."
+- "A little at a time: let go in the green, and a block goes under it."
+- "Delikado diyan. After you, Kuya.": neighbours without training stay away from live lines, fire and walls that are not on blocks
+
+**Placeholders:** the icons (`QuakeIcons`), the sounds (made by a script, not yet judged by ear), and the call and the neighbours' words, which are text without a voice.
+
+**Tests on the finished code (26 December 2026):** EditMode 507 of 507; earthquake play tests 40 of 40 and the bot; the flood's play tests and its bot, all but one skipped by design. *Pausing frees the mouse* needs a window: it fails in batch mode, as before, and passes in one.
+They also found an older fault: another scene loaded before the film's first shot left the screen black for good (`IntroFlow.WatchStart`). Fixed, with a test.

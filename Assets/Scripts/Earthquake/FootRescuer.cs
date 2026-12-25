@@ -61,9 +61,42 @@ public class FootRescuer : MonoBehaviour
 
     /// <summary>Held still for a moment: doing something with their hands.</summary>
     public bool Busy { get; set; }
+    /// <summary>Down on the ground with their arms over their head, until the shaking stops or the player lets go.</summary>
+    public bool Covers { get; set; }
+    /// <summary>Calling out, an arm up.</summary>
+    public bool Calls { get; set; }
     /// <summary>Down on one knee over something at <see cref="WorkAt"/>.</summary>
     public bool Kneeling { get; set; }
     public Vector3 WorkAt { get; set; }
+    /// <summary>The camera comes in a little and round to the side, so that the rescuer's back, or the tractor, does not hide what is being done. It stays where it is with Reduce Motion.</summary>
+    public bool LooksClose { get; private set; }
+
+    /// <param name="at">Somebody the rescuer kneels by; or, at the wheel, the load on the arm.</param>
+    public void LookCloseAt(Vector3 at)
+    {
+        closeEye = IsMounted ? at + Vector3.up * 0.4f : (transform.position + at) * 0.5f + Vector3.up * 1.05f;
+        closeDistance = IsMounted ? 6.5f : cameraDistance * CloseUp;
+        LooksClose = !GameSettings.ReduceMotion;
+        // As little round as gives it room; if nowhere does, to where there is most.
+        float facing = MapGeometry.Heading(new Vector2(at.x - transform.position.x, at.z - transform.position.z));
+        float most = 0f, best = CloseAngles[0];
+        foreach (float side in CloseAngles)
+        {
+            float room = Behind(closeEye, Quaternion.Euler(18f, facing + side, 0f) * Vector3.back, closeDistance);
+            if (room <= most + 0.01f) continue;
+            most = room;
+            best = side;
+        }
+        swing = Mathf.DeltaAngle(camYaw, facing + best);
+    }
+
+    public void LookAway() => LooksClose = false;
+
+    /// <summary>How far round the camera may go (degrees), the best first; and how much nearer.</summary>
+    static readonly float[] CloseAngles = { 48f, -48f, 80f, -80f, 115f, -115f, 150f, -150f };
+    const float CloseUp = 0.72f;
+    Vector3 closeEye;
+    float swing, closeDistance;
     /// <summary>The most they can do with what they are carrying (m/s). Set every frame by whatever they carry; forgotten the next.</summary>
     public float SpeedLimit { get; set; } = float.MaxValue;
 
@@ -71,7 +104,7 @@ public class FootRescuer : MonoBehaviour
     CinemachineCamera pov;
     Transform camRig;
     Vector3 velocity, lastGood;
-    float yaw, camYaw, camPitch, shownDistance, fall, stumbleUntil, lastLookAt, kneel, nextStepAt;
+    float yaw, camYaw, camPitch, shownDistance, fall, stumbleUntil, lastLookAt, kneel, nextStepAt, close;
     Vector2 smoothedLook;
     bool wantCursor;
 
@@ -298,9 +331,9 @@ public class FootRescuer : MonoBehaviour
     void Pose(float dt)
     {
         if (Animator == null) return;
-        bool kneeling = Kneeling && !IsMounted;
+        bool covers = Covers && !IsMounted, kneeling = (Kneeling || covers) && !IsMounted;
         kneel = Mathf.MoveTowards(kneel, kneeling ? 1f : 0f, dt * 5f);
-        var o = Animator.Overlays & ~(PoseOverlay.Seated | PoseOverlay.HoldOn | PoseOverlay.Kneel | PoseOverlay.Run | PoseOverlay.Limp);
+        var o = Animator.Overlays & ~(PoseOverlay.Seated | PoseOverlay.HoldOn | PoseOverlay.Kneel | PoseOverlay.Run | PoseOverlay.Limp | PoseOverlay.Cover | PoseOverlay.ShoutCall);
         if (IsMounted)
         {
             Animator.Play(CharacterPose.Idle);
@@ -315,11 +348,12 @@ public class FootRescuer : MonoBehaviour
             Animator.Play(v > 0.15f && !kneeling ? CharacterPose.Walk : CharacterPose.Idle);
             Animator.SpeedScale = v > 0.15f ? Mathf.Clamp(v / 1.5f, 0.7f, 2.6f) : 1f;
             if (v > 3f) o |= PoseOverlay.Run;
-            if (kneel > 0.5f) o |= PoseOverlay.Kneel;
+            if (Calls) o |= PoseOverlay.ShoutCall;
+            if (kneel > 0.5f) o |= covers ? PoseOverlay.Cover : PoseOverlay.Kneel;
             if (IsStumbling || (Aftershock.Shaking && !kneeling)) o |= PoseOverlay.Limp;       // bent over, bracing
         }
         Animator.Overlays = o;
-        Animator.transform.localPosition = Vector3.down * (IsMounted ? CharacterPoses.SeatDrop(Animator) : kneel > 0.5f ? CharacterPoses.KneelDrop(Animator) : 0f);
+        Animator.transform.localPosition = Vector3.down * (IsMounted ? CharacterPoses.SeatDrop(Animator) : kneel > 0.5f ? (covers ? CharacterPoses.CoverDrop(Animator) : CharacterPoses.KneelDrop(Animator)) : 0f);
         // The model may face the other way along its own axis than the rescuer goes.
         Animator.transform.localRotation = Animator.ForwardSign() < 0f ? Quaternion.Euler(0f, 180f, 0f) : Quaternion.identity;
     }
@@ -332,7 +366,14 @@ public class FootRescuer : MonoBehaviour
         if (camRig == null) return;
         Vector3 eye = IsMounted ? Vehicle.CameraPivot : transform.position + Vector3.up * eyeHeight;
         Quaternion look = Quaternion.Euler(camPitch, camYaw, 0f);
-        float wanted = IsMounted ? Vehicle.cameraDistance * (cameraDistance / 4.4f) : cameraDistance;
+        close = Mathf.MoveTowards(close, LooksClose ? 1f : 0f, Time.deltaTime * 1.5f);
+        if (close > 0f)
+        {
+            float k = Mathf.SmoothStep(0f, 1f, close);
+            eye = Vector3.Lerp(eye, closeEye, k);
+            look = Quaternion.Euler(Mathf.Lerp(camPitch, Mathf.Max(camPitch, 18f), k), camYaw + swing * k, 0f);
+        }
+        float wanted = Mathf.Lerp(IsMounted ? Vehicle.cameraDistance * (cameraDistance / 4.4f) : cameraDistance, closeDistance, close);
         float room = Behind(eye, look * Vector3.back, wanted);
         // Pull in at once (a wall must never come between), ease back out.
         shownDistance = shownDistance <= 0f || room < shownDistance ? room : Mathf.MoveTowards(shownDistance, room, 6f * Time.deltaTime);

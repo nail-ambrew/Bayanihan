@@ -52,7 +52,7 @@ public static class QuakeRoute
     /// <summary>The residents' places, about a hundred metres from one to the next all the way round.</summary>
     public static readonly Dictionary<string, Spot> Residents = new Dictionary<string, Spot>
     {
-        { "nico",   L(692f, 4.6f) },            // Hebron, at the mouth of the alley by the creek
+        { "nico",   L(684.5f, 14.8f) },         // Hebron, hiding behind the corner house: heard before he is seen
         { "rosing", L(65f, -4.1f) },            // J. M. Loyola
         { "nida",   P(174f, 3.9f) },            // the lane beside the school
         { "lorna",  L(557f, -7.5f) },           // A. Laurora
@@ -93,8 +93,25 @@ public static class QuakeRoute
         { "Slab_Out",   L(206f, -5f) },
         { "Wall",       L(446f, -6.6f) },
         { "Wall_Aside", L(449.6f, -7f, 8f) },
+        // Between Mila's gate and the street.
+        { "Rubble",       L(299f, 3.2f) },
+        { "Rubble_Aside", L(296.4f, 3.9f) },
         // Laid along the sidewalk, clear of the carriageway.
         { "Tree_Aside", C(20.3f, -3.9f, 86f) },
+    };
+
+    /// <summary>Where the aftershock closes a street to vehicles: the foot of the wall that falls across it.</summary>
+    public static readonly Spot Closed = P(122f, 3.2f);
+
+    /// <summary>Open ground off the mission's own streets, for those who are found behind the houses: the side street by Nico.</summary>
+    public static readonly Spot[] AlsoOpen = { L(691.5f, 10f), L(691.5f, 15f) };
+
+    /// <summary>The pairs of neighbours who can be asked for help, and what the report calls their street.</summary>
+    public static readonly (string street, Spot one, Spot other)[] Helpers =
+    {
+        ("Espiritu Street", L(303f, 4f, 60f), L(304.4f, 4.1f, 60f)),                // near Mila
+        ("A. Laurora Street", L(453f, -3.6f, 180f), L(454.4f, -3.7f, 180f)),        // past the San Jose bridge, near Dodong
+        ("the school lane", P(163f, 2.7f, 60f), P(161.6f, 2.8f, 60f)),              // on the way from Nida to the field
     };
 
     /// <summary>Broken stretches of road (the middle of each).</summary>

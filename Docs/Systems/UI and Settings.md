@@ -26,7 +26,7 @@
     houses as they stand; a map without a layout (Manila) keeps the plain ground. Under it the nearest live wire as a pill ("Wire 26m", "Off 12s"); beside the
     map the roster, folded.
   - top right: pause. Right middle: the packed radio and flashlight as dark round buttons, RADIO and LIGHT. Bottom: joystick (white ring,
-    orange thumb), the big button, THROW (rope), CUT (lightning, only near a live wire), one word each.
+    orange thumb), the big button, THROW (rope; on land CALL, CHECK, HOSE or LIFT), CUT (lightning, only near a live wire), one word each.
   - **The big button says what a press does now** (`TouchControls.Name`, words and icons in `HudShortPrompt.Buttons`): on the flood RESCUE, TREAT, HELP OFF, SWIM, BOARD,
     HOLD, RELEASE; on land see [[Earthquake Mission]]. Pale and ACTION = nothing to do. Prompts call it by the same name. The joystick's thumb says STEER, SWIM, WALK or DRIVE.
   - **THROW is a stick** (`TouchButton.MakeStick`): it belongs to the finger that pressed it, shows a ring and knob while held, and

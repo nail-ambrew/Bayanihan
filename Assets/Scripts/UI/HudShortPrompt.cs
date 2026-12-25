@@ -1,7 +1,7 @@
 using System.Text.RegularExpressions;
 
 /// <summary>What the icon in front of a short prompt shows.</summary>
-public enum PromptGlyph { Rescue, Rope, Lifebuoy, FirstAid, Radio, Flashlight, Boat, Power, Warning, Ambulance, Truck, Tractor, Water, Lift, Stretcher, Wedge, Check, Lead, Release, GetOut, Reset, Hand }
+public enum PromptGlyph { Rescue, Rope, Lifebuoy, FirstAid, Radio, Flashlight, Boat, Power, Warning, Ambulance, Truck, Tractor, Water, Lift, Stretcher, Wedge, Check, Lead, Release, GetOut, Reset, Hand, Cover, Ask }
 
 /// <summary>
 /// The new HUD's prompts are an icon and one word ("Throw 10m", "Slow", "Cut"), not the sentences the game writes
@@ -67,6 +67,11 @@ public static class HudShortPrompt
     // On land. Only what is done over and over is shortened; why something cannot be done is shown in full.
     static readonly (string[] all, PromptGlyph glyph, string word)[] LandRules =
     {
+        (new[] { "to take cover" }, PromptGlyph.Cover, "Hold: cover"),
+        (new[] { "to ask the neighbours", "to carry" }, PromptGlyph.Ask, "Ask: carry"),
+        (new[] { "to ask the neighbours", "to guide" }, PromptGlyph.Ask, "Ask: guide"),
+        (new[] { "to ask the neighbours" }, PromptGlyph.Ask, "Ask: clear"),
+        (new[] { "to clear the rubble" }, PromptGlyph.Hand, "Hold: clear"),
         (new[] { "to check on" }, PromptGlyph.Check, "Check"),
         (new[] { "to treat" }, PromptGlyph.FirstAid, "Treat"),
         (new[] { "to lead" }, PromptGlyph.Lead, "Lead out"),
@@ -92,6 +97,9 @@ public static class HudShortPrompt
     static readonly (string[] all, PromptGlyph glyph, string word)[] Buttons =
     {
         (new[] { "off the boat" }, PromptGlyph.Rescue, "HELP OFF"),
+        (new[] { "to take cover" }, PromptGlyph.Cover, "COVER"),
+        (new[] { "to ask the neighbours" }, PromptGlyph.Ask, "ASK"),
+        (new[] { "to clear the rubble" }, PromptGlyph.Hand, "CLEAR"),
         (new[] { "to check on" }, PromptGlyph.Check, "CHECK"),
         (new[] { "to treat" }, PromptGlyph.FirstAid, "TREAT"),
         (new[] { "to rescue" }, PromptGlyph.Rescue, "RESCUE"),

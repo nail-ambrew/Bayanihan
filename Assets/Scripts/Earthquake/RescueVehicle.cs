@@ -282,7 +282,7 @@ public class RescueVehicle : MonoBehaviour
             return Mathf.Abs(local.x) < half && along > -0.6f && along < reach && Mathf.Abs(p.y - transform.position.y) < 1.5f;
         }
         foreach (var c in LandCase.All) if (c.IsOnTheStreet && Ahead(c.transform.position)) { c.MakeWay(transform); return true; }
-        foreach (var n in Neighbour.All) if (Ahead(n.transform.position)) return true;
+        foreach (var n in Neighbour.All) if (Ahead(n.transform.position)) { n.MakeWay(transform); return true; }
         return false;
     }
 

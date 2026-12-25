@@ -3,7 +3,8 @@ using UnityEngine;
 /// <summary>
 /// Something heavy that only the tractor can move: a slab and a beam across a door, a hollow-block wall on a leg, a tree over
 /// the road. The game decides the lift (<see cref="LiftArm"/> holds one number from 0 to 1); this says what is in the way of
-/// it, moves the piece along, and leaves it at the side of the road.
+/// it, moves the piece along, and leaves it at the side of the road. A load that lies on somebody is not taken away: it goes up a
+/// little at a time and rests on blocks (<see cref="Step"/>).
 /// </summary>
 public class LiftTarget : Obstacle
 {
@@ -24,6 +25,29 @@ public class LiftTarget : Obstacle
     [Tooltip("Seconds of LIFT.")]
     public float seconds = 4f;
     public float liftHeight = 1.7f;
+    [Tooltip("Set for a load that lies on somebody: its far edge, which stays on the ground. It is then not taken away but raised a little at a time, and a block set under it at each step.")]
+    public Transform hinge;
+    [Tooltip("Where the blocks go under it, one stack on each side of whoever lies there.")]
+    public Transform[] stacks = new Transform[0];
+
+    // The numbers of a lift in steps. The mark is half a second wide, near the end of two seconds of LIFT.
+    /// <summary>Good steps until it rests on its blocks for good.</summary>
+    public const int Steps = 3;
+    public const float StepSeconds = 2f, MarkFrom = 0.68f, MarkTo = 0.93f, BlockSeconds = 1.5f;
+    /// <summary>A block's height (metres), and what a slip costs whoever is under it.</summary>
+    const float BlockHeight = 0.16f, SlipCosts = 0.05f;
+
+    /// <summary>Raised in steps, onto blocks.</summary>
+    public bool InSteps => hinge != null;
+    /// <summary>Good steps so far.</summary>
+    public int Blocks { get; private set; }
+    /// <summary>0..1 of the step under way; the mark is from <see cref="MarkFrom"/> to <see cref="MarkTo"/>.</summary>
+    public float Rise { get; private set; }
+    public bool InMark => Rise >= MarkFrom && Rise <= MarkTo;
+    /// <summary>The partner is setting a block; the load is held where it is.</summary>
+    public bool SettingBlock => Time.time < blockSetAt;
+    float blockSetAt;
+    bool settling, needsRelease;
 
     public bool Wedged { get; private set; }
     /// <summary>0..1: how far the lift is.</summary>
@@ -46,7 +70,6 @@ public class LiftTarget : Obstacle
     Quaternion fromRotation;
     Vector3 grabLocal;
     Collider[] colliders;
-    GameObject blocks;
 
     void Awake()
     {
@@ -90,22 +113,121 @@ public class LiftTarget : Obstacle
     {
         Wedged = true;
         LoadoutState.RegisterUse(RescueItemId.Wedge);
-        QuakeSounds.At(QuakeSound.Debris, StandAt, 0.6f);
-        blocks = new GameObject("Kalso");
-        blocks.transform.SetPositionAndRotation(StandAt, wedgeAt != null ? wedgeAt.rotation : transform.rotation);
-        var wood = ProceduralArt.Lit(new Color(0.62f, 0.44f, 0.25f));
-        for (int i = 0; i < 6; i++)     // cribbing: pairs of blocks laid crosswise
+        QuakeSounds.At(QuakeSound.BlockIn, StandAt, 0.7f);
+        for (int layer = 0; layer < 3; layer++) AddLayer();
+        var land = LandMission.Instance;
+        if (land == null) return;
+        land.SetStatus("The Kalso holds. I'll stay with " + HeldName + ". Bring the tractor.", 4f);
+        if (land.partner != null) land.partner.Post = StandAt;
+    }
+
+    string HeldName { get { foreach (var c in LandCase.All) if (System.Array.IndexOf(holds, c.id) >= 0) return c.FirstName; return "them"; } }
+
+    static Material wood;
+    int layers;
+
+    /// <summary>One layer more on every stack: two blocks, laid across those under them.</summary>
+    void AddLayer()
+    {
+        if (wood == null) wood = ProceduralArt.Lit(new Color(0.62f, 0.44f, 0.25f));
+        foreach (var stack in stacks)
+            for (int i = -1; i <= 1; i += 2)
+            {
+                var b = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                Destroy(b.GetComponent<Collider>());
+                b.name = "Kalso";
+                b.transform.SetParent(stack, false);
+                float up = (layers + 0.5f) * BlockHeight;
+                bool along = layers % 2 == 0;
+                b.transform.localPosition = along ? new Vector3(i * 0.15f, up, 0f) : new Vector3(0f, up, i * 0.15f);
+                b.transform.localScale = along ? new Vector3(0.13f, BlockHeight - 0.01f, 0.46f) : new Vector3(0.46f, BlockHeight - 0.01f, 0.13f);
+                b.GetComponent<Renderer>().sharedMaterial = wood;
+            }
+        layers++;
+    }
+
+    // ------------------------------------------------------------------ a little up, a block under it
+    /// <summary>
+    /// LIFT raises it towards the mark; let go inside the mark, and the partner sets a block. Too early and it settles back
+    /// onto the last block. Held past the mark, it slips back, and that hurts whoever lies there. Returns whether it moved.
+    /// </summary>
+    public bool Step(bool held)
+    {
+        if (Cleared || SettingBlock) return false;
+        if (blockSetAt > 0f) { BlockIsSet(); return false; }
+        if (!held) needsRelease = false;
+
+        bool wasInMark = InMark;
+        if (held && !needsRelease && !settling)
         {
-            var b = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            Destroy(b.GetComponent<Collider>());
-            b.transform.SetParent(blocks.transform, false);
-            int layer = i / 2;
-            float side = i % 2 == 0 ? -0.16f : 0.16f;
-            b.transform.localPosition = layer % 2 == 0 ? new Vector3(side, 0.06f + layer * 0.12f, 0f) : new Vector3(0f, 0.06f + layer * 0.12f, side);
-            b.transform.localScale = layer % 2 == 0 ? new Vector3(0.12f, 0.12f, 0.5f) : new Vector3(0.5f, 0.12f, 0.12f);
-            b.GetComponent<Renderer>().sharedMaterial = wood;
+            Rise += Time.deltaTime / StepSeconds;
+            if (InMark && !wasInMark) UiSound.Play(UiSoundKind.Confirm);
+            if (Rise > MarkTo) Slip();
         }
-        if (LandMission.Instance != null) LandMission.Instance.SetStatus("The Kalso holds. Bring the tractor and lift.", 3f);
+        else if (Rise > 0f)
+        {
+            if (wasInMark && !settling) { SetBlock(); return false; }
+            settling = true;
+            Rise = Mathf.Max(0f, Rise - Time.deltaTime / 0.35f);
+            if (Rise <= 0f) settling = false;
+        }
+        else return false;
+        Raise(Blocks + Rise);
+        return true;
+    }
+
+    void SetBlock()
+    {
+        blockSetAt = Time.time + BlockSeconds;
+        Rise = MarkTo;
+        Raise(Blocks + 1.12f);      // a little over the block, so that it goes in
+        var land = LandMission.Instance;
+        if (land == null) return;
+        string[] number = { "One", "Two", "Three" };
+        land.SetStatus("Kalso! " + number[Blocks] + " of three.", 2f);
+        if (land.partner != null) { land.partner.Post = StandAt; land.partner.AtWork = true; }
+    }
+
+    void BlockIsSet()
+    {
+        blockSetAt = 0f;
+        Rise = 0f;
+        Blocks++;
+        AddLayer();
+        Raise(Blocks);
+        QuakeSounds.At(QuakeSound.BlockIn, StandAt, 0.9f);
+        var land = LandMission.Instance;
+        if (land != null && land.partner != null) land.partner.AtWork = false;
+        if (Blocks < Steps) return;
+        if (land != null)
+        {
+            if (land.partner != null) land.partner.Post = null;
+            land.Decisions.liftedOff = HeldName;
+            land.SetStatus("It rests on the blocks. " + HeldName + " can be moved now.", 4f);
+        }
+        Clear();
+        if (FootRescuer.Instance != null && !FootRescuer.Instance.IsMounted) FootRescuer.Instance.StepClear();
+    }
+
+    void Slip()
+    {
+        settling = needsRelease = true;
+        QuakeSounds.At(QuakeSound.Slip, GrabPoint, 1f);
+        QuakeFx.Puff(GrabPoint, 1.2f);
+        foreach (var c in LandCase.All)
+            if (System.Array.IndexOf(holds, c.id) >= 0) c.Survivor.Condition.SetCondition(c.Survivor.Condition.Condition01 - SlipCosts);
+        var land = LandMission.Instance;
+        if (land == null) return;
+        land.Decisions.liftSlips++;
+        land.SetStatus("It slipped! Let go when the bar is in the green.", 3f);
+    }
+
+    /// <summary>Turned up about its far edge, by this many blocks.</summary>
+    void Raise(float blocksUp)
+    {
+        float arm = stacks.Length > 0 ? Vector3.ProjectOnPlane(stacks[0].position - hinge.position, hinge.right).magnitude : 1.4f;
+        var turn = Quaternion.AngleAxis(-Mathf.Atan(blocksUp * BlockHeight / arm) * Mathf.Rad2Deg, hinge.right);
+        piece.SetPositionAndRotation(hinge.position + turn * (fromPosition - hinge.position), turn * fromRotation);
     }
 
     /// <summary>Where the arm's grip belongs at this point of the lift (0..1), whether or not it has hold yet.</summary>
@@ -137,7 +259,6 @@ public class LiftTarget : Obstacle
         if (Progress < 1f) return;
 
         foreach (var c in colliders) c.enabled = true;
-        if (blocks != null) blocks.SetActive(false);
         QuakeSounds.At(QuakeSound.Thud, piece.position, 1f, 90f);
         QuakeFx.Puff(piece.position, 2f);
         Aftershock.Jolt(0.18f);

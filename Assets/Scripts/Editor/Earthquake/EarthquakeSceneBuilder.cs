@@ -117,6 +117,7 @@ public static class EarthquakeSceneBuilder
         foreach (var n in Object.FindObjectsByType<Neighbour>(FindObjectsSortMode.None)) site.StepUp(n.transform);
         CheckClear(site);
         site.notes.Add(MapFinisher.BakeNavMesh(site.map.gameObject, NavMeshPath, null));
+        MarkOpenGround(site);
 
         EditorSceneManager.MarkSceneDirty(scene);
         EditorSceneManager.SaveScene(scene);
@@ -291,6 +292,43 @@ public static class EarthquakeSceneBuilder
                 // Dodong is the one who does lie under his obstacle.
                 if (c.GetComponent<CharacterController>() == null && !(name == "dodong" && c.transform.root.name == "Obstacles")) { site.notes.Add("!! " + name + " stands in " + c.transform.root.name + "/" + (c.transform.parent != null ? c.transform.parent.name + "/" : "") + c.name); break; }
         }
+    }
+
+    /// <summary>
+    /// Every few metres along the streets, a place where nothing can fall on somebody who gets down there; and from everywhere on the
+    /// route, and beside everybody who waits, one has to be near enough to walk to between the warning and the shaking.
+    /// </summary>
+    static void MarkOpenGround(Site site)
+    {
+        var mission = Object.FindFirstObjectByType<LandMission>();
+        var open = new List<Vector3>();
+        var why = new Dictionary<string, int>();
+        foreach (var at in mission.road.Concat(QuakeRoute.AlsoOpen.Select(o => site.On(site.Flat(o)))))
+            foreach (var aside in new[] { Vector3.zero, Vector3.right, Vector3.left, Vector3.forward, Vector3.back })
+            {
+                string near = OpenGround.TooNear(at + aside * 1.2f);
+                if (near != null) { if (aside == Vector3.zero) why[near] = why.TryGetValue(near, out int n) ? n + 1 : 1; continue; }
+                open.Add(at + aside * 1.2f);
+                break;
+            }
+        mission.openGround = open.ToArray();
+        EditorUtility.SetDirty(mission);
+        float worst = 0f;
+        foreach (var (name, at) in mission.road.Select((p, i) => ("the road at " + i, p)).Concat(QuakeRoute.Residents.Select(r => (r.Key, Outside(r.Key, site.On(site.Flat(r.Value)))))))
+        {
+            bool found = OpenGround.Nearest(open, at, out _, out float metres);
+            if (found) worst = Mathf.Max(worst, metres);
+            if (!found || metres > OpenGround.Reach) site.notes.Add("!! no open ground near " + name + " " + at + (found ? ": the nearest is " + metres.ToString("0.0") + " m away" : ""));
+        }
+        site.notes.Add("Open ground: " + open.Count + " places for " + mission.road.Length + " points of road, never more than " + worst.ToString("0.0") + " m away on foot. Most often in the way: "
+                       + string.Join(", ", why.OrderByDescending(w => w.Value).Take(6).Select(w => w.Key + " " + w.Value)));
+    }
+
+    /// <summary>Where the crew meets somebody: at the door they come out of, if they are shut in.</summary>
+    static Vector3 Outside(string who, Vector3 at)
+    {
+        var held = Object.FindObjectsByType<Obstacle>(FindObjectsSortMode.None).FirstOrDefault(o => o.holds.Contains(who) && o.comeOutTo != null);
+        return held != null ? held.comeOutTo.position : at;
     }
 
     /// <summary>A lane as wide as the tractor has to be free all along the road, but for the tree and what drives.</summary>

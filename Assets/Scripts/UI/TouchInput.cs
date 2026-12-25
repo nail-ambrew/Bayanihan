@@ -1,7 +1,7 @@
 using UnityEngine;
 
 /// <summary>The crew's actions that have an on-screen button.</summary>
-public enum TouchAction { Interact, Throw, Flashlight, Radio, PowerCut, Count }
+public enum TouchAction { Interact, Throw, Flashlight, Radio, PowerCut, TagGreen, TagYellow, TagRed, Count }
 
 /// <summary>
 /// What the on-screen controls are doing this frame. <see cref="TouchControls"/> writes it, <see cref="InputHelper"/>

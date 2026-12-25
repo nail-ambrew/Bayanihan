@@ -6,7 +6,8 @@ using UnityEngine;
 public enum QuakeSound
 {
     Step, Thud, EngineAmbulance, EngineTruck, EngineTractor, Siren, Hose, Fire, Steam, Hydraulic,
-    Rumble, Foreshock, Debris, Trickle, Spark, Wind, Birds, Collapse, Creak, Dogs, PowerOut
+    Rumble, Foreshock, Debris, Trickle, Spark, Wind, Birds, Collapse, Creak, Dogs, PowerOut,
+    BlockIn, Slip, KnockWood, KnockMetal, KnockConcrete
 }
 
 /// <summary>
@@ -40,6 +41,9 @@ public class QuakeSounds : MonoBehaviour
         wind.spatialBlend = 0f;
         Set(wind, 0.10f, 1f);
     }
+
+    /// <summary>The wind drops while the crew listens for an answer.</summary>
+    public static void Hush(bool on) { if (instance != null) Set(instance.wind, on ? 0.015f : 0.10f, 1f); }
 
     static AudioSource Source(string name, Transform parent)
     {

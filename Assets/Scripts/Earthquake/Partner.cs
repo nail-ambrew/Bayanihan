@@ -17,8 +17,13 @@ public class Partner : MonoBehaviour
     /// <summary>The stretcher they hold the front of, or null. Whoever set it moves them.</summary>
     public StretcherProp Carrying { get; set; }
     public RescueVehicle Vehicle { get; private set; }
+    /// <summary>Where they stay for now, beside a load they are to block, instead of going along. Null = with the player.</summary>
+    public Vector3? Post { get; set; }
+    /// <summary>Down on one knee at their post, hands on the work.</summary>
+    public bool AtWork { get; set; }
 
     NavMeshAgent agent;
+    Renderer[] body;
     float nextPlanAt, boardAt;
     Vector3 last;
     float shown;
@@ -51,10 +56,32 @@ public class Partner : MonoBehaviour
         if (Vehicle == null && Carrying == null)
         {
             if (!agent.enabled) StandAt(transform.position);
-            if (player.IsMounted) Board(player.Vehicle); else Follow(player);
+            if (Post.HasValue) StayAt(Post.Value);
+            else if (player.IsMounted) Board(player.Vehicle); else Follow(player);
         }
         else if (agent.enabled) agent.enabled = false;
         Pose();
+    }
+
+    void StayAt(Vector3 post)
+    {
+        boardAt = 0f;
+        float away = Vector3.Distance(post, transform.position);
+        if (away > leash && !OnScreen()) { Appear(post); return; }
+        if (Time.time < nextPlanAt || !agent.isOnNavMesh) return;
+        nextPlanAt = Time.time + 0.3f;
+        agent.speed = away > 4f ? runSpeed : walkSpeed;
+        if (away > 0.7f) agent.SetDestination(post);
+    }
+
+    /// <summary>Not drawn when the camera is right behind them, or their back would fill the screen.</summary>
+    void LateUpdate()
+    {
+        var cam = Camera.main;
+        if (Animator == null || cam == null) return;
+        if (body == null) body = Animator.GetComponentsInChildren<Renderer>();
+        bool clear = (cam.transform.position - transform.position - Vector3.up * Mathf.Clamp(cam.transform.position.y - transform.position.y, 0f, 1.7f)).sqrMagnitude > 0.85f * 0.85f;
+        if (body.Length > 0 && body[0] != null && body[0].enabled != clear) foreach (var r in body) r.enabled = clear;
     }
 
     void Follow(FootRescuer player)
@@ -66,6 +93,7 @@ public class Partner : MonoBehaviour
         if (away > leash && !OnScreen()) { Appear(player.transform.position - ahead * 5f); return; }
         if (Time.time < nextPlanAt || !agent.isOnNavMesh) return;
         nextPlanAt = Time.time + 0.25f;
+        if (LandMission.Instance != null && (LandMission.Instance.AllCover || LandMission.Instance.Listening.Active)) { agent.ResetPath(); return; }
         agent.speed = away > 6f ? runSpeed : away > 3.5f ? Mathf.Max(walkSpeed, player.Speed + 0.4f) : walkSpeed;
         // At the player's shoulder, never between them and what they look at.
         bool inTheWay = Vector3.Dot(to, ahead) < -0.8f * away;
@@ -139,7 +167,9 @@ public class Partner : MonoBehaviour
         float speed = Time.deltaTime > 0f ? Vector3.ProjectOnPlane(transform.position - last, Vector3.up).magnitude / Time.deltaTime : 0f;
         last = transform.position;
         shown = Mathf.Lerp(shown, Mathf.Min(speed, 8f), 1f - Mathf.Exp(-12f * Time.deltaTime));
-        var o = Animator.Overlays & ~(PoseOverlay.Seated | PoseOverlay.Run | PoseOverlay.Carry | PoseOverlay.Limp);
+        var o = Animator.Overlays & ~(PoseOverlay.Seated | PoseOverlay.Run | PoseOverlay.Carry | PoseOverlay.Limp | PoseOverlay.Kneel | PoseOverlay.Cover | PoseOverlay.FistUp);
+        bool covers = Vehicle == null && LandMission.Instance != null && LandMission.Instance.AllCover;
+        bool kneels = covers || AtWork && Vehicle == null && Carrying == null && shown < 0.4f;
         if (Vehicle != null)
         {
             Animator.Play(CharacterPose.Idle);
@@ -150,10 +180,12 @@ public class Partner : MonoBehaviour
             Animator.Play(shown > 0.2f ? CharacterPose.Walk : CharacterPose.Idle);
             Animator.SpeedScale = shown > 0.2f ? Mathf.Clamp(shown / 1.5f, 0.7f, 2.8f) : 1f;
             if (shown > 3f) o |= PoseOverlay.Run;
-            if (Aftershock.Shaking && Carrying == null) o |= PoseOverlay.Limp;
+            if (LandMission.Instance != null && LandMission.Instance.Listening.Active && !kneels) o |= PoseOverlay.FistUp;       // everybody quiet
+            if (kneels) o |= covers ? PoseOverlay.Cover : PoseOverlay.Kneel;
+            else if (Aftershock.Shaking && Carrying == null) o |= PoseOverlay.Limp;
         }
         Animator.Overlays = o;
-        Animator.transform.localPosition = Vector3.down * (Vehicle != null ? CharacterPoses.SeatDrop(Animator) : 0f);
+        Animator.transform.localPosition = Vector3.down * (Vehicle != null ? CharacterPoses.SeatDrop(Animator) : kneels ? (covers ? CharacterPoses.CoverDrop(Animator) : CharacterPoses.KneelDrop(Animator)) : 0f);
         if (Carrying != null) Carrying.Hold(Animator, 1);
     }
 }

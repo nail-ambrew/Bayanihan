@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
-/// The one aftershock: a warning five seconds before, ten seconds of shaking in which every vehicle stands still, what it
+/// The one aftershock: a warning eight seconds before, time enough to get to open ground, ten seconds of shaking in which every vehicle stands still, what it
 /// brings down (<see cref="Crumble"/>, prepared by the builder), and the dust that thins out after it. It runs on mission time,
 /// so the pause menu, the intro hold and the end of the mission all hold or cancel it. It is also the one place that decides
 /// how much the camera shakes: never with Reduce Motion.
@@ -10,7 +10,7 @@ using UnityEngine;
 [DefaultExecutionOrder(-40)]
 public class Aftershock : MonoBehaviour
 {
-    public const float WarningSeconds = 5f, DustSeconds = 20f;
+    public const float WarningSeconds = 8f, DustSeconds = 20f;
 
     [Tooltip("How far the camera moves at the height of it (metres).")]
     public float shake = 0.11f;
@@ -20,6 +20,8 @@ public class Aftershock : MonoBehaviour
 
     /// <summary>The ground is shaking: vehicles stand, the tractor holds what it holds, the rescuer braces.</summary>
     public static bool Shaking => instance != null && instance.phase == Phase.Shaking;
+    /// <summary>From the warning until it stops: the time to take cover.</summary>
+    public static bool CoverTime => Warning || Shaking;
     public static bool Warning => instance != null && instance.phase == Phase.Warning;
     public static bool IsOver => instance != null && instance.phase == Phase.After;
     /// <summary>0..1: how hard it shakes right now. For wires and signs that swing, which they do with Reduce Motion too.</summary>
@@ -95,7 +97,7 @@ public class Aftershock : MonoBehaviour
         QuakeSounds.At(QuakeSound.Birds, Ears + Vector3.up * 8f, 0.6f);
         QuakeSounds.At(QuakeSound.Dogs, Ears + Vector3.right * 14f, 0.6f);
         QuakeAir.Birds();
-        if (LandMission.Instance != null) LandMission.Instance.Radio("Aftershock! Stop and hold on!", 5f);
+        if (LandMission.Instance != null) LandMission.Instance.Radio("Aftershock! Get to open ground!", 4f);
     }
 
     void Begin()
@@ -110,6 +112,6 @@ public class Aftershock : MonoBehaviour
         phase = Phase.After;
         foreach (var e in events) if (e != null && !e.Started) e.Begin();
         if (QuakeAtmosphere.Instance != null) QuakeAtmosphere.Instance.Raise(0.8f, DustSeconds);
-        if (LandMission.Instance != null) LandMission.Instance.Radio("It has stopped. Watch for cracked walls. Carry on.", 5f);
+        if (LandMission.Instance != null) LandMission.Instance.Radio(ClosedStreet.Instance != null ? "It has stopped. Rubble closes " + ClosedStreet.Instance.street + " to vehicles. Go round." : "It has stopped. Watch for cracked walls. Carry on.", 6f);
     }
 }

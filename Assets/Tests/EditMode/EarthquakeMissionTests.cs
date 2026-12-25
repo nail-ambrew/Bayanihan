@@ -14,6 +14,55 @@ public class EarthquakeMissionTests
         return def;
     }
 
+    [Test]
+    public void The_six_who_are_hurt_or_pinned_have_signs_for_every_tag_and_nobody_else()
+    {
+        foreach (var r in Quake().residents)
+        {
+            bool hurt = (r.needs & Need.FirstAid) != 0 || (r.situation == Situation.Pinned);
+            Assert.AreEqual(hurt ? 9 : 0, r.signs.Length, r.id);
+            if (!hurt) continue;
+            foreach (var words in r.signs)
+            {
+                Assert.IsNotEmpty(words, r.id);
+                Assert.LessOrEqual(words.Length, 22, r.id + ": \"" + words + "\" has to fit beside the person");
+            }
+            // Red is told by breathing and answers, green from yellow by walking.
+            Assert.AreNotEqual(r.signs[0], r.signs[3], r.id);
+            Assert.AreEqual(r.signs[1], r.signs[4], r.id);
+            Assert.AreEqual(r.signs[2], r.signs[5], r.id);
+            Assert.AreNotEqual(r.signs[4], r.signs[7], r.id);
+            Assert.AreNotEqual(r.signs[5], r.signs[8], r.id);
+        }
+    }
+
+    [Test]
+    public void A_wrong_tag_scores_as_green_and_the_report_says_what_the_signs_were()
+    {
+        var rules = new RescueRules();
+        ResidentRecord Safe(string name, Triage given, Triage signs, bool critical = false) => new ResidentRecord
+        {
+            name = name, status = ResidentStatus.Registered, pickedUpAt = 10f, tagWhenPickedUp = signs, criticalWhenPickedUp = critical,
+            tagged = true, givenTag = given, signTag = signs, signsSeen = "Cannot get up, Breathes too fast, Slow, confused"
+        };
+        var right = Safe("Ana A", Triage.Red, Triage.Red);
+        var wrong = Safe("Ben B", Triage.Yellow, Triage.Red);
+        var late = Safe("Cora C", Triage.Yellow, Triage.Red, true);
+        Assert.AreEqual(150, ScoreSheet.Build(new[] { right }, rules, null, false).ResidentPoints);
+        Assert.AreEqual(100, ScoreSheet.Build(new[] { wrong }, rules, null, false).ResidentPoints);
+        Assert.AreEqual(50, ScoreSheet.Build(new[] { late }, rules, null, false).ResidentPoints, "still half if critical");
+
+        var records = new[] { right, wrong, late };
+        var input = new ReportInput { records = records, sheet = ScoreSheet.Build(records, rules, null, true), onLand = true };
+        string text = AfterActionReport.ToText("", AfterActionReport.Build(input));
+        StringAssert.Contains("DECISIONS", text);
+        StringAssert.Contains("1 of 3 tags were right.", text);
+        StringAssert.Contains("Ben got YELLOW, but the signs said RED: Cannot get up", text);
+        StringAssert.Contains("Next time: breathing or answers wrong means red.", text);
+        foreach (var r in records) r.tagged = false;
+        StringAssert.DoesNotContain("DECISIONS", AfterActionReport.ToText("", AfterActionReport.Build(input)), "the flood has no such section");
+    }
+
     [TearDown]
     public void Put_back()
     {

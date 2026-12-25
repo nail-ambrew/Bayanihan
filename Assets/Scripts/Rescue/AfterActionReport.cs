@@ -63,6 +63,8 @@ public class ReportInput
     public Func<RescueItemId, bool> isPacked = id => true;
     /// <summary>A mission on foot and with vehicles: no boat, hull, swims or lines in the words.</summary>
     public bool onLand;
+    /// <summary>What the crew decided on land. Null on the water.</summary>
+    public CrewDecisions crew;
     /// <summary>One line of real advice that ends the report. Empty = none.</summary>
     public string advice;
 }
@@ -96,6 +98,8 @@ public static class AfterActionReport
 
         sections.Add(ScoreSection(input));
         sections.Add(Priority(input));
+        var decisions = Decisions(input);
+        if (decisions != null) sections.Add(decisions);
         sections.Add(Safety(input));
         var waits = Waits(input);
         if (waits != null) sections.Add(waits);
@@ -163,8 +167,8 @@ public static class AfterActionReport
                 {
                     string how = i.onLand ? OnLand(r) : r.broughtBySwimmer ? "swum in" : r.broughtByLine ? "on a line" : "by boat";
                     string critical = r.criticalWhenPickedUp ? " - critical, half marks" : "";
-                    s.AddResident(name + " - " + how + ", safe " + Clock(r.registeredAt) + " - +" + r.points + critical,
-                                  r.criticalWhenPickedUp ? ReportTone.Warning : ReportTone.Good, r.tagWhenPickedUp);
+                    s.AddResident(name + " - " + how + ", safe " + Clock(r.registeredAt) + " - +" + r.points + critical + (r.WrongTag ? " - wrong tag" : ""),
+                                  r.criticalWhenPickedUp || r.WrongTag ? ReportTone.Warning : ReportTone.Good, r.tagWhenPickedUp);
                     break;
                 }
                 case ResidentStatus.Aboard:
@@ -266,6 +270,33 @@ public static class AfterActionReport
         return s;
     }
 
+    /// <summary>What the crew decided on land, and what to do another time where it went wrong. Null if nothing came up.</summary>
+    static ReportSection Decisions(ReportInput i)
+    {
+        var s = new ReportSection("DECISIONS", 1);
+        int given = 0, right = 0;
+        foreach (var r in i.records) if (r.tagged) { given++; if (!r.WrongTag) right++; }
+        if (given > 0) s.Add(right + " of " + given + " tags were right.", right == given ? ReportTone.Good : ReportTone.Warning);
+        foreach (var r in i.records)
+            if (r.WrongTag)
+                s.Add(FirstName(r.name) + " got " + TriageStyle.Label(r.givenTag) + ", but the signs said " + TriageStyle.Label(r.signTag) + ": " + r.signsSeen + ". Next time: "
+                      + (r.signTag == Triage.Red ? "breathing or answers wrong means red." : r.signTag == Triage.Yellow ? "needs help, but breathes and answers well, means yellow." : "walks alone means green."), ReportTone.Warning);
+        var c = i.crew ?? new CrewDecisions();
+        if (c.liftSlips > 0)
+            s.Add("The wall slipped " + (c.liftSlips == 1 ? "once" : c.liftSlips + " times") + (c.liftedOff != null ? " before it held on its blocks" : "") + ". Next time: let go inside the green, and let your partner set the block.", ReportTone.Warning);
+        else if (c.liftedOff != null) s.Add(c.liftedOff + "'s wall came up a little at a time, with a block set at every step.", ReportTone.Good);
+        if (c.heard.Count > 0) s.Add("Found by calling and listening: " + string.Join(", ", c.heard) + ".", ReportTone.Good);
+        foreach (string what in c.helped) s.Add(what, ReportTone.Good);
+        switch (c.shelter)
+        {
+            case CrewDecisions.Shelter.Covered: s.Add("In the aftershock you took cover on open ground.", ReportTone.Good); break;
+            case CrewDecisions.Shelter.StayedInVehicle: s.Add("In the aftershock you stopped and stayed in the vehicle.", ReportTone.Good); break;
+            case CrewDecisions.Shelter.NotCovered: s.Add("In the aftershock you stayed on your feet. Next time: go to open ground, get down and cover your head.", ReportTone.Warning); break;
+            case CrewDecisions.Shelter.UnderSomething: s.Add("In the aftershock you took cover close to something that could fall. Next time: go to open ground first.", ReportTone.Warning); break;
+        }
+        return s.lines.Count > 0 ? s : null;
+    }
+
     static ReportSection Safety(ReportInput i)
     {
         var s = new ReportSection("SAFETY", 1);
@@ -276,6 +307,8 @@ public static class AfterActionReport
 
         if (safety.DebrisHits > 0)      s.Add(safety.DebrisHits + " hit(s) by falling debris: watch for trickling dust", ReportTone.Warning);
         if (safety.VehicleStrikes > 0)  s.Add(safety.VehicleStrikes + " hard knock(s) with a vehicle", ReportTone.Warning);
+        if (safety.NotCovered > 0)      s.Add("Not in cover while the ground shook", ReportTone.Warning);
+        if (safety.LiftSlips > 0)       s.Add(safety.LiftSlips + " slip(s) while lifting: let go inside the green", ReportTone.Warning);
 
         if (safety.HullStrikes > 0)     s.Add(safety.HullStrikes + " hull strike(s): too fast near walls and wreckage", ReportTone.Warning);
         if (safety.UnsafePasses > 0)    s.Add(safety.UnsafePasses + " fast pass(es) close to someone in the water", ReportTone.Warning);

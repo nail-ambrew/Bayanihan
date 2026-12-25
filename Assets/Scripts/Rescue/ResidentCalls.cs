@@ -97,6 +97,8 @@ public class ResidentCalls : MonoBehaviour
         float now = Time.unscaledTime;
         if (subtitleBox.gameObject.activeSelf && now >= subtitleUntil) ShowSubtitle(null);
         if (now >= busyUntil) Speaking = null;
+        // Higher while somebody is being checked on land: the rule for the tags stands where the line would be.
+        subtitleBox.anchoredPosition = new Vector2(0f, LandMission.Instance != null && LandMission.Instance.Check != null ? -58f : -104f);
 
         bool held = CutsceneHold.Active || Time.timeScale == 0f;
         if (held || now < busyUntil) return;

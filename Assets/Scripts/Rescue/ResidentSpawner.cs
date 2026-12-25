@@ -40,6 +40,8 @@ public static class ResidentSpawner
             onLand.vehicles = spec.vehicles;
             onLand.note = spec.note;
             onLand.call = spec.call;
+            onLand.signs = spec.signs;
+            onLand.answersWithin = spec.answersWithin;
             if (!string.IsNullOrEmpty(spec.carriedBy))
             {
                 go.SetActive(true);                     // a baby in arms: no character of their own

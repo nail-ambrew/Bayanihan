@@ -5,6 +5,7 @@ The fixed views visual work is judged by: 12 on Mabuhay, 1 on Manila, the menu, 
 - **Run:** `unity cmd run_tests --mode playmode --filter VisualCaptureTests --async_tests true`, or in batch mode with
   `-runTests -testPlatform PlayMode -testFilter VisualCaptureTests`. About a minute. It never runs with the ordinary tests.
 - **Colours:** always DEFAULT; `BAYANIHAN_COLOR=1` takes VIBRANT, `2` STORMY.
+- **Other phones:** `BAYANIHAN_SIZE=2000x900` is a long one; `BAYANIHAN_NOTCH=1` adds a notch and a home bar and puts the joystick on the right.
 - **Output:** `Screenshots/VisualOverhaul/latest`, or the folder in the environment variable `BAYANIHAN_SHOTS`: a picture per
   view, and a CSV of triangles, draw calls, batches, SetPass calls and frame time.
 - **High needs `-buildTarget OSXUniversal`, Medium and Low need `-buildTarget Android`.** The Editor only offers the quality level of the

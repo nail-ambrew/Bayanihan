@@ -15,7 +15,7 @@ public class RescueBanner : MonoBehaviour
     const int Pieces = 28;
     const float ChipsEnd = 296f, PauseStarts = 58f; // the HUD's top row: where the chips end, and the pause button from the right
 
-    readonly Queue<(string name, int points)> waiting = new Queue<(string, int)>();
+    readonly Queue<(string name, int points, string thanks)> waiting = new Queue<(string, int, string)>();
     readonly List<RectTransform> confetti = new List<RectTransform>();
     readonly Vector2[] velocity = new Vector2[Pieces];
     CanvasGroup group;
@@ -60,12 +60,13 @@ public class RescueBanner : MonoBehaviour
         b.title.Shrink(9);
         UiKit.Inset(b.title.rectTransform, 10, 5, 10, 22);
         b.detail = UiKit.Label("Detail", b.card, "", UiTheme.HudPrompt, UiTheme.White, TextAnchor.MiddleCenter, heading: true);
+        b.detail.Shrink(7);
         UiKit.Inset(b.detail.rectTransform, 10, 28, 10, 4);
         return b;
     }
 
-    /// <summary>Somebody has gone in. Shown at once, or after those already waiting.</summary>
-    public void Add(string who, int points) => waiting.Enqueue((who, points));
+    /// <summary>Somebody has gone in, and who else lent a hand, if anybody. Shown at once, or after those already waiting.</summary>
+    public void Add(string who, int points, string thanks = null) => waiting.Enqueue((who, points, thanks));
 
     void Update()
     {
@@ -74,8 +75,10 @@ public class RescueBanner : MonoBehaviour
             if (waiting.Count == 0) return;
             var next = waiting.Dequeue();
             title.text = next.name.ToUpperInvariant() + " RESCUED!";
-            detail.text = "+" + next.points + " points";
-            Settle();
+            detail.text = "+" + next.points + " points" + (next.thanks != null ? "\n" + next.thanks : "");
+            float more = next.thanks != null ? 14f : 0f;
+            UiKit.Inset(title.rectTransform, 10, 5, 10, 22 + more);
+            Settle(50f + more);
             lasts = waiting.Count > 0 ? Queued : Alone;
             shown = 0f;
             Scatter();
@@ -103,12 +106,12 @@ public class RescueBanner : MonoBehaviour
     /// Between the chips and the pause button, clear of the people and the door it is about; on a screen too narrow for
     /// that, under the chips.
     /// </summary>
-    void Settle()
+    void Settle(float tall)
     {
         var rt = (RectTransform)transform;
         float room = ((RectTransform)rt.parent).rect.width - ChipsEnd - PauseStarts;
-        if (room >= 170f) UiKit.Place(rt, UiKit.TopLeft, new Vector2(ChipsEnd, -8f), new Vector2(Mathf.Min(room, 232f), 50f));
-        else UiKit.Place(rt, UiKit.Top, new Vector2(0f, -46f), new Vector2(232f, 50f));
+        if (room >= 170f) UiKit.Place(rt, UiKit.TopLeft, new Vector2(ChipsEnd, -8f), new Vector2(Mathf.Min(room, 232f), tall));
+        else UiKit.Place(rt, UiKit.Top, new Vector2(0f, -46f), new Vector2(232f, tall));
     }
 
     void Scatter()

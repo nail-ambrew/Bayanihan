@@ -119,6 +119,9 @@ public static class InputHelper
     /// <summary>C or the power-cut button (radio for a live wire to be cut).</summary>
     public static bool PowerCutPressed() => Pressed(TouchAction.PowerCut, KeyC);
 
+    /// <summary>1, 2 or 3, or one of the three tags on screen, while somebody is being checked.</summary>
+    public static bool TagPressed(Triage tag) => Pressed(TouchAction.TagGreen + (int)tag, Key1 + (int)tag);
+
     /// <summary>V pressed this frame: switch the swimmer between first and third person.</summary>
     public static bool ViewTogglePressed()
     {
@@ -176,7 +179,7 @@ public static class InputHelper
     }
 
     // ------------------------------------------------------------------ keys
-    const int KeyE = 0, KeyF = 1, KeyQ = 2, KeyT = 3, KeyC = 4;
+    const int KeyE = 0, KeyF = 1, KeyQ = 2, KeyT = 3, KeyC = 4, Key1 = 5;
 
     static bool Pressed(TouchAction action, int key)
     {
@@ -191,6 +194,9 @@ public static class InputHelper
             case KeyF: return k.fKey.wasPressedThisFrame;
             case KeyQ: return k.qKey.wasPressedThisFrame;
             case KeyT: return k.tKey.wasPressedThisFrame;
+            case Key1: return k.digit1Key.wasPressedThisFrame;
+            case Key1 + 1: return k.digit2Key.wasPressedThisFrame;
+            case Key1 + 2: return k.digit3Key.wasPressedThisFrame;
             default:   return k.cKey.wasPressedThisFrame;
         }
 #else
@@ -200,6 +206,9 @@ public static class InputHelper
             case KeyF: return Input.GetKeyDown(KeyCode.F);
             case KeyQ: return Input.GetKeyDown(KeyCode.Q);
             case KeyT: return Input.GetKeyDown(KeyCode.T);
+            case Key1:
+            case Key1 + 1:
+            case Key1 + 2: return Input.GetKeyDown(KeyCode.Alpha1 + (key - Key1));
             default:   return Input.GetKeyDown(KeyCode.C);
         }
 #endif

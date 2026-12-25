@@ -31,6 +31,16 @@ public class ResidentRecord
     public VehicleKind cameIn;
     public bool byStretcher;
     public VehicleKind freedBy;
+    /// <summary>The street whose neighbours lent a hand, or null.</summary>
+    public string helpedBy;
+
+    // On land, for those the player tagged: the tag given, the one the signs stood for, and what those were.
+    public bool tagged;
+    public Triage givenTag, signTag;
+    public string signsSeen;
+    public bool WrongTag => tagged && givenTag != signTag;
+    /// <summary>The tag they score by: a wrong one is worth no more than green.</summary>
+    public Triage ScoredTag => WrongTag ? Triage.Green : tagWhenPickedUp;
 
     /// <summary>Where they were waiting when the mission began (to group them into the areas the stats count).</summary>
     public Vector3 startPosition;
@@ -143,7 +153,8 @@ public class Roster
             var s = r.survivor;
             if (s == null || s.IsRescued || !s.Discovered) continue;       // not known about
             if (!s.HasRequiredItems || s.InLiveWire) continue;             // could not have been taken anyway
-            if (s.TryGetComponent(out LandCase c) && Obstacle.Holding(c.id) != null) continue;      // nor one shut in or pinned
+            // Nor one shut in or pinned; and until somebody has been checked, nobody knows how urgent they are.
+            if (s.TryGetComponent(out LandCase c) && (!c.Assessed || Obstacle.Holding(c.id) != null)) continue;
             if (s.Triage > tagWhenTaken) return false;
         }
         return true;

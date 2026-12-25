@@ -165,7 +165,7 @@ public class RescueManager : MonoBehaviour
 
         record.status = ResidentStatus.Registered;
         record.registeredAt = Elapsed;
-        record.points = Rules.Points(record.tagWhenPickedUp, record.criticalWhenPickedUp);
+        record.points = Rules.Points(record.ScoredTag, record.criticalWhenPickedUp);
         Evacuated++;
         RefreshScore(false);
 
@@ -209,6 +209,8 @@ public class RescueManager : MonoBehaviour
             safety.Shocks += land.Shocks;
             safety.DebrisHits = land.DebrisHits;
             safety.VehicleStrikes = land.HardStrikes;
+            safety.LiftSlips = land.Decisions.liftSlips;
+            safety.NotCovered = land.Decisions.shelter >= CrewDecisions.Shelter.NotCovered ? 1 : 0;
         }
         return safety;
     }
@@ -285,6 +287,7 @@ public class RescueManager : MonoBehaviour
             pack = pack,
             isPacked = LoadoutState.Has,
             onLand = LandMission.Instance != null,
+            crew = LandMission.Instance != null ? LandMission.Instance.Decisions : null,
             advice = MissionDefinition.Current.advice
         };
 

@@ -30,6 +30,10 @@ public class ResidentSpec
     public string anchor;
     [Tooltip("On land: what they call out when the crew first sees them. On screen only, until somebody records it.")]
     public string call;
+    [Tooltip("On land: what the crew sees when they check this one, if the player gives the tag: walking, breathing and answering for green, then the same three for yellow, then for red. Empty = the quick check, which gives the tag.")]
+    public string[] signs = new string[0];
+    [Tooltip("On land: from how far they hear the crew call and knock back (metres). The very young do not always answer.")]
+    public float answersWithin = 60f;
     [Tooltip("A line for the briefing, if there is something worth telling the crew about this resident.")]
     [TextArea(1, 3)] public string note;
 

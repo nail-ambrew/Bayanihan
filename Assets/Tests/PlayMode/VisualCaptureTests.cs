@@ -67,13 +67,31 @@ public class VisualCaptureTests
         new View("20_manila_boat", new Vector3(float.NaN, 0f, 0f), Vector3.zero),
     };
 
-    const int Width = 1600, Height = 900;
+    // 16:9, or what BAYANIHAN_SIZE asks for: 2000x900 is a long phone.
+    static readonly int[] Size = (System.Environment.GetEnvironmentVariable("BAYANIHAN_SIZE") ?? "1600x900").Split('x').Select(int.Parse).ToArray();
+    static int Width => Size[0];
+    static int Height => Size[1];
 
     // Always the DEFAULT look, whatever the COLOR setting is on this computer, or two sets cannot be compared.
     // BAYANIHAN_COLOR=1 or 2 takes VIBRANT or STORMY instead.
-    [SetUp] public void DefaultColours() =>
+    // BAYANIHAN_NOTCH=1 keeps the screens clear of a notch and a home bar, with the joystick on the right.
+    ControlSide side;
+
+    [SetUp] public void DefaultColours()
+    {
         ColorGrade.Override = int.TryParse(System.Environment.GetEnvironmentVariable("BAYANIHAN_COLOR"), out int look) ? look : 0;
-    [TearDown] public void OwnColours() => ColorGrade.Override = null;
+        side = GameSettings.Side;
+        if (System.Environment.GetEnvironmentVariable("BAYANIHAN_NOTCH") != "1") return;
+        SafeArea.Simulated = new Rect(0.05f, 0.05f, 0.9f, 0.95f);
+        GameSettings.Side = ControlSide.JoystickRight;
+    }
+
+    [TearDown] public void OwnColours()
+    {
+        ColorGrade.Override = null;
+        SafeArea.Simulated = null;
+        GameSettings.Side = side;
+    }
 
     [UnityTest, Timeout(600000)]
     public IEnumerator Mabuhay_views()
@@ -134,6 +152,142 @@ public class VisualCaptureTests
         yield return WaitUntil(() => Aftershock.Shaking, 4f, "the shaking");
         yield return WaitSeconds(6f);
         yield return WithUi(Path.Combine(Folder(), "screen_quake_aftershock" + Phone + ".png"));
+        GameSettings.Touch = touch;
+        MabuhayTestHelpers.Restore();
+    }
+
+    /// <summary>What the crew decides in the earthquake: giving the tag, and what the later phases add.</summary>
+    [UnityTest, Timeout(600000)]
+    public IEnumerator Earthquake_decisions()
+    {
+        yield return EarthquakeMissionTests.LoadQuake(RescueItemId.Radio, RescueItemId.FirstAid, RescueItemId.Stretcher, RescueItemId.Wedge);
+        var touch = GameSettings.Touch;
+        if (Phone != "") GameSettings.Touch = TouchMode.On;
+        var me = FootRescuer.Instance;
+        // Giving the tag: somebody on their feet, and somebody lying down.
+        foreach (var id in new[] { "mila", "tonyo" })
+        {
+            var who = LandCase.All.First(c => c.id == id);
+            me.Teleport(who.Middle + Vector3.right * 1.4f, 270f);
+            LandMission.Instance.StartCheck(who);
+            yield return WaitSeconds(2.8f);
+            yield return WithUi(Path.Combine(Folder(), "screen_quake_tag_" + id + Phone + ".png"));
+            me.Teleport(me.transform.position + Vector3.right * 2f, 270f);
+        }
+        // The wall on Dodong: the first block, and the second step in the mark.
+        var wall = QuakeBot.Find<LiftTarget>("dodong");
+        me.Teleport(wall.transform.position + wall.transform.right * 2.4f + wall.transform.forward * 1.6f, wall.transform.eulerAngles.y - 150f);
+        yield return WaitSeconds(1f);
+        GameplayTestHelpers.Invoke(wall, "SetWedge");
+        yield return WaitSeconds(2.5f);
+        yield return WithUi(Path.Combine(Folder(), "screen_quake_kalso" + Phone + ".png"));
+        var tractor = LandMission.Vehicle(VehicleKind.Tractor);
+        Vector3 street = LandMission.Instance.road.OrderBy(p => Vector3.Distance(p, wall.transform.position)).First();
+        EarthquakeMissionTests.Put(tractor, street, wall.transform.position - street);
+        tractor.Enter(me);
+        yield return WaitSeconds(2f);
+        var bot = new QuakeBot();
+        yield return bot.LiftStep(wall);
+        TouchInput.Press(TouchAction.Throw);
+        yield return WaitUntil(() => wall.InMark, 5f, "the mark");
+        yield return WithUi(Path.Combine(Folder(), "screen_quake_lift" + Phone + ".png"));
+        TouchInput.Release(TouchAction.Throw);
+        yield return WaitUntil(() => !wall.SettingBlock && wall.Rise <= 0f, 5f, "the block");
+        while (!wall.Cleared) yield return bot.LiftStep(wall);
+        tractor.Exit(me);
+        me.Teleport(wall.transform.position + wall.transform.right * 2.4f + wall.transform.forward * 1.6f, wall.transform.eulerAngles.y - 150f);
+        yield return WaitSeconds(1.5f);
+        yield return WithUi(Path.Combine(Folder(), "screen_quake_lifted" + Phone + ".png"));
+        GameSettings.Touch = touch;
+        MabuhayTestHelpers.Restore();
+    }
+
+    /// <summary>The aftershock from the ground: the way to open ground, everybody down, and the street it closes.</summary>
+    [UnityTest, Timeout(600000)]
+    public IEnumerator Earthquake_cover()
+    {
+        yield return EarthquakeMissionTests.LoadQuake(RescueItemId.Radio, RescueItemId.FirstAid, RescueItemId.Stretcher, RescueItemId.Wedge);
+        var touch = GameSettings.Touch;
+        if (Phone != "") GameSettings.Touch = TouchMode.On;
+        var me = FootRescuer.Instance;
+        var mila = LandCase.All.First(c => c.id == "mila");
+        var bot = new QuakeBot();
+        EarthquakeMissionTests.BringTheAmbulance(mila);
+        me.Teleport(mila.Middle + Vector3.right * 1.2f, 270f);
+        yield return bot.SeeTo("mila");
+        yield return bot.Do("Mila", () => LandMission.Instance.Burden == mila);
+        yield return WaitSeconds(1f);
+        EarthquakeMissionTests.JumpTo(MissionDefinition.Current.aftershockAt - Aftershock.WarningSeconds + 0.1f);
+        yield return WaitUntil(() => LandMission.Instance.SafeSpot.HasValue, 3f, "the warning");
+        yield return WaitSeconds(0.4f);
+        yield return WithUi(Path.Combine(Folder(), "screen_quake_open_ground" + Phone + ".png"));
+        LandMission.Instance.StartCoroutine(bot.Cover());
+        yield return WaitUntil(() => Aftershock.Shaking, 10f, "the shaking");
+        yield return WaitSeconds(1.5f);
+        yield return WithUi(Path.Combine(Folder(), "screen_quake_cover" + Phone + ".png"));
+        yield return WaitUntil(() => Aftershock.IsOver, 14f, "the end of it");
+        TouchInput.ReleaseAll();
+        var closed = ClosedStreet.Instance;
+        Vector3 along = (closed.beyond.Last() - closed.before.Last()).normalized;
+        me.Teleport(closed.before.Last() - along * 7f, Mathf.Atan2(along.x, along.z) * Mathf.Rad2Deg);
+        yield return WaitUntil(() => ClosedStreet.IsClosed, 6f, "the street to close");
+        yield return WaitSeconds(6f);
+        yield return WithUi(Path.Combine(Folder(), "screen_quake_closed" + Phone + ".png"));
+        GameSettings.Touch = touch;
+        MabuhayTestHelpers.Restore();
+    }
+
+    /// <summary>Calling and listening from afar and nearer, and the neighbours: asked, clearing, and with the stretcher.</summary>
+    [UnityTest, Timeout(600000)]
+    public IEnumerator Earthquake_people()
+    {
+        yield return EarthquakeMissionTests.LoadQuake(RescueItemId.Radio, RescueItemId.FirstAid, RescueItemId.Stretcher, RescueItemId.Wedge);
+        var touch = GameSettings.Touch;
+        if (Phone != "") GameSettings.Touch = TouchMode.On;
+        var me = FootRescuer.Instance;
+        var land = LandMission.Instance;
+        var bot = new QuakeBot();
+        var ben = LandCase.All.First(c => c.id == "ben");
+        foreach (var (name, metres) in new[] { ("far", 48f), ("near", 28f) })
+        {
+            Vector3 at = land.road.OrderBy(p => Mathf.Abs(Vector3.Distance(p, ben.transform.position) - metres)).First();
+            me.Teleport(at, Quaternion.LookRotation(ben.transform.position - at).eulerAngles.y + 70f);
+            yield return WaitSeconds(1.5f);
+            yield return WaitUntil(() => land.CanCall && land.Listening.ReadyIn <= 0f, 10f, "CALL");
+            yield return bot.Tap(TouchAction.Throw);
+            yield return WaitUntil(() => land.Listening.Shown, 5f, "an answer");
+            yield return WaitSeconds(0.6f);
+            yield return WithUi(Path.Combine(Folder(), "screen_quake_listen_" + name + Phone + ".png"));
+        }
+
+        var mila = LandCase.All.First(c => c.id == "mila");
+        var gate = Helpers.All.First(h => h.street == "Espiritu Street");
+        EarthquakeMissionTests.BringTheAmbulance(mila);
+        me.Teleport(mila.Middle + mila.transform.forward * 1.8f, 0f);
+        bot.asks = false;
+        yield return bot.WalkTo(() => mila.Middle, 1.7f, "mila", null, 5f);
+        yield return bot.CheckAndTag(mila);
+        Vector3 before = gate.Middle + mila.transform.forward * 3.5f;
+        me.Teleport(before, Quaternion.LookRotation(gate.Middle - before).eulerAngles.y);
+        yield return WaitSeconds(2f);
+        yield return WithUi(Path.Combine(Folder(), "screen_quake_ask" + Phone + ".png"));
+        yield return bot.Do("ask the neighbours", () => gate.Now != Helpers.Job.None);
+        before = mila.transform.position + mila.transform.forward * 5f;
+        me.Teleport(before, mila.transform.eulerAngles.y + 180f);
+        var rubble = QuakeBot.Find<HandRubble>("mila");
+        yield return WaitUntil(() => rubble.Left <= 3, 14f, "the neighbours at work");
+        yield return WithUi(Path.Combine(Folder(), "screen_quake_clear" + Phone + ".png"));
+
+        var dodong = LandCase.All.First(c => c.id == "dodong");
+        var pair = Helpers.All.First(h => h.street == "A. Laurora Street");
+        yield return EarthquakeMissionTests.DodongOnTheStretcher(bot, 30f);
+        yield return bot.Ask(pair);
+        yield return WaitUntil(() => dodong.With != null, 10f, "them to take the stretcher");
+        yield return WaitSeconds(3f);
+        Vector3 street = land.road.OrderBy(p => Mathf.Abs(Vector3.Distance(p, dodong.transform.position) - 7f)).First();
+        me.Teleport(street, Quaternion.LookRotation(dodong.transform.position - street).eulerAngles.y);
+        yield return WaitSeconds(0.6f);
+        yield return WithUi(Path.Combine(Folder(), "screen_quake_carry" + Phone + ".png"));
         GameSettings.Touch = touch;
         MabuhayTestHelpers.Restore();
     }

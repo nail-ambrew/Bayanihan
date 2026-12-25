@@ -137,6 +137,7 @@ public static class QuakeStaging
         // Ben's door: a slab leaning on it, with a beam across.
         var slab = Lift(site, root, "Slab at the door", QuakeRoute.Set["Slab"], QuakeRoute.Set["Slab_Aside"], "slab");
         slab.holds = new[] { "ben", "kiko" };
+        slab.reported = false;                  // nobody has told dispatch: the crew has to hear them
         slab.comeOutTo = Out(site, slab.transform, QuakeRoute.Set["Slab_Out"]);
         Rest(Piece("Debris_Slab_Large", slab.piece, new Vector3(0f, 0.95f, 0f), new Vector3(0f, 90f, 62f), 1f), slab.transform.position.y);
         Rest(Piece("Debris_Wood_Beam", slab.piece, new Vector3(0.1f, 1.15f, 0.35f), new Vector3(35f, 90f, 0f), 1f), slab.transform.position.y);
@@ -152,7 +153,31 @@ public static class QuakeStaging
         wall.wedgeAt = EarthquakeSceneBuilder.New("Kalso here", wall.transform);
         wall.wedgeAt.localPosition = new Vector3(1.35f, 0f, 0.1f);
         BlockWall(wall.piece, new Vector3(2.4f, 1.7f, 0.15f), new Vector3(0f, 0.42f, -0.6f), Quaternion.Euler(72f, 0f, 0f));      // its broken top lies on his legs: his face and chest are free
-        wall.grab.localPosition = new Vector3(0f, 0.55f, -0.4f);
+        wall.grab.localPosition = new Vector3(0f, 0.72f, 0.1f);          // by its raised edge
+        wall.hinge = EarthquakeSceneBuilder.New("Hinge", wall.transform);
+        wall.hinge.localPosition = new Vector3(0f, 0.1f, -1.4f);
+        // A stack on each side of him, just under the edge.
+        wall.stacks = new[] { EarthquakeSceneBuilder.New("Kalso left", wall.transform), EarthquakeSceneBuilder.New("Kalso right", wall.transform) };
+        wall.stacks[0].localPosition = new Vector3(-0.9f, 0f, -0.05f);
+        wall.stacks[1].localPosition = new Vector3(0.9f, 0f, -0.05f);
+
+        // Mila: light rubble before her gate, which hands can clear.
+        var rubble = Make<HandRubble>(site, root, "Rubble at the gate", QuakeRoute.Set["Rubble"]);
+        rubble.holds = new[] { "mila" };
+        rubble.shutsThemIn = false;
+        rubble.aside = Out(site, rubble.transform, QuakeRoute.Set["Rubble_Aside"]);
+        rubble.pieces = new (string prefab, Vector3 at, float yaw, float scale)[]
+        {
+            ("Debris_Wood_Planks", new Vector3(0.1f, 0.22f, 0f), 12f, 0.6f), ("Debris_Cinder_Block", new Vector3(-0.7f, 0f, 0.1f), 30f, 1f), ("Debris_Slab_Small", new Vector3(0.75f, 0f, 0f), 70f, 0.6f),
+            ("Debris_Cinder_Block", new Vector3(0.2f, 0f, -0.1f), -20f, 1f), ("Debris_Bricks", new Vector3(-0.15f, 0f, 0.1f), 0f, 0.7f)
+        }.Select(p =>
+        {
+            var piece = EarthquakeSceneBuilder.New(p.prefab, rubble.transform);
+            piece.localPosition = p.at;
+            piece.gameObject.AddComponent<NavMeshModifier>().ignoreFromBuild = true;
+            Piece(p.prefab, piece, Vector3.zero, new Vector3(0f, p.yaw, 0f), p.scale);
+            return piece;
+        }).ToArray();
 
         // Tonyo: a tree right across the street, and a live line lying past it.
         var line = Make<LiveWireZone>(site, root, "Live line", QuakeRoute.Places["Line"]);
