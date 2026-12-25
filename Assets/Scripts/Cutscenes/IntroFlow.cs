@@ -62,7 +62,13 @@ public static class IntroFlow
         while (Time.unscaledTime < until)
         {
             if (IntroCutscene.Current != null && IntroCutscene.Current.Started) yield break;
-            if (!CutsceneHold.Active) yield break;          // ended some other way
+            if (!CutsceneHold.Active)
+            {
+                // Ended some other way, such as another scene loaded before the first shot: nobody else lifts the black.
+                MusicPlayer.Unduck(1f);
+                ScreenFade.In(0.4f);
+                yield break;
+            }
             yield return null;
         }
         Abort("the intro did not start within " + StartTimeout + " s");

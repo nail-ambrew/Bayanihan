@@ -51,6 +51,19 @@ public class IntroCutsceneTests
     static IntroCutscene Intro => IntroCutscene.Current;
 
     [UnityTest]
+    public IEnumerator Left_before_its_first_shot_the_screen_does_not_stay_black()
+    {
+        yield return SceneManager.LoadSceneAsync(MapChoice.MabuhayScene, LoadSceneMode.Single);
+        IntroFlow.Begin();
+        yield return new WaitForSecondsRealtime(0.05f);
+        Assert.Greater(ScreenFade.Alpha, 0.95f, "black until the first shot");
+        CutsceneHold.Release();                         // as when another scene is loaded in the meantime
+        yield return SceneManager.LoadSceneAsync(SceneFlow.MainMenu, LoadSceneMode.Single);
+        yield return new WaitForSecondsRealtime(1.5f);
+        Assert.Less(ScreenFade.Alpha, 0.05f, "nothing could be seen or pressed through it");
+    }
+
+    [UnityTest]
     public IEnumerator A_film_that_goes_before_it_began_does_not_keep_the_controls()
     {
         bool gone = false;
