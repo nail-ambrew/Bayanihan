@@ -113,6 +113,18 @@ public class EarthquakeFlowTests
         Assert.IsNull(LandMission.Instance);
     }
 
+    [UnityTest]
+    [Timeout(180000)]
+    public IEnumerator Launch_opens_the_fire()
+    {
+        yield return Pick("FIRE", 1);
+        yield return Launch(MapChoice.FireScene);
+        Assert.IsNotNull(FootRescuer.Instance);
+        Assert.AreEqual(4, LoadoutState.Selected.Count);
+        Assert.AreEqual(480f, RescueManager.Instance.timeLimit);
+        Assert.IsNull(IntroCutscene.Current, "the flood's film does not play here");
+    }
+
     static IEnumerator Launch(string scene)
     {
         foreach (var name in new[] { "Button_RECOMMENDED_PACK", "Button_LAUNCH" })

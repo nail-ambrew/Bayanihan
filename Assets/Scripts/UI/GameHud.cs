@@ -62,6 +62,7 @@ public class GameHud : MonoBehaviour
     LandMission land;
     Pill alarm;
     ListenArc listenArc;
+    FireHud fire;               // the fire's own part, or null
     Image timeChip;
     Graphic[] timeParts;
     RectTransform rosterCard, rosterRows;
@@ -134,6 +135,7 @@ public class GameHud : MonoBehaviour
         BuildRoster();
         BuildItemsAndPause();
         BuildPrompts();
+        if (FireGround.Instance != null && !classic) fire = FireHud.Create(hud);
         frame = TargetFrame.Create(markers, classic);
         if (land != null) signs = TagPanel.Create(markers, hud);
         banner = RescueBanner.Create(hud);
@@ -151,7 +153,10 @@ public class GameHud : MonoBehaviour
         if (canvas != null) Destroy(canvas.gameObject);
     }
 
-    void Celebrate(ResidentRecord record) => banner.Add(record.name, record.points, record.helpedBy != null ? "With help from the neighbours of " + record.helpedBy : null);
+    void Celebrate(ResidentRecord record) => banner.Add(record.name, record.points, Thanks(record.helpedBy));
+
+    /// <summary>Who else brought them in: the neighbours of a street, one volunteer ("", who is of none), or nobody (null).</summary>
+    public static string Thanks(string helpedBy) => helpedBy == null ? null : "With help from " + (helpedBy == "" ? "a volunteer" : "the neighbours of " + helpedBy);
 
     /// <summary>How long the HUD takes to appear once the intro cutscene hands over.</summary>
     public const float FadeInSeconds = 0.5f;
@@ -190,6 +195,7 @@ public class GameHud : MonoBehaviour
         RefreshTopLeft();
         if (!classic) RefreshMinimap();
         RefreshRoster();
+        if (fire != null) fire.Refresh(rosterCard);
         RefreshItems();
         RefreshPrompts();
         RefreshMarkers();
@@ -273,7 +279,8 @@ public class GameHud : MonoBehaviour
         if (v == null) return;
         boatCaption.text = v.kind == VehicleKind.FireTruck ? "TRUCK" : v.kind == VehicleKind.Tractor ? "TRACTOR" : "AMBULANCE";
         if (boatIcon != null) boatIcon.sprite = QuakeIcons.Of(v.kind);
-        boatValue.text = v.Hose != null && v.Patients.Count == 0 ? Mathf.CeilToInt(v.Hose.SecondsLeft) + "s water"
+        // In the fire the water has a chip of its own (FireHud), on foot too.
+        boatValue.text = v.Hose != null && v.Patients.Count == 0 && fire == null ? Mathf.CeilToInt(v.Hose.SecondsLeft) + "s water"
                        : v.Arm != null ? (v.Arm.IsLifting ? Mathf.RoundToInt(v.Arm.Progress * 100f) + "%" : "Lift")
                        : v.Patients.Count + "/" + v.capacity;
     }
@@ -427,6 +434,12 @@ public class GameHud : MonoBehaviour
         // Through a see-through circle the white edge would show as a pale fill.
         ring.GetComponent<Outline>().enabled = !onMap;
         ring.rectTransform.anchoredPosition = MapPoint(c.SearchCentre - me, scale, half);
+        if (!c.AskedFor) return;
+        // Their family misses them: a solid mark that stands out from the circles of the others.
+        ring.GetComponentInChildren<TMP_Text>().text = "";
+        var asked = Mark(UiKit.Circle(), UiTheme.Target, "?", 13f);
+        asked.GetComponentInChildren<TMP_Text>().color = UiTheme.Ink;
+        asked.rectTransform.anchoredPosition = MapPoint(c.SearchCentre - me, scale, half);
     }
 
     /// <summary>A world offset on the north-up map, kept inside its edge.</summary>
@@ -451,7 +464,9 @@ public class GameHud : MonoBehaviour
         m.sprite = shape;
         m.color = colour;
         UiKit.Place(m.rectTransform, UiKit.Center, Vector2.zero, new Vector2(size, size));
-        m.GetComponentInChildren<TMP_Text>().text = glyph ?? "";
+        var letter = m.GetComponentInChildren<TMP_Text>();
+        letter.text = glyph ?? "";
+        letter.color = UiTheme.White;
         return m;
     }
 
@@ -558,7 +573,7 @@ public class GameHud : MonoBehaviour
             case ResidentStatus.Ashore:     return desk != null && desk.Current == r ? "REGISTERING" : LandMission.Instance != null ? "HANDED OVER" : "AT THE HALL";
             case ResidentStatus.Aboard:
                 var taken = r.survivor != null ? r.survivor.GetComponent<LandCase>() : null;
-                return taken == null ? "ABOARD" : taken.With != null ? "NEIGHBOURS" : taken.State == LandCase.Step.Loaded ? "AMBULANCE" : taken.State == LandCase.Step.Waiting ? "SET DOWN" : "WITH YOU";
+                return taken == null ? "ABOARD" : taken.With != null ? (taken.With.second != null ? "NEIGHBOURS" : "VOLUNTEER") : taken.State == LandCase.Step.Loaded ? "AMBULANCE" : taken.State == LandCase.Step.Waiting ? "SET DOWN" : "WITH YOU";
             case ResidentStatus.Held:       return "COMING IN";
             default:
                 if (!known) return "?";
@@ -821,7 +836,7 @@ public class GameHud : MonoBehaviour
     }
 
     /// <summary>The icon of a prompt or of the big button.</summary>
-    internal static Sprite GlyphSprite(PromptGlyph glyph)
+    public static Sprite GlyphSprite(PromptGlyph glyph)
     {
         var art = UiAssets.Current;
         switch (glyph)
@@ -849,6 +864,10 @@ public class GameHud : MonoBehaviour
             case PromptGlyph.Hand:       return ActionIcons.Hand;
             case PromptGlyph.Cover:      return QuakeIcons.Cover;
             case PromptGlyph.Ask:        return QuakeIcons.Ask;
+            case PromptGlyph.Mask:       return art.FlatItemIcon(RescueItemId.Mask);
+            case PromptGlyph.Crowbar:    return art.FlatItemIcon(RescueItemId.Crowbar);
+            case PromptGlyph.Stop:       return ActionIcons.Hand;
+            case PromptGlyph.Carry:      return ActionIcons.Carry;
             default:                     return UiKit.Triangle();
         }
     }
@@ -870,6 +889,7 @@ public class GameHud : MonoBehaviour
             if (alarm != null && alarm.back.gameObject.activeSelf) Avoid(alarm.back.rectTransform);
             Avoid(rosterCard);
             if (hazardPill.gameObject.activeSelf) Avoid(hazardPill.rectTransform);
+            if (fire != null) foreach (var part in fire.Shown()) Avoid(part);
         }
         if (signs != null) Signs();
         // The reticle first: the cards are placed round it, never over it.
@@ -1018,8 +1038,12 @@ public class GameHud : MonoBehaviour
         float distance = Vector3.Distance(cam.transform.position, s.transform.position);
         if (distance > knownMarkerRange) return;
         if (!ToLocal(s.SightPoint + Vector3.up * 0.7f, out var at)) return;
-        chips.Next(markers, Chip.Create).Show(FirstName(s) + " · " + distance.ToString("0") + " m", at,
+        var chip = chips.Next(markers, Chip.Create);
+        chip.Show(FirstName(s) + " · " + distance.ToString("0") + " m", at,
             UiTheme.Fade(UiTheme.HudPanel, 0.6f), UiTheme.White, TagColour(s));
+        // Ten people round one row: where a button or the map is already, a name only remembered can wait.
+        var rt = (RectTransform)chip.transform;
+        if (fire != null && Hits(new Rect(rt.anchoredPosition - rt.sizeDelta * 0.5f, rt.sizeDelta), out _)) chip.gameObject.SetActive(false);
     }
 
     void Hazards()
@@ -1073,14 +1097,18 @@ public class GameHud : MonoBehaviour
             if (c.Carrier == null && c.With != null)
             {
                 var chip = chips.Next(markers, Chip.Create);
-                chip.Show(FirstName(c.Survivor) + " · WITH THE NEIGHBOURS  " + Vector3.Distance(me.EyePoint, c.transform.position).ToString("0") + " m",
+                chip.Show(FirstName(c.Survivor) + (c.With.second != null ? " · WITH THE NEIGHBOURS  " : " · WITH THE VOLUNTEER  ") + Vector3.Distance(me.EyePoint, c.transform.position).ToString("0") + " m",
                     EdgeLocal(c.transform.position + Vector3.up * 2.2f, Screen.height * 0.12f), UiTheme.HudPanel, UiTheme.White, TriageStyle.Colour(c.GoesTo));
                 KeepClear(chip);
             }
         // Somebody the crew put down again has no card of their own any more.
         foreach (var c in LandCase.All)
             if (c.Carrier == null && c.State == LandCase.Step.Waiting && c.Survivor.IsRescued && ToLocal(c.Middle + Vector3.up * 1.6f, out var over))
-                chips.Next(markers, Chip.Create).Show(FirstName(c.Survivor) + " · WAITING", over, UiTheme.HudPanel, UiTheme.White, TriageStyle.Colour(c.GoesTo));
+            {
+                var chip = chips.Next(markers, Chip.Create);
+                chip.Show(FirstName(c.Survivor) + " · WAITING", over, UiTheme.HudPanel, UiTheme.White, TriageStyle.Colour(c.GoesTo));
+                if (fire != null) KeepClear(chip);
+            }
     }
 
     void Evacuation()
@@ -1118,10 +1146,11 @@ public class GameHud : MonoBehaviour
         if (next.text != null && me.IsMounted && me.Vehicle.DistanceTo(next.at) > 6f)
         {
             bool round = ClosedStreet.GoRound(me.Vehicle.transform.position, next.at, out var first);
-            JobChip(next.text + (next.before != null ? " - " + next.before : round ? " - go round" : ""), EdgeLocal(first + Vector3.up * 2.4f, Screen.height * 0.12f), next.at, true);
+            JobChip((fire != null ? FireHud.Short(next.text) : next.text) + (next.before != null ? " - " + next.before : round ? " - go round" : ""), EdgeLocal(first + Vector3.up * 2.4f, Screen.height * 0.12f), next.at, true);
         }
         var needed = land.Action.blocked ? land.Action.bring : VehicleKind.None;
-        foreach (var o in Obstacle.All)
+        if (fire != null) FireJobs(me, driven, ref needed);
+        else foreach (var o in Obstacle.All)
         {
             float away = Vector3.Distance(o.transform.position, me.EyePoint);
             if (o.Cleared || !o.Known || (driven != VehicleKind.None && o.ClearedBy == driven) || away > obstacleMarkerRange) continue;
@@ -1134,7 +1163,7 @@ public class GameHud : MonoBehaviour
             && ToLocal(ClosedStreet.Instance.transform.position + Vector3.up * 2.8f, out var shut))
             JobChip(driven == VehicleKind.None ? "no vehicles - walk past" : "closed - go round", shut, ClosedStreet.Instance.transform.position, false);
         foreach (var h in Helpers.All)
-            if (h.Useful && ToLocal(h.Middle + Vector3.up * 2.3f, out var hands)) JobChip("the neighbours can help", hands, h.Middle, true);
+            if (h.Useful && ToLocal(h.Middle + Vector3.up * 2.3f, out var hands)) JobChip(h.second != null ? "the neighbours can help" : "the volunteer can help", hands, h.Middle, true);
         // Somebody is with the crew on foot: where they can get in.
         var with = driven == VehicleKind.None ? land.WithUs : null;
         var ride = with != null ? LandMission.RideFor(with, me.EyePoint, obstacleMarkerRange) : null;
@@ -1142,6 +1171,21 @@ public class GameHud : MonoBehaviour
 
         var bring = LandMission.Vehicle(needed);
         if (bring != null) JobChip(bring.displayName, EdgeLocal(bring.transform.position + Vector3.up * 2.4f, Screen.height * 0.12f), bring.transform.position, true);
+    }
+
+    /// <summary>The same for what a fire puts in the way. What is done by hand is only named near by: there is a lot round one row.</summary>
+    void FireJobs(FootRescuer me, VehicleKind driven, ref VehicleKind needed)
+    {
+        foreach (var o in Obstacle.All)
+        {
+            string job = FireHud.Job(o);
+            if (job == null || !o.Known || (driven != VehicleKind.None && o.ClearedBy == driven)) continue;
+            Vector3 at = o is CrowdLine ? o.StandAt : o.JobAt;
+            float away = Vector3.Distance(at, me.EyePoint);
+            if (away > (o.ClearedBy == VehicleKind.None ? 20f : obstacleMarkerRange)) continue;
+            if (driven == VehicleKind.None && away < 8f && o.ClearedBy != VehicleKind.None && !FireHud.LineIsOut) needed = o.ClearedBy;
+            if (ToLocal(at + Vector3.up * 2.4f, out var over)) JobChip(job, over, at, false, mayHide: true);
+        }
     }
 
     void JobChip(string text, Vector2 at, Vector3 place, bool bright, bool mayHide = false)
@@ -1217,7 +1261,9 @@ public class GameHud : MonoBehaviour
         var desk = manager.Desk;
         if (desk == null || desk.Current == null || desk.Current.landedAs == null) return;
         if (!ToLocal(desk.Current.landedAs.position + Vector3.up * 2.2f, out var at)) return;
-        chips.Next(markers, Chip.Create).Show("REGISTERING  " + desk.Current.name, at, UiTheme.HudPanel, UiTheme.White, UiTheme.Notice, desk.Progress01);
+        var chip = chips.Next(markers, Chip.Create);
+        chip.Show("REGISTERING  " + desk.Current.name, at, UiTheme.HudPanel, UiTheme.White, UiTheme.Notice, desk.Progress01);
+        if (fire != null) KeepClear(chip);
     }
 
     static string FirstName(Survivor s)
@@ -1396,8 +1442,7 @@ public class GameHud : MonoBehaviour
             switch (where)
             {
                 case Situation.Rooftop:   // a house: a roof over a wall
-                    return TouchControls.Glyph("roof", new[] { new Vector2(0.5f, 0.95f), new Vector2(0.98f, 0.52f), new Vector2(0.84f, 0.52f),
-                        new Vector2(0.84f, 0.08f), new Vector2(0.16f, 0.08f), new Vector2(0.16f, 0.52f), new Vector2(0.02f, 0.52f) });
+                    return ActionIcons.House;
                 case Situation.Clinging:  // a street lamp's post (a crossbar made it a grave's cross)
                     return TouchControls.Glyph("post", new[] { new Vector2(0.24f, 0f), new Vector2(0.4f, 0f), new Vector2(0.4f, 0.82f),
                         new Vector2(0.62f, 0.82f), new Vector2(0.56f, 0.64f), new Vector2(0.98f, 0.64f), new Vector2(0.9f, 0.96f), new Vector2(0.24f, 0.96f) });
@@ -1406,9 +1451,7 @@ public class GameHud : MonoBehaviour
                         new Vector2(0.05f, 0.4f), new Vector2(0.05f, 0.66f), new Vector2(0.95f, 0.2f), new Vector2(0.95f, 0.4f), new Vector2(0.05f, 0.86f) });
                 case Situation.BurningRoom:
                 case Situation.Fire:      // a flame
-                    return TouchControls.Glyph("flame", new[] { new Vector2(0.52f, 0.98f), new Vector2(0.60f, 0.72f), new Vector2(0.74f, 0.80f), new Vector2(0.88f, 0.44f),
-                        new Vector2(0.80f, 0.16f), new Vector2(0.56f, 0.02f), new Vector2(0.62f, 0.26f), new Vector2(0.48f, 0.40f), new Vector2(0.40f, 0.18f), new Vector2(0.42f, 0.02f),
-                        new Vector2(0.20f, 0.16f), new Vector2(0.12f, 0.42f), new Vector2(0.30f, 0.70f) });
+                    return ActionIcons.Flame;
                 case Situation.Outdoors:  // standing in the open: a person
                     return TouchControls.Glyph("person", new[] { new Vector2(0.40f, 0.98f), new Vector2(0.60f, 0.98f), new Vector2(0.64f, 0.78f), new Vector2(0.54f, 0.70f), new Vector2(0.80f, 0.62f),
                         new Vector2(0.80f, 0.32f), new Vector2(0.66f, 0.32f), new Vector2(0.64f, 0.02f), new Vector2(0.36f, 0.02f), new Vector2(0.34f, 0.32f), new Vector2(0.20f, 0.32f),

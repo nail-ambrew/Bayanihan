@@ -1,7 +1,7 @@
 using System.Text.RegularExpressions;
 
 /// <summary>What the icon in front of a short prompt shows.</summary>
-public enum PromptGlyph { Rescue, Rope, Lifebuoy, FirstAid, Radio, Flashlight, Boat, Power, Warning, Ambulance, Truck, Tractor, Water, Lift, Stretcher, Wedge, Check, Lead, Release, GetOut, Reset, Hand, Cover, Ask }
+public enum PromptGlyph { Rescue, Rope, Lifebuoy, FirstAid, Radio, Flashlight, Boat, Power, Warning, Ambulance, Truck, Tractor, Water, Lift, Stretcher, Wedge, Check, Lead, Release, GetOut, Reset, Hand, Cover, Ask, Mask, Crowbar, Stop, Carry }
 
 /// <summary>
 /// The new HUD's prompts are an icon and one word ("Throw 10m", "Slow", "Cut"), not the sentences the game writes
@@ -84,13 +84,59 @@ public static class HudShortPrompt
         (new[] { "to drive the ambulance" }, PromptGlyph.Ambulance, "Ride"),
         (new[] { "to drive the fire truck" }, PromptGlyph.Truck, "Ride"),
         (new[] { "to drive the tractor" }, PromptGlyph.Tractor, "Ride"),
+        (new[] { "to connect the hydrant - tap" }, PromptGlyph.Water, "Hold: connect · tap: get out"),
         (new[] { "to get out" }, PromptGlyph.GetOut, "Get out"),
         (new[] { "to reset the" }, PromptGlyph.Reset, "Hold: reset"),
+        (new[] { "to give your partner" }, PromptGlyph.Ask, "Assign"),
+        (new[] { "to release the nozzle" }, PromptGlyph.Release, "Release"),
+        (new[] { "to take the nozzle" }, PromptGlyph.Water, "Nozzle"),
+        (new[] { "to connect the hydrant" }, PromptGlyph.Water, "Hold: connect"),
+        (new[] { "to force the door" }, PromptGlyph.Crowbar, "Hold: force"),
+        (new[] { "to search the" }, PromptGlyph.Check, "Search"),
+        (new[] { "to calm" }, PromptGlyph.Rescue, "Hold: calm"),
+        (new[] { "to stop" }, PromptGlyph.Stop, "Stop them"),
+        (new[] { "to carry" }, PromptGlyph.Carry, "Hold: carry"),
+        (new[] { "to assign" }, PromptGlyph.Ask, "Assign"),
+        (new[] { "and cool the tank" }, PromptGlyph.Water, "Hold: hose"),
+        (new[] { "and wet the wall" }, PromptGlyph.Water, "Hold: hose"),
+        (new[] { "and aim at the wall" }, PromptGlyph.Water, "Hold: hose"),
+        (new[] { "and soak the embers" }, PromptGlyph.Water, "Hold: hose"),
         (new[] { "filling the tank" }, PromptGlyph.Water, "Filling"),
         (new[] { "aim at the fire" }, PromptGlyph.Water, "Hold: hose"),
         (new[] { "stop here to lift" }, PromptGlyph.Lift, "Stop here"),
         (new[] { "to lift the" }, PromptGlyph.Lift, "Hold: lift"),
         (new[] { "no lifting while" }, PromptGlyph.Lift, "Wait"),
+    };
+
+    // In the fire, before the rules above. Its reasons why not are short as well: there is smoke, heat and a crowd to look at.
+    static readonly (string[] all, PromptGlyph glyph, string word)[] FireRules =
+    {
+        (new[] { "to set ", " down" }, PromptGlyph.Release, "Hold: set down"),
+        (new[] { "needs the maskara" }, PromptGlyph.Mask, "No Maskara packed"),
+        (new[] { "smoke - no maskara" }, PromptGlyph.Mask, "No Maskara packed"),
+        (new[] { "bareta", "packed" }, PromptGlyph.Crowbar, "No Bareta packed"),
+        (new[] { "botika", "packed" }, PromptGlyph.FirstAid, "No Botika packed"),
+        (new[] { "radyo", "packed" }, PromptGlyph.Radio, "No Radyo packed"),
+        (new[] { "force it with the bareta" }, PromptGlyph.Crowbar, "Force the door"),
+        (new[] { "live line - have the power cut" }, PromptGlyph.Power, "Power first"),
+        (new[] { "over this door - have the power cut" }, PromptGlyph.Power, "Power first"),
+        (new[] { "ambulance is full" }, PromptGlyph.Ambulance, "Full"),
+        (new[] { "fire truck is full" }, PromptGlyph.Truck, "Full"),
+        (new[] { "cannot walk far" }, PromptGlyph.Ambulance, "Bring it closer"),
+        (new[] { "knock it down with water first" }, PromptGlyph.Water, "Water first"),
+        (new[] { "too hot to go in" }, PromptGlyph.Water, "Too hot: water first"),
+        (new[] { "too hot to pass" }, PromptGlyph.Water, "Cool the tank"),
+        (new[] { "wet the store's wall first" }, PromptGlyph.Water, "Wet the wall"),
+        (new[] { "put it out with water first" }, PromptGlyph.Water, "Put it out"),
+        (new[] { "calm them first" }, PromptGlyph.Rescue, "Calm first"),
+        (new[] { "ask the tanod" }, PromptGlyph.Ask, "Ask the tanod"),
+        (new[] { "the fire is back" }, PromptGlyph.GetOut, "Get out!"),
+        (new[] { "is in the way" }, PromptGlyph.Warning, "People ahead"),
+        (new[] { "the hose is out" }, PromptGlyph.Water, "Take in the hose"),
+        (new[] { "hose is at its end" }, PromptGlyph.Water, "No more hose"),
+        (new[] { "tank is empty", "connect the hydrant" }, PromptGlyph.Water, "Empty: connect"),
+        (new[] { "tank is empty" }, PromptGlyph.Water, "Empty: hydrant"),
+        (new[] { "stop the truck to spray" }, PromptGlyph.Warning, "Stop to spray"),
     };
 
     // What the big button is called while it would do this, on land and on the water. The first that fits wins.
@@ -100,6 +146,15 @@ public static class HudShortPrompt
         (new[] { "to take cover" }, PromptGlyph.Cover, "COVER"),
         (new[] { "to ask the neighbours" }, PromptGlyph.Ask, "ASK"),
         (new[] { "to clear the rubble" }, PromptGlyph.Hand, "CLEAR"),
+        (new[] { "to give your partner" }, PromptGlyph.Ask, "ASSIGN"),
+        (new[] { "to assign" }, PromptGlyph.Ask, "ASSIGN"),
+        (new[] { "to release the nozzle" }, PromptGlyph.Release, "RELEASE"),
+        (new[] { "to take the nozzle" }, PromptGlyph.Water, "NOZZLE"),
+        (new[] { "to force the door" }, PromptGlyph.Crowbar, "FORCE"),
+        (new[] { "to search the" }, PromptGlyph.Check, "SEARCH"),
+        (new[] { "to calm" }, PromptGlyph.Rescue, "CALM"),
+        (new[] { "to stop" }, PromptGlyph.Stop, "STOP"),
+        (new[] { "to carry" }, PromptGlyph.Carry, "CARRY"),
         (new[] { "to check on" }, PromptGlyph.Check, "CHECK"),
         (new[] { "to treat" }, PromptGlyph.FirstAid, "TREAT"),
         (new[] { "to rescue" }, PromptGlyph.Rescue, "RESCUE"),
@@ -115,6 +170,7 @@ public static class HudShortPrompt
         (new[] { "to drive the ambulance" }, PromptGlyph.Ambulance, "RIDE"),
         (new[] { "to drive the fire truck" }, PromptGlyph.Truck, "RIDE"),
         (new[] { "to drive the tractor" }, PromptGlyph.Tractor, "RIDE"),
+        (new[] { "to connect the hydrant" }, PromptGlyph.Water, "CONNECT"),
         (new[] { "to get out" }, PromptGlyph.GetOut, "GET OUT"),
         (new[] { "to reset the" }, PromptGlyph.Reset, "RESET"),
         (new[] { "leave the boat" }, PromptGlyph.Boat, "SWIM"),
@@ -129,9 +185,14 @@ public static class HudShortPrompt
     {
         glyph = PromptGlyph.Hand;
         string word = NoAction;
-        if (!string.IsNullOrEmpty(action)) Match(Buttons, action.ToLowerInvariant(), action, false, ref glyph, ref word);
+        if (string.IsNullOrEmpty(action)) return word;
+        Match(Buttons, action.ToLowerInvariant(), action, false, ref glyph, ref word);
+        // RELEASE is for the nozzle there; somebody carried out in the arms is set down.
+        if (InFire && action.EndsWith(" down")) word = "SET DOWN";
         return word;
     }
+
+    static bool InFire => FireGround.Instance != null;
 
     static readonly Regex Number = new Regex(@"\d+");
 
@@ -143,6 +204,11 @@ public static class HudShortPrompt
         if (string.IsNullOrEmpty(text)) return false;
         string lower = text.ToLowerInvariant();
         bool land = LandMission.Instance != null;
+        if (InFire)
+        {
+            if (text.Contains("\"")) return false;            // what somebody says is read whole
+            if (Match(FireRules, lower, text, false, ref glyph, ref word)) return true;
+        }
         return (land && Match(LandRules, lower, text, false, ref glyph, ref word)) || Match(Rules, lower, text, land, ref glyph, ref word);
     }
 

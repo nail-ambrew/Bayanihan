@@ -18,7 +18,9 @@ public class SafetyRecord
     public int NotCovered;          // on their feet, or under a wall, while the ground shook
     public int LiftSlips;           // a load was lifted too far at once and slipped back
 
-    public int Incidents => HullStrikes + UnsafePasses + RushedPickups + Shocks + UntetheredSwims + UnneededSwims + LinesLost + DebrisHits + VehicleStrikes + LiftSlips + NotCovered;
+    public int TurnedBack;          // went into smoke without a Maskara and had to turn round
+
+    public int Incidents => TurnedBack + HullStrikes + UnsafePasses + RushedPickups + Shocks + UntetheredSwims + UnneededSwims + LinesLost + DebrisHits + VehicleStrikes + LiftSlips + NotCovered;
     public bool IsClean => Incidents == 0;
 }
 

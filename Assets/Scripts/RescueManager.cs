@@ -209,6 +209,7 @@ public class RescueManager : MonoBehaviour
             safety.Shocks += land.Shocks;
             safety.DebrisHits = land.DebrisHits;
             safety.VehicleStrikes = land.HardStrikes;
+            if (FireGround.Instance != null) safety.TurnedBack = FireGround.Instance.TurnedBack;
             safety.LiftSlips = land.Decisions.liftSlips;
             safety.NotCovered = land.Decisions.shelter >= CrewDecisions.Shelter.NotCovered ? 1 : 0;
         }
@@ -290,7 +291,8 @@ public class RescueManager : MonoBehaviour
             carryInArms = MissionDefinition.Current.carryInArms,
             debrisSign = MissionDefinition.Current.debrisSign,
             crew = LandMission.Instance != null ? LandMission.Instance.Decisions : null,
-            advice = MissionDefinition.Current.advice
+            advice = MissionDefinition.Current.advice,
+            fireGround = FireGround.Instance != null ? FireGround.Instance.Report() : null
         };
 
         ReportTitle = AfterActionReport.Title(input);

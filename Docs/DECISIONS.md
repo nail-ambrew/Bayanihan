@@ -139,3 +139,24 @@ Choices made without stopping to ask, newest last. Each says what, why, and how 
 | 131 | The loadout places its cards by itself instead of with a grid: rows of three, the last one centred. | Five cards had to be centred; the six of the other missions stand exactly where they stood. |
 | 132 | The steps that make a land mission's scene stay in `EarthquakeSceneBuilder` and take a `Plan`; the fire has its own route and staging only. | The prompt asks to open the code up in place. A rebuilt earthquake scene comes out the same, object for object. |
 | 133 | A hose aims at a `WetTarget`: a fire, a hot tank or a hot wall. | Cooling a tank is the same act as putting out a fire, and the truck's clues then work for all of them without a special case. |
+| 134 | The Fire look was retuned for the day: a pale sun through brown smoke, cool shade, blue sky at the edges. | The prompt asks for a daytime fire. Orange air was tried in the earthquake and undone (106). |
+| 135 | Joan stands inside her closed store until its wall is wet. | She has to be behind something, and a store across the street has no room to walk through. |
+| 136 | Rooms further back burn a share of the unit's heat: the sala all of it, the kitchen 0.6, the back room 0.3. | The fire is at the front, so there is still somebody to save at the back. |
+| 137 | Indoors the camera stays inside the room, close behind the shoulder, instead of fading walls. Only in this mission. | A faded wall shows the next room's fire and people. A camera that never leaves the room needs no fading, and no transparent copy of every wall. |
+| 138 | A burning doorway only stops whoever comes from outside. | Nobody may ever be shut in. |
+| 139 | The hot tank keeps people 3 m off, not 4. | At 4 m the alley behind the row was closed as well. |
+| 140 | Doorway jambs and lintels are solid but left out of the walkable bake. | Walkers in the bake are a metre wide and two high; the doorways are 1.1 m and 2.1 m. |
+| 141 | With the nozzle in hand, the big button gives it to the partner when aimed at something that burns, and puts it down when turned away. | One button for both, and it can always be put down. |
+| 142 | Water shocks when it lands, or passes low, within 3 m of the live line. | Farther away it felt unfair, nearer it taught nothing. |
+| 143 | Without a Maskara the player turns back to just outside the nearest door. | Turned round inside, they were caught by the smoke again at once. |
+| 144 | A knocked-down unit is out after 30 s of water. | Long enough to be the partner's job rather than the player's. |
+| 145 | Whoever cannot walk is carried out first and treated in clear air; a critical resident is offered treatment there, also without an injury on their card. | It is the rule of the prompt, and there is no Stretcher in this mission. |
+| 146 | Bimbo's crying and the radio only tell which room he is in. | The search is his rescue. A marker on the bed would take it away. |
+| 147 | Jomar is helped to a vehicle even though a Yellow may walk elsewhere. | His row in the prompt's table says ambulance. |
+| 148 | The tanod also holds Ana back. Stopped by the player, she tells where Bimbo is; held by the tanod, she waits. | Either helps, and talking to her stays worth it. |
+| 149 | Turning back from the smoke counts against a clean run. | The prompt lists it with hits, knocks and shocks. |
+| 150 | One far roar for the whole fire, and outside sounds are muffled one by one instead of through the mixer. | Each house had its own and they added up; the mixer's group also carries what is in the room with the player. |
+| 151 | The child's crying is also written on screen once, with Subtitles on. | It is the way to find Lyka, so it must not depend on hearing. |
+| 152 | In the fire the reasons why something cannot be done are short ("No Maskara packed"); the earthquake keeps its full sentences. | The prompt asks for short words here and for no change there. |
+| 153 | The picture of the homes runs from west to east like the minimap, and shows a sign for each state beside its heat. | State must not be told by colour alone. |
+| 154 | Markers of jobs done by hand show within 20 m, those of vehicles within 40 m. | In front of the row they covered each other. |

@@ -15,6 +15,9 @@ public class Helpers : MonoBehaviour
     public Neighbour first, second;
     [Tooltip("Whose neighbours they are, for the banner and the report: Espiritu Street.")]
     public string street = "";
+    [Tooltip("One volunteer alone (no second) comes after this many seconds, to this place, and guides a whole group at once.")]
+    public float arrivesAt;
+    public Transform standsAt;
 
     /// <summary>How near the player has to be to ask, how near they wave, and how far they carry somebody (metres).</summary>
     public const float AskWithin = 8f, WavesWithin = 25f, CarriesUpTo = 40f;
@@ -27,7 +30,10 @@ public class Helpers : MonoBehaviour
     public LandCase Who { get; private set; }
     /// <summary>There is something they could do for the crew, which is near.</summary>
     public bool Useful { get; private set; }
-    public Vector3 Middle => (first.transform.position + second.transform.position) * 0.5f;
+    public Vector3 Middle => second != null ? (first.transform.position + second.transform.position) * 0.5f : first.transform.position;
+    /// <summary>They are here and can be asked.</summary>
+    public bool IsHere { get; private set; }
+    string Called => second != null ? "The neighbours" : "The volunteer";
 
     float askAgainAt, nextLookAt;
     LandMission Mission => LandMission.Instance;
@@ -55,7 +61,7 @@ public class Helpers : MonoBehaviour
     {
         who = null;
         rubble = null;
-        if (Now != Job.None || Player == null || Player.IsMounted) return Job.None;
+        if (Now != Job.None || Player == null || Player.IsMounted || second == null && !IsHere) return Job.None;
         var burden = Mission.Burden;
         if (burden != null)
         {
@@ -84,11 +90,12 @@ public class Helpers : MonoBehaviour
         foreach (var z in LiveWireZone.All) if (z.onLand && z.IsLive && z.DistanceToEdge(at) < 4f) return "There is a live line.";
         foreach (var o in Obstacle.All)
         {
+            if (o is FireUnit u && u.Burning && Flat(u.StandAt, at) < 3.5f) return "It is too close to the fire.";       // it may have flared up again
             if (o.Cleared) continue;
             if (o is KitchenFire && Flat(o.transform.position, at) < 12f) return "There is a fire.";
             if (o is LiftTarget t && t.needsWedge && Flat(t.transform.position, at) < 9f) return "That wall is not on its blocks.";
         }
-        return null;
+        return FireGround.IsSmoky(at) ? "It is full of smoke." : null;
     }
 
     /// <summary>ASK, if the player is near and there is something they can do.</summary>
@@ -98,7 +105,7 @@ public class Helpers : MonoBehaviour
         if (Now != Job.None || Time.time < askAgainAt || Flat(by.transform.position, Middle) > AskWithin) return false;
         var job = Could(out var who, out var rubble);
         if (job == Job.None) return false;
-        a.text = "to ask the neighbours to " + (job == Job.Carry ? "carry " + who.FirstName : job == Job.Guide ? "guide " + who.FirstName : "clear the rubble");
+        a.text = second == null ? "to assign the volunteer to guide " + who.FirstName : "to ask the neighbours to " + (job == Job.Carry ? "carry " + who.FirstName : job == Job.Guide ? "guide " + who.FirstName : "clear the rubble");
         a.hold = 0.5f;
         a.at = Middle;
         a.done = () => Ask(job, who, rubble);
@@ -143,12 +150,26 @@ public class Helpers : MonoBehaviour
 
     void Update()
     {
-        if (Mission == null || first == null || second == null || Time.time < nextLookAt) return;
+        if (Mission == null || first == null || Time.time < nextLookAt) return;
         nextLookAt = Time.time + 0.25f;
+        if (second == null && !IsHere)
+        {
+            if (RescueManager.Instance == null || RescueManager.Instance.Elapsed < arrivesAt) return;
+            if (!comes) { comes = true; first.GoTo(standsAt.position, 2f); return; }
+            if (!first.Arrived) return;
+            first.Settle();
+            first.transform.rotation = standsAt.rotation;
+            IsHere = true;
+            Mission.SetStatus("Volunteer: \"Tutulong ako!\" I can walk people to " + HandoverPoint.For(Triage.Green).displayName + ".", 4f);
+        }
         Useful = Player != null && Flat(Player.transform.position, Middle) < WavesWithin && !Aftershock.CoverTime && Could(out _, out _) != Job.None;
-        first.Beckons = second.Beckons = Useful && !Mission.Listening.Active;
-        if (Useful && Mission.Status == null) Mission.Teach("The neighbours can help. Go up to them and ask.");
+        Beckon(Useful && !Mission.Listening.Active);
+        if (Useful && Mission.Status == null) Mission.Teach(Called + " can help. Go up to them and ask.");
     }
+
+    bool comes;
+
+    void Beckon(bool on) { first.Beckons = on; if (second != null) second.Beckons = on; }
 
     // ------------------------------------------------------------------ the three jobs
 
@@ -156,17 +177,18 @@ public class Helpers : MonoBehaviour
     {
         Now = job;
         Who = who;
-        Useful = first.Beckons = second.Beckons = false;
+        Useful = false;
+        Beckon(false);
     }
 
     void Finish(string did, LandCase who)
     {
-        if (did != null) Mission.Decisions.helped.Add("The neighbours of " + street + " " + did + ".");
+        if (did != null) Mission.Decisions.helped.Add(Called + (second != null ? " of " + street : "") + " " + did + ".");
         if (did != null && who != null) foreach (var c in who.Together()) c.Record.helpedBy = street;
         Now = Job.None;
         Who = null;
         first.GoHome();
-        second.GoHome();
+        if (second != null) second.GoHome();
     }
 
     IEnumerator Clears(HandRubble rubble)
@@ -199,9 +221,15 @@ public class Helpers : MonoBehaviour
     {
         Begin(Job.Guide, who);
         who.With = this;
-        Mission.SetStatus("\"Kami na ang bahala.\" The neighbours walk " + who.FirstName + " to the evacuation area.", 4f);
+        var group = new List<LandCase> { who };
+        // One volunteer takes everybody along who is ready to go.
+        if (second == null)
+            foreach (var c in LandCase.All)
+                if (c != who && c.State == LandCase.Step.Following && c.Carrier == null && c.With == null && c.GoesTo == Triage.Green && Flat(c.transform.position, who.transform.position) < AskWithin) { c.With = this; group.Add(c); }
+        string names = string.Join(" and ", group.ConvertAll(c => c.FirstName)), to = HandoverPoint.For(Triage.Green).displayName;
+        Mission.SetStatus((second != null ? "\"Kami na ang bahala.\" " : "\"Ako na ang bahala.\" ") + Called + (second != null ? " walk " : " walks ") + names + " to " + to + ".", 4f);
         float blockedSince = -1f, look = 0f;
-        while (who.State == LandCase.Step.Following)
+        while (group.Exists(c => c.State == LandCase.Step.Following))
         {
             if (Time.time >= look)
             {
@@ -210,18 +238,19 @@ public class Helpers : MonoBehaviour
                 if (open || Aftershock.CoverTime) blockedSince = -1f; else if (blockedSince < 0f) blockedSince = Time.time;
                 if (blockedSince >= 0f && Time.time - blockedSince > BlockedFor)
                 {
-                    HandBack(who);
+                    foreach (var c in group) if (c.State == LandCase.Step.Following) HandBack(c);
                     Finish(null, null);
                     yield break;
                 }
+                if (who.State != LandCase.Step.Following) who = group.Find(c => c.State == LandCase.Step.Following) ?? who;
                 // One ahead, who waits if they fall behind, and one beside them.
                 if (Flat(first.transform.position, who.transform.position) < 5f) first.GoTo(place, 1.9f); else first.Stop();
-                second.GoTo(who.transform.position - who.transform.forward * 1.3f + who.transform.right * 0.7f, 2.4f);
+                if (second != null) second.GoTo(who.transform.position - who.transform.forward * 1.3f + who.transform.right * 0.7f, 2.4f);
             }
             yield return null;
         }
-        who.With = null;
-        Finish("walked " + who.FirstName + " to the evacuation area", who);
+        foreach (var c in group) { c.With = null; c.Record.helpedBy = street; }
+        Finish("walked " + names + " to " + to, who);
     }
 
     IEnumerator Carries(LandCase who, RescueVehicle to)
@@ -299,6 +328,6 @@ public class Helpers : MonoBehaviour
     void HandBack(LandCase who)
     {
         who.SetDown();
-        Mission.SetStatus("The neighbours cannot get through. " + who.FirstName + " waits there for you.", 5f);
+        Mission.SetStatus(Called + " cannot get through. " + who.FirstName + " waits there for you.", 5f);
     }
 }

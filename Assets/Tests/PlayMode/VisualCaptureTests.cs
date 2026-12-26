@@ -62,6 +62,37 @@ public class VisualCaptureTests
         new View("12_skyline", new Vector3(89.9f, 9f, -244.5f), new Vector3(54.3f, 1f, -207.9f)),
     };
 
+    // The same for the fire's street: from the station's end, the row from both sides, the alley behind it, the store, the hall.
+    static readonly View[] Fire =
+    {
+        new View("01_station_end", new Vector3(172.4f, 1.3f, 7.3f), new Vector3(59.6f, 4f, -20.0f)),
+        new View("02_row_from_east", new Vector3(73.1f, 1.1f, -11.4f), new Vector3(59.0f, 0.9f, -22.2f)),
+        new View("03_row_from_west", new Vector3(45.2f, 1.1f, -17.2f), new Vector3(61.9f, 0.9f, -21.6f)),
+        new View("04_row_front", new Vector3(58.0f, 1.0f, -12.2f), new Vector3(59.9f, 1.0f, -22.0f), 70f),
+        new View("05_alley_from_east", new Vector3(74.6f, 0.8f, -29.1f), new Vector3(56.9f, 0f, -32.2f)),
+        new View("06_alley_from_west", new Vector3(50.6f, 0.8f, -34.0f), new Vector3(68.7f, 0f, -30.0f)),
+        new View("07_store", new Vector3(57.6f, 1.0f, -17.9f), new Vector3(49.5f, 0.4f, -13.4f)),
+        new View("08_footpath", new Vector3(0.7f, 1.2f, -29.3f), new Vector3(-7.0f, 0f, -11.5f)),
+        new View("09_hall", new Vector3(-10.8f, 1.4f, 10.7f), new Vector3(-15.6f, 0.2f, -1.5f)),
+        new View("10_skyline", new Vector3(82.5f, 9f, -2.1f), new Vector3(58.8f, 1f, -26.3f)),
+    };
+
+    // The middle unit just knocked down, from as low as the crew goes under its smoke.
+    static readonly View[] FireSmoke =
+    {
+        new View("11_kitchen_crouching", new Vector3(60.7f, -0.1f, -23.1f), new Vector3(59.9f, -0.5f, -26.3f), 65f),
+        new View("12_back_room_crouching", new Vector3(60.5f, -0.1f, -27.5f), new Vector3(62.6f, -0.6f, -29.2f), 65f),
+    };
+
+    // Everything out and the smoke gone; the east unit has lost its roof.
+    static readonly View[] FireAfter =
+    {
+        new View("13_sala_standing", new Vector3(59.0f, 0.7f, -20.7f), new Vector3(61.0f, 0f, -24.8f), 70f),
+        new View("14_kitchen_standing", new Vector3(61.6f, 0.7f, -24.0f), new Vector3(60.2f, -0.2f, -27.0f), 70f),
+        new View("15_burnt_out_front", new Vector3(66.1f, 1.1f, -12.1f), new Vector3(64.3f, 1.0f, -21.1f)),
+        new View("16_burnt_out_inside", new Vector3(64.0f, 0.7f, -19.8f), new Vector3(64.3f, 0.8f, -25.2f), 70f),
+    };
+
     static readonly View[] Manila =
     {
         new View("20_manila_boat", new Vector3(float.NaN, 0f, 0f), Vector3.zero),
@@ -291,6 +322,82 @@ public class VisualCaptureTests
         GameSettings.Touch = touch;
         MabuhayTestHelpers.Restore();
     }
+
+    /// <summary>Fire Mission 1: the street while the middle unit burns, its rooms under the smoke, and what is left afterwards.</summary>
+    [UnityTest, Timeout(900000)]
+    public IEnumerator Fire_views()
+    {
+        yield return LoadFire();
+        yield return Capture(Fire, "fire");
+
+        yield return LoadFire();
+        var units = FireGround.Instance.units;
+        units[0].Douse(20f);
+        FootRescuer.Instance.Teleport(units[0].transform.TransformPoint(new Vector3(-0.7f, 0f, -1.2f)), units[0].transform.eulerAngles.y + 180f);
+        yield return Capture(FireSmoke, "fire_smoke");
+
+        yield return LoadFire();
+        units = FireGround.Instance.units;
+        units[1].Ignite(1f);
+        units[1].FallIn();
+        foreach (var u in units) { u.Douse(200f); u.Douse(200f); }          // knocked down, then out
+        yield return WaitSeconds(10f);
+        yield return Capture(FireAfter, "fire_after");
+        MabuhayTestHelpers.Restore();
+    }
+
+    /// <summary>The fire's HUD: on foot, at the wheel by the hydrant, with the nozzle, bent under the smoke, searching, and at the hall.</summary>
+    [UnityTest, Timeout(600000)]
+    public IEnumerator Fire_screens()
+    {
+        yield return LoadFire();
+        var touch = GameSettings.Touch;
+        if (Phone != "") GameSettings.Touch = TouchMode.On;
+        yield return WaitSeconds(1.5f);
+        yield return WithUi(Shot("screen_fire_hud"));
+
+        var me = FootRescuer.Instance;
+        var bot = new QuakeBot();
+        var middle = FireGround.Instance.units[0];
+        var row = middle.transform;
+        var truck = LandMission.Vehicle(VehicleKind.FireTruck);
+        var park = GameObject.Find("Quake Places/Best_Parking").transform;
+        EarthquakeMissionTests.Put(truck, park.position, park.forward);
+        truck.Enter(me);
+        yield return WaitSeconds(2f);
+        yield return WithUi(Shot("screen_fire_hydrant"));
+        yield return bot.Do("connect the hydrant", () => truck.Hose.Connected);
+        yield return bot.GetOut();
+        me.Teleport(truck.RearPoint, truck.transform.eulerAngles.y);
+        yield return bot.Do("take the nozzle", () => HandLine.InHand);
+        me.Teleport(middle.JobAt + row.forward * 3.5f, row.eulerAngles.y + 180f);
+        yield return WaitSeconds(1f);
+        TouchInput.Press(TouchAction.Throw);
+        yield return WaitSeconds(1.5f);
+        yield return WithUi(Shot("screen_fire_nozzle"));
+        yield return WaitUntil(() => !middle.Burning, 20f, "the fire to be knocked down");
+        TouchInput.Release(TouchAction.Throw);
+        yield return bot.Do("give your partner the nozzle", () => !HandLine.InHand);
+
+        var rico = LandCase.All.First(c => c.id == "rico");
+        me.Teleport(rico.Middle + row.forward * 1.5f, row.eulerAngles.y + 180f);
+        yield return WaitSeconds(1.5f);
+        yield return WithUi(Shot("screen_fire_smoke"));
+        var bed = Object.FindFirstObjectByType<HidingPlaces>().places[2];
+        me.Teleport(bed.position, bed.eulerAngles.y);
+        yield return WaitSeconds(1.5f);
+        yield return WithUi(Shot("screen_fire_search"));
+
+        var hall = HandoverPoint.For(Triage.Green).transform;
+        me.Teleport(hall.position + hall.forward * 7f, hall.eulerAngles.y + 180f);
+        yield return WaitSeconds(1.5f);
+        yield return WithUi(Shot("screen_fire_hall"));
+        GameSettings.Touch = touch;
+        TouchInput.Reset();
+        MabuhayTestHelpers.Restore();
+    }
+
+    static IEnumerator LoadFire() => FireMissionTests.LoadFire(RescueItemId.FirstAid, RescueItemId.Radio, RescueItemId.Mask, RescueItemId.Crowbar);
 
     [UnityTest, Timeout(600000)]
     public IEnumerator Manila_view()

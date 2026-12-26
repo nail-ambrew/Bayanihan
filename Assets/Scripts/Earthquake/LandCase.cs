@@ -18,6 +18,8 @@ public struct LandAction
     public bool kneel;
     public Vector3 at;
     public System.Action done;
+    /// <summary>What a short tap does instead of the hold, if anything.</summary>
+    public System.Action tap;
 }
 
 /// <summary>
@@ -28,7 +30,7 @@ public struct LandAction
 [RequireComponent(typeof(Survivor))]
 public class LandCase : MonoBehaviour
 {
-    public enum Step { Waiting, Following, Supported, OnStretcher, Loaded, GoingIn, HandedOver, Safe }
+    public enum Step { Waiting, Following, Supported, OnStretcher, Loaded, GoingIn, HandedOver, Safe, InArms }
 
     public string id;
     [Tooltip("The id of whoever carries this one.")]
@@ -89,7 +91,11 @@ public class LandCase : MonoBehaviour
     public VehicleKind CameIn { get; private set; }
     public bool CameByStretcher { get; private set; }
     public string FirstName => Survivor.DisplayName.Split(' ')[0];
-    public bool NeedsAmbulance => (vehicles & VehicleKind.Ambulance) != 0 || Survivor.NeedsStretcher;
+    public bool NeedsAmbulance => (vehicles & VehicleKind.Ambulance) != 0 || Survivor.NeedsStretcher || IsCarried;
+    /// <summary>They cannot walk, and this mission has no stretcher: the player carries them out in their arms.</summary>
+    public bool IsCarried => MissionDefinition.Current.carryInArms && (overcome || Survivor.IsCritical);
+    /// <summary>Somebody registered at the hall has asked after them.</summary>
+    public bool AskedFor { get; set; }
     /// <summary>Lying hurt, not standing.</summary>
     public bool Lies { get; private set; }
     /// <summary>Where vehicles and falling pieces must not go.</summary>
@@ -108,7 +114,7 @@ public class LandCase : MonoBehaviour
     /// <summary>The ground under them.</summary>
     public Vector3 Feet => Ground(transform.position);
     /// <summary>The crew has them, or the neighbours, and they still have to be given over.</summary>
-    public bool InTow => State == Step.Following || State == Step.Supported || State == Step.OnStretcher;
+    public bool InTow => State == Step.Following || State == Step.Supported || State == Step.OnStretcher || State == Step.InArms;
 
     /// <summary>How near the crew has to be, and how near the ambulance (metres).</summary>
     public const float Reach = 2.3f, AmbulanceNear = 12f, WavedInFrom = 20f;
@@ -146,10 +152,11 @@ public class LandCase : MonoBehaviour
             return;
         }
         if (group.Count > 1) MakeBundle();
-        Lies = Survivor.situation == Situation.Pinned;
+        bool hides = HidingPlaces.Conceals(id);
+        Lies = Survivor.situation == Situation.Pinned || IsCarried || hides;
         if (Lies)
         {
-            StretcherProp.LayDown(transform, anim, Ground(transform.position), transform.forward);
+            StretcherProp.LayDown(transform, anim, hides ? transform.position : Ground(transform.position), transform.forward);
             if (anim != null) anim.Overlays |= PoseOverlay.Limp;       // no waving from the ground
         }
         else Stand();
@@ -207,7 +214,7 @@ public class LandCase : MonoBehaviour
     public bool Offer(FootRescuer by, out LandAction a)
     {
         a = default;
-        if (State != Step.Waiting || Carrier != null) return false;
+        if (State != Step.Waiting || Carrier != null || HidingPlaces.Conceals(id)) return false;
         var held = Obstacle.Holding(id);
         bool shut = held != null && held.shutsThemIn;
         if (shut && !held.Known) return false;          // a door like any other, until somebody answers from behind it
@@ -219,6 +226,8 @@ public class LandCase : MonoBehaviour
         a.at = at;
 
         if (shut) return Block(ref a, held.Hint);
+        var restless = Restless.For(id);
+        if (restless != null) { a.text = "to stop " + FirstName; a.hold = 0.4f; a.done = restless.Stop; return true; }
         if (!Assessed)
         {
             a.text = "to check on " + FirstName;
@@ -229,8 +238,18 @@ public class LandCase : MonoBehaviour
             return true;
         }
         if (Survivor.InLiveWire) return Block(ref a, "Live line - have the power cut first");
-        if (OfferTreatment(ref a)) return true;
+        if (held == null && MissionDefinition.Current.carryInArms && Lacks() is string lacks) return Block(ref a, FirstName + " needs the " + lacks + " - none packed");
+        // Nobody is treated in the smoke: whoever cannot walk is carried out first.
+        if (!(IsCarried && FireGround.IsSmoky(Middle)) && OfferTreatment(ref a)) return true;
         if (held != null) return Block(ref a, held.Hint);
+        if (IsCarried)
+        {
+            a.text = "to carry " + FirstName;
+            a.hold = 1.2f;
+            a.kneel = true;
+            a.done = TakeInArms;
+            return true;
+        }
         if (Survivor.NeedsStretcher && !LoadoutState.Has(RescueItemId.Stretcher))
             return Block(ref a, FirstName + " cannot be moved without a Stretcher - none packed");
 
@@ -261,7 +280,8 @@ public class LandCase : MonoBehaviour
     /// <summary>First aid, for whoever is hurt and has not had it. Before or after the tag.</summary>
     public bool OfferTreatment(ref LandAction a)
     {
-        if (!Survivor.Injured || Survivor.Treated || Survivor.InLiveWire) return false;
+        if (!(Survivor.Injured || IsCarried) || Survivor.Treated || Survivor.InLiveWire) return false;
+        if (!Survivor.Injured && !LoadoutState.Has(RescueItemId.FirstAid)) return false;
         if (!LoadoutState.Has(RescueItemId.FirstAid)) return Block(ref a, FirstName + " is hurt - no Botika packed to treat them");
         a.text = "to treat " + FirstName;
         a.hold = 2.5f;
@@ -269,6 +289,14 @@ public class LandCase : MonoBehaviour
         a.at = Middle;
         a.done = Treat;
         return true;
+    }
+
+    /// <summary>The item of theirs that was not packed, or null.</summary>
+    string Lacks()
+    {
+        foreach (var (need, item) in new[] { (Need.Mask, RescueItemId.Mask), (Need.Crowbar, RescueItemId.Crowbar), (Need.Radio, RescueItemId.Radio), (Need.FirstAid, RescueItemId.FirstAid) })
+            if ((Survivor.needs & need) != 0 && !LoadoutState.Has(item)) return RescueItems.Get(item).filipino;
+        return null;
     }
 
     static bool Block(ref LandAction a, string why)
@@ -338,6 +366,17 @@ public class LandCase : MonoBehaviour
         SetAnim(false);
     }
 
+    /// <summary>From lying or hiding, onto their feet.</summary>
+    public void GetUp(Vector3 at)
+    {
+        transform.position = Ground(at);
+        Stand();
+        if (anim != null) anim.Overlays &= ~PoseOverlay.Limp;
+    }
+
+    /// <summary>Runs straight there on their own, while they are nobody's yet.</summary>
+    public IEnumerator Run(Vector3 to, float speed, System.Func<bool> goOn) => WalkStraight(to, speed, () => State == Step.Waiting && goOn());
+
     // ------------------------------------------------------------------ taken along
     void TakeAlong()
     {
@@ -398,6 +437,15 @@ public class LandCase : MonoBehaviour
         Mission.SetStatus("Carry " + FirstName + " to the back of the " + RideName, 3f);
     }
 
+    void TakeInArms()
+    {
+        TakeAlong();
+        Lies = true;
+        Go(Step.InArms);
+        Mission.Burden = this;
+        Mission.SetStatus(Survivor.Treated ? "Carry " + FirstName + " to the back of the " + RideName : "Carry " + FirstName + " into clear air, set them down and treat them", 4f);
+    }
+
     float heading, height = StretcherProp.Carried;
     string RideName { get { var v = LandMission.RideFor(this, transform.position, Helpers.CarriesUpTo); return v != null ? v.displayName : "ambulance"; } }
     string Where { get { var p = HandoverPoint.For(GoesTo); return p != null ? "Bring them to " + p.displayName + "." : ""; } }
@@ -405,8 +453,9 @@ public class LandCase : MonoBehaviour
     /// <summary>Set down gently where the crew stands. They keep their tag, their treatment and their place in the queue.</summary>
     public void SetDown()
     {
+        bool lies = CameByStretcher || State == Step.InArms;
         LetGo();
-        Lies = CameByStretcher;
+        Lies = lies;
         if (Lies) StretcherProp.LayDown(transform, anim, Ground(transform.position), Vector3.ProjectOnPlane(transform.up, Vector3.up).normalized);
         else Stand();
         Go(Step.Waiting);
@@ -436,7 +485,7 @@ public class LandCase : MonoBehaviour
     public void Load(RescueVehicle vehicle)
     {
         if (vehicle.IsFull) return;
-        bool onStretcher = State == Step.OnStretcher;
+        bool onStretcher = State == Step.OnStretcher || State == Step.InArms;
         LetGo();
         Walk(false);
         Lies = onStretcher;
@@ -453,7 +502,7 @@ public class LandCase : MonoBehaviour
     /// <summary>Out of the ambulance or off the crew's hands, at the place that takes them.</summary>
     public void HandOver(HandoverPoint at, RescueVehicle from)
     {
-        bool lies = Lies || State == Step.OnStretcher;
+        bool lies = Lies || State == Step.OnStretcher || State == Step.InArms;
         if (from != null)
         {
             from.Patients.Remove(this);
@@ -485,8 +534,13 @@ public class LandCase : MonoBehaviour
         Walk(true);
     }
 
-    static Vector3 Ground(Vector3 p) =>
-        NavMesh.SamplePosition(p, out var hit, 4f, NavMesh.AllAreas) ? hit.position : p;
+    static Vector3 Ground(Vector3 p)
+    {
+        // The nearest first: from inside a home the wide search may answer with its roof.
+        foreach (float within in new[] { 0.5f, 1.2f, 4f })
+            if (NavMesh.SamplePosition(p, out var hit, within, NavMesh.AllAreas) && (within > 2f || Mathf.Abs(hit.position.y - p.y) < 1f)) return hit.position;
+        return p;
+    }
 
     void ShowBody(bool shown)
     {
@@ -517,11 +571,13 @@ public class LandCase : MonoBehaviour
     void Update()
     {
         if (Carrier != null || !Started) return;
+        BendLow();
         switch (State)
         {
             case Step.Following: if (!CoverToo()) FollowPlayer(); break;
             case Step.Supported: BesidePlayer(); break;
             case Step.OnStretcher: if (with == null) BetweenThem(); break;
+            case Step.InArms: AcrossArms(); break;
             case Step.GoingIn: WalkIn(); break;
             default: return;
         }
@@ -529,6 +585,34 @@ public class LandCase : MonoBehaviour
     }
 
     bool Started => group.Count > 0;
+
+    bool low;
+
+    /// <summary>In smoke they keep as low as the crew does.</summary>
+    void BendLow()
+    {
+        if (FireGround.Instance == null || anim == null) return;
+        bool want = !Lies && (State == Step.Waiting || State == Step.Following) && FireGround.IsSmoky(transform.position);
+        if (want == low) return;
+        low = want;
+        if (low) anim.Overlays |= PoseOverlay.Crouch; else anim.Overlays &= ~PoseOverlay.Crouch;
+        anim.transform.localPosition = Vector3.down * (low ? CharacterPoses.CrouchDrop(anim) : 0f);
+    }
+
+    /// <summary>With this much of a gap they follow, and no faster than this: a child holds the player's hand, and age and hurt go slowly.</summary>
+    bool HoldsHand => MissionDefinition.Current.carryInArms && Survivor.category == CharacterCategory.Kid && with == null;
+    float Fastest => MissionDefinition.Current.carryInArms && (Survivor.category == CharacterCategory.Elder || Survivor.Triage != Triage.Green) ? 1.6f : 3.4f;
+
+    /// <summary>In the player's arms, across their chest.</summary>
+    void AcrossArms()
+    {
+        var player = FootRescuer.Instance;
+        player.SpeedLimit = Mathf.Min(player.SpeedLimit, 1.6f);
+        var t = player.transform;
+        Vector3 at = t.position + t.forward * 0.4f + Vector3.up * (player.Crouches ? 0.62f : 1.02f);
+        StretcherProp.LayDown(transform, anim, at - Vector3.up * 0.2f, t.right);
+        player.Hands = (at - t.right * 0.3f - Vector3.up * 0.14f, at + t.right * 0.32f - Vector3.up * 0.14f);
+    }
 
     bool covering;
 
@@ -570,8 +654,9 @@ public class LandCase : MonoBehaviour
         if (player.IsMounted && with == null) { agent.ResetPath(); return; }
         Vector3 d = (with != null ? with.first.transform.position : player.transform.position) - transform.position;
         float away = d.magnitude;
-        agent.speed = Aftershock.Shaking ? 0.6f : with != null ? 2.1f : Mathf.Clamp(player.Speed + (away > 4f ? 0.8f : 0f), 1.4f, 3.4f);
-        if (away > 2.4f) agent.SetDestination(transform.position + d - d.normalized * 1.6f);
+        agent.speed = Aftershock.Shaking ? 0.6f : with != null ? 2.1f : Mathf.Min(Mathf.Clamp(player.Speed + (away > 4f ? 0.8f : 0f), 1.4f, 3.4f), Fastest) + (HoldsHand && away > 1.4f ? 1.2f : 0f);
+        float gap = HoldsHand ? 0.7f : 1.6f;
+        if (away > gap + (HoldsHand ? 0.3f : 0.8f)) agent.SetDestination(transform.position + d - d.normalized * gap);
         else agent.ResetPath();
     }
 
@@ -646,7 +731,7 @@ public class LandCase : MonoBehaviour
         float speed = Vector3.ProjectOnPlane(transform.position - last, Vector3.up).magnitude / Time.deltaTime;
         last = transform.position;
         shown = Mathf.Lerp(shown, Mathf.Min(speed, 6f), 1f - Mathf.Exp(-10f * Time.deltaTime));
-        bool walks = State != Step.OnStretcher && shown > 0.2f;
+        bool walks = State != Step.OnStretcher && State != Step.InArms && shown > 0.2f;
         anim.Play(walks ? CharacterPose.Walk : CharacterPose.Idle);
         anim.SpeedScale = walks ? Mathf.Clamp(shown / 1.5f, 0.6f, 2f) : 0.8f;
     }
@@ -670,7 +755,7 @@ public class LandCase : MonoBehaviour
             yield return WalkStraight(to, 1.5f, () => true);
         }
         Go(Step.Safe);
-        if (at.staysInSight) { SetAnim(false); if (anim != null) anim.Overlays |= PoseOverlay.Seated; }
+        if (at.staysInSight) { SetAnim(false); if (anim != null && !Lies) anim.Overlays |= PoseOverlay.Seated; }
         else ShowBody(false);
     }
 

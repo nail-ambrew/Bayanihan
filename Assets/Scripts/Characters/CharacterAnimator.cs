@@ -36,6 +36,11 @@ public class CharacterAnimator : MonoBehaviour
     /// <summary>World points the two hands go to while the HoldOn overlay is on: a pole, a ring, a rope.</summary>
     public Vector3 LeftHandPoint { get; set; }
     public Vector3 RightHandPoint { get; set; }
+    /// <summary>HandToFace overlay: how far the hand has come up (0..1), and how deep they are bent in a cough (0 = only holding it there).</summary>
+    public float HandToFaceWeight { get; set; } = 1f;
+    public float Cough { get; set; }
+    /// <summary>One hand held by somebody else, or null. It needs no overlay, and the other arm stays free.</summary>
+    public HandHeld? HeldHand { get; set; }
     /// <summary>Seated overlay: how far the thighs swing up, and the knees bend back, in degrees.</summary>
     public float SeatedThighBend { get; set; } = 85f;
     public float SeatedShinBend { get; set; } = 80f;

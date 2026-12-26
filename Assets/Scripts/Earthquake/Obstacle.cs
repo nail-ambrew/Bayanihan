@@ -20,6 +20,10 @@ public abstract class Obstacle : MonoBehaviour
     public static readonly List<Obstacle> All = new List<Obstacle>();
 
     public bool Cleared { get; private set; }
+    /// <summary>It is in the way just now. A fire can be down and flare up again; most things are gone for good.</summary>
+    public virtual bool Blocks => !Cleared;
+    /// <summary>There is still something for its vehicle to do here.</summary>
+    public virtual bool Wanted => !Cleared;
     /// <summary>The crew knows that somebody is behind it: from a report, or because it found them.</summary>
     public bool Known
     {
@@ -40,6 +44,8 @@ public abstract class Obstacle : MonoBehaviour
     public virtual string Before => null;
     /// <summary>What anybody behind it has to wait for: "tractor first".</summary>
     public string First => ClearedBy == VehicleKind.None ? Task + " first" : LandMission.NameOf(ClearedBy) + " first";
+    /// <summary>Where the HUD points its vehicle.</summary>
+    public virtual Vector3 JobAt => transform.position;
     /// <summary>Where the crew stands to deal with it.</summary>
     public virtual Vector3 StandAt => transform.position;
 
@@ -53,7 +59,7 @@ public abstract class Obstacle : MonoBehaviour
     public static Obstacle Holding(string id)
     {
         foreach (var o in All)
-            if (!o.Cleared && System.Array.IndexOf(o.holds, id) >= 0) return o;
+            if (o.Blocks && System.Array.IndexOf(o.holds, id) >= 0) return o;
         return null;
     }
 

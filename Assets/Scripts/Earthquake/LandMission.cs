@@ -147,7 +147,7 @@ public class LandMission : MonoBehaviour
     }
 
     /// <summary>Whoever lies down needs the ambulance; everybody else can sit in the fire truck too. The tractor has no seat for anybody.</summary>
-    static bool Suits(RescueVehicle v, LandCase who) => v.capacity > 0 && (v.kind == VehicleKind.Ambulance || !who.Survivor.NeedsStretcher);
+    static bool Suits(RescueVehicle v, LandCase who) => v.capacity > 0 && (v.kind == VehicleKind.Ambulance || !(who.Survivor.NeedsStretcher || who.IsCarried));
 
     /// <summary>The nearest vehicle that can take them and has a seat free (or, if asked, has none), or null.</summary>
     public static RescueVehicle RideFor(LandCase who, Vector3 from, float within, bool full = false)
@@ -214,6 +214,8 @@ public class LandMission : MonoBehaviour
         }
         if (Aftershock.CoverTime && player != null && player.IsMounted) { tone = PromptTone.Warning; return player.Vehicle.IsStopped ? "Stay inside until it stops" : "Stop in the open and stay inside"; }
         if (player != null && player.IsMounted && player.Vehicle.HeldForPeople) { tone = PromptTone.Warning; return "Somebody is in the way - wait or steer round them"; }
+        if (player != null && player.IsMounted && player.Vehicle.Tied) { tone = PromptTone.Warning; return "The hose is out - get out and take it in before you drive off"; }
+        if (FireGround.Instance != null && FireGround.Instance.Warning != null && (Action.text == null || Action.blocked)) { tone = PromptTone.Warning; return FireGround.Instance.Warning; }
         if (Action.text == null) return null;
         if (Action.blocked) { tone = PromptTone.Warning; return Action.text; }
         string button = HudShortPrompt.Button(Action.text, out _);
@@ -225,6 +227,7 @@ public class LandMission : MonoBehaviour
     {
         warning = false;
         var v = player != null ? player.Vehicle : null;
+        if (HandLine.InHand) return HandLine.Instance.Prompt(out warning);
         if (v == null) return null;
         if (v.Hose != null) return v.Hose.Prompt(out warning);
         if (v.Arm != null) return v.Arm.Prompt(out warning);
@@ -238,7 +241,7 @@ public class LandMission : MonoBehaviour
     {
         var jobs = new List<VehicleJob>();
         foreach (var o in Obstacle.All)
-            if (!o.Cleared && o.ClearedBy == kind && o.Known) jobs.Add(new VehicleJob { text = o.Task, before = o.Before, at = o.transform.position });
+            if (o.Wanted && o.ClearedBy == kind && o.Known) jobs.Add(new VehicleJob { text = o.Task, before = o.Before, at = o.JobAt });
         if (kind == VehicleKind.Ambulance)
             foreach (var c in LandCase.All)
             {
@@ -274,7 +277,7 @@ public class LandMission : MonoBehaviour
         NextJob = left > 0 && !(v.kind == VehicleKind.Ambulance && v.IsFull) ? jobs[0] : default;
         var hose = v != null ? v.Hose : null;
         if (left > 0 && hose != null && hydrant != null && (hose.Water01 <= 0f || hose.IsFilling && hose.Water01 < 1f))
-            NextJob = new VehicleJob { text = "fill the tank", at = hydrant.position };
+            NextJob = new VehicleJob { text = hose.connects ? "connect the hydrant" : "fill the tank", at = hydrant.position };
 
         // Whatever was just said is read first; and with a full ambulance the way to hand over is on screen, so the next job waits.
         if (!briefDue || Status != null || (left > 0 && NextJob.text == null)) return;
@@ -323,6 +326,11 @@ public class LandMission : MonoBehaviour
         if (Burden != null) return WithSomebody();
 
         LandAction a = default;
+        var line = HandLine.Instance;
+        if (HandLine.InHand) return line.Offer(player, out a) ? a : default;             // it takes both hands
+        if (line != null && line.Offer(player, out a)) offers.Add(a);
+        var truck = Vehicle(VehicleKind.FireTruck);
+        if (truck != null && truck.Hose != null && truck.Hose.CanConnect && Flat(player.transform.position, hydrant.position) < 2.4f) offers.Add(Connecting(truck.Hose));
         if (Check != null) return Check.Who.OfferTreatment(ref a) && !a.blocked ? a : default;       // hands on the one they are kneeling by
         foreach (var c in LandCase.All) if (c.Offer(player, out a)) offers.Add(a);
         foreach (var o in Obstacle.All) if (o.Offer(player, out a)) offers.Add(a);
@@ -379,12 +387,25 @@ public class LandMission : MonoBehaviour
                 return new LandAction { text = "to hand over " + c.FirstName, hold = 1f, done = () => who.HandOver(to, v) };
             }
         }
+        if (v.Hose != null && v.Hose.CanConnect)
+        {
+            // The way out of the cab stays open beside the hydrant.
+            var a = Connecting(v.Hose);
+            a.text += " - tap to get out";
+            a.tap = () => v.Exit(player);
+            return a;
+        }
         return v.IsWedged ? reset : new LandAction { text = "to get out", done = () => v.Exit(player) };
     }
+
+    LandAction Connecting(FireHose hose) => new LandAction { text = "to connect the hydrant", hold = 3f, at = hydrant.position, done = hose.Connect };
 
     LandAction WithSomebody()
     {
         var who = Burden;
+        // Carried out of the smoke, they are treated before anything else.
+        if (who.State == LandCase.Step.InArms && !who.Survivor.Treated && LoadoutState.Has(RescueItemId.FirstAid))
+            return new LandAction { text = "to set " + who.FirstName + " down", hold = 0.8f, done = who.SetDown };
         foreach (var p in HandoverPoint.All)
             if (p.Takes(who.GoesTo) && p.DistanceTo(player.transform.position) < p.footRange)
                 return new LandAction { text = "to hand over " + who.FirstName, hold = 1f, done = () => who.HandOver(p, null) };
@@ -415,7 +436,12 @@ public class LandMission : MonoBehaviour
             busy = !player.IsMounted;
             if (held >= Action.hold) { busy = false; Do(); }
         }
-        else held = 0f;
+        else
+        {
+            bool tapped = can && held > 0f && held < 0.35f;
+            held = 0f;
+            if (tapped && Action.tap != null) { letGo = false; Action.tap(); return; }
+        }
         HoldProgress01 = can && Action.hold > 0f ? Mathf.Clamp01(held / Action.hold) : 0f;
         player.Busy = busy;
         player.Kneeling = Check != null || (busy && Action.kneel);
@@ -533,7 +559,7 @@ public class LandMission : MonoBehaviour
 
     void Tagging()
     {
-        bool onFoot = !player.IsMounted && Burden == null && !Aftershock.Shaking && !player.IsStumbling;
+        bool onFoot = !player.IsMounted && Burden == null && !HandLine.InHand && !Aftershock.Shaking && !player.IsStumbling;
         CheckAgain = null;
         if (onFoot && Check == null)
             foreach (var c in LandCase.All)
@@ -562,14 +588,16 @@ public class LandMission : MonoBehaviour
             if (s == null) continue;
             if (s.IsRescued) { s.InView = false; continue; }
             Vector3 head = s.SightPoint;
-            s.InView = (head - eye).sqrMagnitude <= r * r && LineOfSight.Clear(eye, head);
+            s.InView = (head - eye).sqrMagnitude <= r * r && LineOfSight.Clear(eye, head) && !Hides(s);
             if (s.InView) s.Discovered = true;
         }
         if (player == null || player.IsMounted) return;
         foreach (var c in LandCase.All)
-            if (c.IsUnfound && Flat(c.SearchCentre, player.transform.position) < c.SearchRadius)
+            if (c.IsUnfound && c.answersWithin > 0f && Flat(c.SearchCentre, player.transform.position) < c.SearchRadius)
                 Teach("Somebody is near here. " + InputHelper.Press("T", "CALL") + ", then stand still and listen.", 5f);
     }
+
+    static bool Hides(Survivor s) => FireGround.Instance != null && s.TryGetComponent<LandCase>(out var c) && HidingPlaces.Conceals(c.id);
 
     /// <summary>The nearest person nobody has found yet, or null if everybody is.</summary>
     LandCase Unfound
@@ -590,7 +618,7 @@ public class LandMission : MonoBehaviour
 
     void Hear()
     {
-        CanCall = !player.IsMounted && Burden == null && Check == null && CheckAgain == null && !player.IsStumbling && Unfound != null;
+        CanCall = !player.IsMounted && Burden == null && !HandLine.InHand && Check == null && CheckAgain == null && !player.IsStumbling && Unfound != null;
         if (CanCall && InputHelper.ThrowPressed())
         {
             if (Listening.ReadyIn > 0f) SetStatus("Give them time to answer - " + Mathf.CeilToInt(Listening.ReadyIn) + " s", 1.5f);
@@ -607,7 +635,7 @@ public class LandMission : MonoBehaviour
         Obstacle shut = null;
         foreach (var c in new List<LandCase>(LandCase.All))
         {
-            if (!c.IsUnfound || Vector3.Distance(c.transform.position, at) > within) continue;
+            if (!c.IsUnfound || Vector3.Distance(c.transform.position, at) > within || HidingPlaces.Conceals(c.id)) continue;
             foreach (var one in c.Together()) one.Survivor.Discovered = true;
             names.Add(c.FirstName);
             Decisions.heard.Add(c.FirstName);
@@ -646,7 +674,8 @@ public class LandMission : MonoBehaviour
         pingUntil = Time.time + pingDuration;
         radioReadyAt = Time.time + RescueItems.Get(RescueItemId.Radio).cooldown;
         LoadoutState.RegisterUse(RescueItemId.Radio);
-        SetStatus("Radio: somebody is inside the small circle. Go there and call.", 4f);
+        var room = FireGround.Instance != null ? FireGround.Instance.RoomAt(best.Middle) : null;
+        SetStatus(room != null ? "Radio: somebody is in the " + room.name + " of the " + room.unit.title + "." : "Radio: somebody is inside the small circle. Go there and call.", 4f);
     }
 
     void Power()

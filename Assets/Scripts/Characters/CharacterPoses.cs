@@ -20,7 +20,17 @@ public enum PoseOverlay
     Run = 4096,         // leaning into it, elbows bent
     FastBreath = 8192,  // the chest and shoulders rise and fall quickly: breathing too fast
     Cover = 16384,      // down on both knees, curled forward, arms over the head
-    FistUp = 32768      // one fist held high: everybody quiet
+    FistUp = 32768,     // one fist held high: everybody quiet
+    Crouch = 65536,     // knees and back bent, going low under smoke
+    HandToFace = 131072 // the left hand over nose and mouth: a cloth against the smoke, or a cough (CharacterAnimator.HandToFaceWeight, Cough)
+}
+
+/// <summary>Somebody has this person by the hand: which one, where (the wrist, in the world), and how far it is there yet (0..1).</summary>
+public struct HandHeld
+{
+    public bool right;
+    public Vector3 at;
+    public float weight;
 }
 
 /// <summary>
@@ -36,13 +46,14 @@ public static class CharacterPoses
     public static void Apply(CharacterAnimator a)
     {
         var overlays = a.Overlays;
-        if (overlays == PoseOverlay.None) return;
+        if (overlays == PoseOverlay.None && a.HeldHand == null) return;
 
         float facing = a.ForwardSign();
 
         if ((overlays & PoseOverlay.Seated) != 0) Seated(a, facing);
         if ((overlays & PoseOverlay.Kneel) != 0) Kneel(a, facing);
         if ((overlays & PoseOverlay.Run) != 0) Run(a, facing);
+        if ((overlays & PoseOverlay.Crouch) != 0) Crouch(a, facing);
         if ((overlays & PoseOverlay.Limp) != 0) Limp(a, facing);
         if ((overlays & PoseOverlay.FastBreath) != 0) FastBreath(a, facing);
         if ((overlays & PoseOverlay.WaveForHelp) != 0) Wave(a);
@@ -54,6 +65,8 @@ public static class CharacterPoses
         if ((overlays & PoseOverlay.Hug) != 0) Hug(a, facing);
         if ((overlays & PoseOverlay.ShoutCall) != 0) ShoutCall(a, facing);
         if ((overlays & PoseOverlay.HeadLook) != 0) HeadLook(a, facing);
+        if ((overlays & PoseOverlay.HandToFace) != 0) HandToFace(a, facing);
+        if (a.HeldHand.HasValue) HoldHand(a, facing, a.HeldHand.Value);
         if ((overlays & PoseOverlay.FistUp) != 0) FistUp(a, facing);
         if ((overlays & PoseOverlay.Cover) != 0) Cover(a, facing);
     }
@@ -75,6 +88,78 @@ public static class CharacterPoses
         Vector3 forward = a.transform.forward * facing, right = a.transform.right * facing, at = head.position + Vector3.up * 0.2f + forward * 0.06f;
         ReachBoth(a, at + right * 0.07f, at - right * 0.07f, forward * 0.6f + Vector3.down * 0.2f);
     }
+
+    /// <summary>The walk with bent knees and a bent back, the head up to see. Lowered by <see cref="CrouchDrop"/>.</summary>
+    static void Crouch(CharacterAnimator a, float facing)
+    {
+        var thigh = Quaternion.Euler(-CrouchThigh * facing, 0f, 0f);
+        var shin = Quaternion.Euler(CrouchShin * facing, 0f, 0f);
+        var foot = Quaternion.Euler(-20f * facing, 0f, 0f);         // the toes down, not in the ground
+        Turn(a.Bone("ThighL"), thigh);
+        Turn(a.Bone("ThighR"), thigh);
+        Turn(a.Bone("ShinL"), shin);
+        Turn(a.Bone("ShinR"), shin);
+        Turn(a.Bone("FootL"), foot);
+        Turn(a.Bone("FootR"), foot);
+        Turn(a.Bone("Spine"), Quaternion.Euler(46f * facing, 0f, 0f));
+        Turn(a.Bone("Head"), Quaternion.Euler(-34f * facing, 0f, 0f));
+        // The arms hang from a bent back, so they are swung forward again, and the elbows bend: hands low in front, feeling the way.
+        Swing(a.Bone("UpperArmL"), -68f * facing);
+        Swing(a.Bone("UpperArmR"), -68f * facing);
+        Turn(a.Bone("ForearmL"), Quaternion.Euler(0f, 48f * facing, 0f));
+        Turn(a.Bone("ForearmR"), Quaternion.Euler(0f, -48f * facing, 0f));
+    }
+
+    const float CrouchThigh = 62f, CrouchShin = 98f;
+
+    /// <summary>How far somebody has to be lowered for their feet to stay on the ground when they crouch (metres).</summary>
+    public static float CrouchDrop(CharacterAnimator a)
+    {
+        var knee = a.Bone("ShinR"); var foot = a.Bone("FootR");
+        if (knee == null || foot == null) return 0.35f;
+        // How much each half of the leg loses in height once it is turned, less what the raised heels give back.
+        float facing = a.ForwardSign();
+        Vector3 upper = knee.localPosition, lower = foot.localPosition;
+        return (Quaternion.Euler(-CrouchThigh * facing, 0f, 0f) * upper - upper).y + (Quaternion.Euler((CrouchShin - CrouchThigh) * facing, 0f, 0f) * lower - lower).y
+               - 0.078f * (upper.magnitude + lower.magnitude);
+    }
+
+    /// <summary>
+    /// The mouth from the Head bone, the same on all 30 people of the library: their heads are all but the same size. The player's
+    /// own rescuer has a smaller one (<see cref="FireWear"/>).
+    /// </summary>
+    public static readonly Vector3 MouthAt = new Vector3(0f, 0.095f, 0.155f);
+
+    /// <summary>
+    /// The left hand comes up from the side and lies over nose and mouth. The right one stays free for a wave or a cane. A cough
+    /// also bends the back and the neck.
+    /// </summary>
+    static void HandToFace(CharacterAnimator a, float facing)
+    {
+        if (a.Cough > 0f)
+        {
+            Turn(a.Bone("Spine"), Quaternion.Euler(16f * a.Cough * facing, 0f, 0f));
+            Turn(a.Bone("Neck"), Quaternion.Euler(12f * a.Cough * facing, 0f, 0f));
+        }
+        var head = a.Bone("Head"); var upper = a.Bone("UpperArmL"); var fore = a.Bone("ForearmL"); var hand = a.Bone("HandL");
+        if (head == null || upper == null || fore == null || hand == null) return;
+        // The wrist stops short of the mouth, because the hand goes on from it. A child's arm and hand are shorter.
+        float arm = ArmLength(upper, fore, hand);
+        Vector3 forward = head.forward * facing, right = head.right * facing;
+        Vector3 wrist = head.position + right * MouthAt.x + head.up * MouthAt.y + forward * MouthAt.z + (forward * 0.1f - right * 0.165f - head.up * 0.115f) * arm;
+        Reach(upper, fore, hand, Vector3.Lerp(hand.position, wrist, a.HandToFaceWeight), -a.transform.up * 0.7f - a.transform.right * facing);
+    }
+
+    /// <summary>One arm down and out to a hand that is held. The other goes on with whatever it was doing.</summary>
+    static void HoldHand(CharacterAnimator a, float facing, HandHeld held)
+    {
+        var upper = a.Bone(held.right ? "UpperArmR" : "UpperArmL"); var fore = a.Bone(held.right ? "ForearmR" : "ForearmL"); var hand = a.Bone(held.right ? "HandR" : "HandL");
+        if (upper == null || fore == null || hand == null) return;
+        Reach(upper, fore, hand, Vector3.Lerp(hand.position, held.at, held.weight), Vector3.down * 0.5f - a.transform.forward * facing);
+    }
+
+    /// <summary>Shoulder to wrist (metres).</summary>
+    public static float ArmLength(Transform upper, Transform fore, Transform hand) => Vector3.Distance(upper.position, fore.position) + Vector3.Distance(fore.position, hand.position);
 
     /// <summary>The right arm straight up, still.</summary>
     static void FistUp(CharacterAnimator a, float facing)
@@ -321,6 +406,12 @@ public static class CharacterPoses
     static void Turn(Transform bone, Quaternion by)
     {
         if (bone != null) bone.localRotation = bone.localRotation * by;
+    }
+
+    /// <summary>Forwards or backwards from the shoulder or the hip, whatever way the limb already points.</summary>
+    static void Swing(Transform bone, float degrees)
+    {
+        if (bone != null) bone.localRotation = Quaternion.Euler(degrees, 0f, 0f) * bone.localRotation;
     }
 
     static void Set(Transform bone, Quaternion to)

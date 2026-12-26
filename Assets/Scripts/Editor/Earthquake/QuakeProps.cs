@@ -268,4 +268,134 @@ public sealed class QuakeProps
         else p.Box(Wood, new Vector3(-door * 0.5f - 0.02f, 1.02f, -0.62f), new Vector3(0.05f, 2f, 1.05f));          // the door, swung in
         return p.Make(kitchen ? "Kitchen" : "Room", on, Vector3.zero, 0f, true);
     }
+
+    // ------------------------------------------------------------------ the fire's street (FireStreet)
+
+    /// <summary>A flat round thing facing along an axis: a wheel, a fan's head, a coil of hose. An even number of sides.</summary>
+    public QuakeProps Disc(int colour, Vector3 centre, Vector3 axis, float radius, float thick, int sides = 8)
+    {
+        Vector3 u = Vector3.Cross(axis, Mathf.Abs(axis.y) > 0.9f ? Vector3.right : Vector3.up).normalized, v = Vector3.Cross(u, axis), h = axis * (thick * 0.5f);
+        Vector3 P(int i) { float a = i * Mathf.PI * 2f / sides; return centre + (u * Mathf.Cos(a) + v * Mathf.Sin(a)) * radius; }
+        for (int i = 0; i < sides; i++) Face(colour, P(i) - h, P(i) + h, P(i + 1) + h, P(i + 1) - h);
+        for (int i = 0; i < sides; i += 2)
+        {
+            Face(colour, centre + h, P(i + 2) + h, P(i + 1) + h, P(i) + h);
+            Face(colour, centre - h, P(i) - h, P(i + 1) - h, P(i + 2) - h);
+        }
+        return this;
+    }
+
+    QuakeProps Fan(Vector3 at) =>
+        Round(Water, at, 0.17f, 0.15f, 0.04f).Box(Water, at + Vector3.up * 0.4f, new Vector3(0.035f, 0.75f, 0.035f))
+            .Disc(Water, at + new Vector3(0f, 0.86f, 0.03f), Vector3.forward, 0.2f, 0.08f, 10).Disc(Navy, at + new Vector3(0f, 0.86f, 0.08f), Vector3.forward, 0.06f, 0.04f, 6);
+
+    QuakeProps RiceCooker(Vector3 at) =>
+        Round(White, at, 0.15f, 0.16f, 0.2f).Round(Water, at + Vector3.up * 0.2f, 0.16f, 0.07f, 0.05f).Box(Black, at + Vector3.up * 0.27f, new Vector3(0.06f, 0.04f, 0.04f));
+
+    /// <summary>A framed picture leaning back: only the shape of a head and shoulders, nobody's face.</summary>
+    QuakeProps Picture(Vector3 foot, float yaw)
+    {
+        var turn = Quaternion.Euler(-14f, yaw, 0f);
+        Vector3 At(float y, float z) => foot + turn * new Vector3(0f, y, z);
+        return Box(Wood, At(0.27f, 0f), new Vector3(0.44f, 0.54f, 0.03f), turn).Box(Cream, At(0.27f, 0.016f), new Vector3(0.35f, 0.45f, 0.01f), turn)
+            .Box(Mud, At(0.33f, 0.022f), new Vector3(0.11f, 0.14f, 0.01f), turn).Box(Mud, At(0.16f, 0.022f), new Vector3(0.24f, 0.16f, 0.01f), turn);
+    }
+
+    /// <summary>What a household carried out of the fire, heaped against a wall that is at its back: a television and a mattress stood on its edge, or the mattress rolled and a bundle.</summary>
+    public static GameObject Saved(Transform on, bool television)
+    {
+        var p = new QuakeProps().Fan(new Vector3(0.25f, 0f, 0.1f)).RiceCooker(new Vector3(0.62f, 0f, 0.2f)).Picture(new Vector3(0.85f, 0f, -0.05f), -12f);
+        if (television)
+        {
+            var lean = Quaternion.Euler(-7f, 0f, 0f);
+            p.Box(Cream, new Vector3(0.1f, 0.48f, -0.3f), new Vector3(1.85f, 0.95f, 0.15f), lean);
+            foreach (float x in new[] { -0.5f, 0.1f, 0.7f }) p.Box(Blue, new Vector3(x, 0.48f, -0.3f), new Vector3(0.12f, 0.96f, 0.16f), lean);
+            p.Box(Wood, new Vector3(-0.55f, 0.21f, 0.05f), new Vector3(0.75f, 0.42f, 0.42f)).Box(Dark, new Vector3(-0.55f, 0.44f, 0.05f), new Vector3(0.3f, 0.04f, 0.2f))
+             .Box(Black, new Vector3(-0.55f, 0.69f, 0.05f), new Vector3(0.74f, 0.46f, 0.07f)).Box(Navy, new Vector3(-0.55f, 0.69f, 0.088f), new Vector3(0.67f, 0.39f, 0.01f));
+        }
+        else
+        {
+            p.Disc(Cream, new Vector3(-0.35f, 0.25f, -0.12f), Vector3.right, 0.25f, 1f, 10);
+            foreach (float x in new[] { -0.65f, -0.05f }) p.Disc(Red, new Vector3(x, 0.25f, -0.12f), Vector3.right, 0.258f, 0.05f, 10);
+            p.Round(Navy, new Vector3(-0.65f, 0f, 0.3f), 0.2f, 0.07f, 0.36f, 7).Round(Green, new Vector3(-0.15f, 0f, 0.32f), 0.16f, 0.24f, 0.13f);
+        }
+        return p.Make(television ? "Saved things and television" : "Saved things and bundle", on, Vector3.zero, 0f, false);
+    }
+
+    /// <summary>A plastic drum of water with a dipper on its rim.</summary>
+    public static GameObject Drum(Transform on) =>
+        new QuakeProps().Round(Blue, Vector3.zero, 0.29f, 0.29f, 0.86f, 10).Round(Navy, new Vector3(0f, 0.3f, 0f), 0.3f, 0.3f, 0.04f, 10).Round(Water, new Vector3(0f, 0.86f, 0f), 0.25f, 0.25f, 0.006f)
+            .Round(Red, new Vector3(0.12f, 0.866f, 0.08f), 0.06f, 0.08f, 0.1f, 6).Make("Water drum", on, Vector3.zero, 0f, true);
+
+    /// <summary>Full pails, each at its own place: where the ground is under each is for the caller to say.</summary>
+    public static GameObject Buckets(Transform on, string name, IEnumerable<Vector3> places)
+    {
+        var p = new QuakeProps();
+        int n = 0;
+        foreach (var at in places) p.Round(new[] { Blue, Green, Cream, Red }[n++ % 4], at, 0.11f, 0.15f, 0.27f).Round(Water, at + Vector3.up * 0.27f, 0.13f, 0.13f, 0.004f, 6);
+        return p.Make(name, on, Vector3.zero, 0f, false);
+    }
+
+    /// <summary>A bamboo ladder, its foot at the origin and its top leaning to the back.</summary>
+    public static GameObject Ladder(Transform on, float length, float lean)
+    {
+        var p = new QuakeProps();
+        var turn = Quaternion.Euler(-lean, 0f, 0f);
+        foreach (float x in new[] { -0.21f, 0.21f }) p.Box(Straw, turn * new Vector3(x, length * 0.5f, 0f), new Vector3(0.05f, length, 0.05f), turn);
+        for (float y = 0.3f; y < length - 0.1f; y += 0.34f) p.Box(Wood, turn * new Vector3(0f, y, 0.01f), new Vector3(0.44f, 0.035f, 0.035f), turn);
+        return p.Make("Ladder", on, Vector3.zero, 0f, false);
+    }
+
+    /// <summary>A motorbike and its sidecar under one roof, 1.45 m wide, facing +Z.</summary>
+    public static GameObject Tricycle(Transform on, int body, int trim)
+    {
+        const float bike = -0.42f;
+        var p = new QuakeProps()
+            .Box(Dark, new Vector3(bike, 0.55f, -0.05f), new Vector3(0.16f, 0.22f, 1.1f)).Box(body, new Vector3(bike, 0.75f, 0.22f), new Vector3(0.24f, 0.2f, 0.42f)).Box(Black, new Vector3(bike, 0.8f, -0.36f), new Vector3(0.26f, 0.1f, 0.7f))
+            .Box(Water, new Vector3(bike, 0.62f, 0.68f), new Vector3(0.08f, 0.75f, 0.08f), Quaternion.Euler(-20f, 0f, 0f)).Box(Dark, new Vector3(bike, 1f, 0.52f), new Vector3(0.56f, 0.04f, 0.04f)).Box(Cream, new Vector3(bike, 0.87f, 0.63f), new Vector3(0.17f, 0.17f, 0.1f))
+            // The sidecar: open at the side the passengers get in from, which is the front corner.
+            .Box(body, new Vector3(0.28f, 0.4f, -0.1f), new Vector3(0.82f, 0.1f, 1.35f)).Box(body, new Vector3(0.28f, 0.68f, 0.55f), new Vector3(0.82f, 0.5f, 0.06f)).Box(trim, new Vector3(0.28f, 0.7f, 0.585f), new Vector3(0.62f, 0.16f, 0.02f))
+            .Box(body, new Vector3(0.67f, 0.65f, -0.42f), new Vector3(0.05f, 0.42f, 0.7f)).Box(body, new Vector3(0.28f, 0.82f, -0.75f), new Vector3(0.82f, 0.78f, 0.05f)).Box(Black, new Vector3(0.26f, 0.58f, -0.5f), new Vector3(0.74f, 0.14f, 0.42f))
+            .Box(trim, new Vector3(0f, 1.56f, -0.1f), new Vector3(1.42f, 0.05f, 1.6f));
+        foreach (var (x, z) in new[] { (0.66f, 0.55f), (-0.1f, 0.55f), (0.66f, -0.75f), (-0.1f, -0.75f) }) p.Box(Water, new Vector3(x, 1.15f, z), new Vector3(0.04f, 0.8f, 0.04f));
+        p.Disc(Black, new Vector3(bike, 0.28f, 0.8f), Vector3.right, 0.28f, 0.09f, 10).Disc(Black, new Vector3(bike, 0.28f, -0.72f), Vector3.right, 0.28f, 0.09f, 10).Disc(Black, new Vector3(0.6f, 0.24f, -0.12f), Vector3.right, 0.24f, 0.09f, 10);
+        return p.Make("Tricycle_" + body, on, Vector3.zero, 0f, true);
+    }
+
+    /// <summary>A vendor's cart under a striped canopy, its goods to the street.</summary>
+    public static GameObject Stall(Transform on, int stripe)
+    {
+        var p = new QuakeProps().Box(Wood, new Vector3(0f, 0.55f, 0f), new Vector3(1.55f, 0.5f, 0.66f)).Box(Cream, new Vector3(0f, 0.82f, 0f), new Vector3(1.65f, 0.05f, 0.76f));
+        foreach (float x in new[] { -0.55f, 0.55f }) p.Disc(Dark, new Vector3(x, 0.24f, 0.33f), Vector3.forward, 0.24f, 0.06f);
+        foreach (float x in new[] { -0.76f, 0.76f }) foreach (float z in new[] { -0.32f, 0.32f }) p.Box(Wood, new Vector3(x, 1.4f, z), new Vector3(0.05f, 1.15f, 0.05f)).Box(Wood, new Vector3(x, 0.16f, z), new Vector3(0.05f, 0.32f, 0.05f));
+        for (int i = 0; i < 4; i++) p.Box(i % 2 == 0 ? stripe : White, new Vector3((i - 1.5f) * 0.45f, 2f, 0f), new Vector3(0.45f, 0.04f, 0.8f), Quaternion.Euler(7f, 0f, 0f));
+        int n = 0;
+        foreach (float x in new[] { -0.52f, 0f, 0.52f })
+        {
+            int goods = new[] { Green, Straw, Red }[n++];
+            p.Box(Dust, new Vector3(x, 0.88f, 0.05f), new Vector3(0.46f, 0.08f, 0.5f)).Box(goods, new Vector3(x - 0.06f, 0.95f, 0.1f), new Vector3(0.26f, 0.12f, 0.24f), Quaternion.Euler(0f, 25f, 0f)).Box(goods, new Vector3(x + 0.09f, 0.94f, -0.06f), new Vector3(0.2f, 0.1f, 0.2f), Quaternion.Euler(0f, -20f, 0f));
+        }
+        return p.Make("Stall_" + stripe, on, Vector3.zero, 0f, true);
+    }
+
+    /// <summary>
+    /// The fire station's one bay, open to the street and empty, for the truck is out: hose, lockers, boots and helmets inside. The
+    /// middle of its front is at the origin; its thick sides swallow the ends of the street's walls. The board is a <see cref="Sign"/>.
+    /// </summary>
+    public static GameObject StationBay(Transform on)
+    {
+        const float front = 0.3f, deep = 5.7f, middle = front - deep * 0.5f;
+        var p = new QuakeProps().Box(Concrete, new Vector3(0f, -0.17f, middle), new Vector3(3.9f, 0.4f, deep)).Box(Dust, new Vector3(0f, 1.75f, front - deep + 0.1f), new Vector3(2.9f, 4.3f, 0.2f))
+            .Box(Red, new Vector3(0f, 3.45f, front - 0.25f), new Vector3(2.9f, 0.9f, 0.5f)).Box(Concrete, new Vector3(0f, 3.97f, middle), new Vector3(4.1f, 0.14f, deep + 0.2f)).Box(Water, new Vector3(0f, 2.9f, front - 0.3f), new Vector3(2.9f, 0.22f, 0.3f));
+        foreach (float side in new[] { -1f, 1f }) p.Box(Cream, new Vector3(side * 1.7f, 1.75f, middle), new Vector3(0.5f, 4.3f, deep)).Box(Red, new Vector3(side * 1.7f, 0.5f, front + 0.01f), new Vector3(0.52f, 1f, 0.04f));
+        foreach (float x in new[] { -1.1f, -0.52f }) p.Box(Navy, new Vector3(x, 0.95f, -4.95f), new Vector3(0.55f, 1.8f, 0.45f));
+        p.Box(Wood, new Vector3(0.75f, 0.45f, -4.85f), new Vector3(1.1f, 0.06f, 0.4f)).Box(Dark, new Vector3(0.75f, 0.23f, -4.85f), new Vector3(0.9f, 0.4f, 0.08f));
+        for (int i = 0; i < 3; i++)
+        {
+            float z = -1.6f - i * 0.75f;
+            p.Box(Black, new Vector3(-1.28f, 0.2f, z), new Vector3(0.28f, 0.32f, 0.26f)).Round(Red, new Vector3(-1.33f, 1.55f, z), 0.15f, 0.06f, 0.14f, 6);
+        }
+        foreach (float z in new[] { -1.6f, -2.5f }) p.Disc(Cream, new Vector3(1.4f, 1.4f, z), Vector3.right, 0.32f, 0.12f, 10).Disc(Dark, new Vector3(1.37f, 1.4f, z), Vector3.right, 0.1f, 0.12f, 6);
+        return p.Make("Fire station bay", on, Vector3.zero, 0f, true);
+    }
 }

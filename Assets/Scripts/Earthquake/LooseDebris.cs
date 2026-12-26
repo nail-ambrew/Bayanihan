@@ -16,6 +16,9 @@ public class LooseDebris : MonoBehaviour
     [Tooltip("Never within this of a resident, a neighbour, a handover point or anywhere the player must stand (metres).")]
     public float keepAway = 3.5f;
 
+    [Tooltip("Off a burning house: a crackle and sparks warn of it, and nothing falls once every fire is out.")]
+    public bool burning;
+
     const float Trickle = 1f, HitRadius = 0.75f;
 
     readonly List<Transform> spots = new List<Transform>();
@@ -49,12 +52,12 @@ public class LooseDebris : MonoBehaviour
         }
         if (spot != null)
         {
-            QuakeFx.Dust(spot.position, 0.5f);
+            if (burning) QuakeFx.Sparks(spot.position); else QuakeFx.Dust(spot.position, 0.5f);
             if (Time.time >= dropAt) Drop();
             return;
         }
         if (Aftershock.Shaking) nextAt = Mathf.Min(nextAt, Time.time + 1.2f);
-        if (Time.time < nextAt || mission == null || mission.GameOver) return;
+        if (Time.time < nextAt || mission == null || mission.GameOver || burning && (FireGround.Instance == null || !FireGround.Instance.AnyHot)) return;
         nextAt = Time.time + (Aftershock.Shaking ? 1.2f : Random.Range(every.x, every.y));
         var found = Choose();
         if (found != null) Warn(found);
@@ -65,7 +68,7 @@ public class LooseDebris : MonoBehaviour
     {
         spot = at;
         dropAt = Time.time + Trickle;
-        QuakeSounds.At(QuakeSound.Trickle, at.position, 0.5f);
+        QuakeSounds.At(burning ? QuakeSound.Crackle : QuakeSound.Trickle, at.position, burning ? 0.9f : 0.5f);
     }
 
     Transform Choose()
@@ -88,7 +91,7 @@ public class LooseDebris : MonoBehaviour
     {
         foreach (var c in LandCase.All) if (c.IsOnTheStreet && Near(c.transform.position, p)) return false;
         foreach (var n in Neighbour.All) if (Near(n.transform.position, p)) return false;
-        foreach (var o in Obstacle.All) if (!o.Cleared && Near(o.StandAt, p)) return false;
+        foreach (var o in Obstacle.All) if ((!o.Cleared || o.Blocks) && Near(o.StandAt, p)) return false;
         foreach (var h in HandoverPoint.All) if (Near(h.transform.position, p)) return false;
         return FootRescuer.Instance == null || !FootRescuer.Instance.Busy || !Near(FootRescuer.Instance.transform.position, p);
     }

@@ -46,6 +46,7 @@
     "Cut", "Swim"). The game still writes full sentences (the classic HUD, tests and report use them);
     `HudShortPrompt` turns each into its short form, and shows any line it does not know in full
     (`HudShortPromptTests` lists every line). Resident voice subtitles stay as they are.
+  - In a fire (`FireHud`): under the pause button the homes of the row, west on the left, each with a sign, its heat and the seconds to the next spread; beside the roster the water (seconds, HYDRANT or EMPTY) at the truck, in it or with the nozzle in hand; an amber "?" on the minimap for somebody their family has asked after. Reasons why not are short there too (`HudShortPrompt.FireRules`). Tests: `FireHudTests`.
   - `GameHud.ClassicLayout` (static, off) brings back the HUD from before the redesign, as a backup.
   - Sprites: `Assets/UI/Figma/HUD`, assigned by **Bayanihan > UI > Assign Figma Sprites**; placeholders listed in
     `Assets/UI/Figma/README.md`.

@@ -97,6 +97,9 @@ public class Survivor : MonoBehaviour
     /// <summary>How they got to the boat: it went to them, a thrown line brought them, or a swimmer towed them.</summary>
     public Arrival ArrivedBy { get; set; } = Arrival.Boat;
 
+    /// <summary>The very room they are in is alight (set by FireGround): it wears them down twice as fast.</summary>
+    public bool InTheHeat { get; set; }
+
     /// <summary>The line from the boat that has hold of them, while it does.</summary>
     public RescueLine Line { get; set; }
 

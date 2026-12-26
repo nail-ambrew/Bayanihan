@@ -29,6 +29,34 @@ public static class ActionIcons
         V(0.15f, 0.43f), V(0.22f, 0.63f), V(0.44f, 0.79f), V(0.43f, 0.90f)
     });
 
+    /// <summary>Somebody with another lying across their arms: CARRY, where there is no stretcher.</summary>
+    public static Sprite Carry => TouchControls.Glyph("carry", new[]
+    {
+        V(0.43f, 0.99f), V(0.57f, 0.99f), V(0.63f, 0.90f), V(0.57f, 0.80f), V(0.54f, 0.77f), V(0.65f, 0.72f), V(0.67f, 0.60f), V(0.79f, 0.60f), V(0.83f, 0.68f), V(0.93f, 0.68f), V(0.99f, 0.58f),
+        V(0.93f, 0.47f), V(0.82f, 0.45f), V(0.64f, 0.44f), V(0.62f, 0.38f), V(0.65f, 0.02f), V(0.53f, 0.02f), V(0.50f, 0.30f), V(0.47f, 0.02f), V(0.35f, 0.02f), V(0.38f, 0.38f), V(0.36f, 0.44f),
+        V(0.14f, 0.44f), V(0.12f, 0.26f), V(0.02f, 0.26f), V(0.02f, 0.52f), V(0.08f, 0.60f), V(0.33f, 0.60f), V(0.35f, 0.72f), V(0.46f, 0.77f), V(0.43f, 0.80f), V(0.37f, 0.90f)
+    });
+
+    /// <summary>A roof over a wall.</summary>
+    public static Sprite House => TouchControls.Glyph("roof", new[] { V(0.5f, 0.95f), V(0.98f, 0.52f), V(0.84f, 0.52f), V(0.84f, 0.08f), V(0.16f, 0.08f), V(0.16f, 0.52f), V(0.02f, 0.52f) });
+
+    /// <summary>What is left of a house: broken walls, and no roof.</summary>
+    public static Sprite Ruin => TouchControls.Glyph("ruin", new[]
+    {
+        V(0.04f, 0.06f), V(0.04f, 0.50f), V(0.16f, 0.64f), V(0.22f, 0.46f), V(0.34f, 0.58f), V(0.38f, 0.34f), V(0.54f, 0.28f), V(0.60f, 0.42f), V(0.70f, 0.34f), V(0.78f, 0.68f), V(0.90f, 0.84f), V(0.96f, 0.06f)
+    });
+
+    public static Sprite Flame => TouchControls.Glyph("flame", new[]
+    {
+        V(0.52f, 0.98f), V(0.60f, 0.72f), V(0.74f, 0.80f), V(0.88f, 0.44f), V(0.80f, 0.16f), V(0.56f, 0.02f), V(0.62f, 0.26f), V(0.48f, 0.40f), V(0.40f, 0.18f), V(0.42f, 0.02f),
+        V(0.20f, 0.16f), V(0.12f, 0.42f), V(0.30f, 0.70f)
+    });
+
+    /// <summary>A wisp of smoke: down to embers.</summary>
+    public static Sprite Wisp => TouchControls.Glyph("wisp", Smoke());
+
+    public static Sprite Tick => TouchControls.Glyph("tick", new[] { V(0.04f, 0.48f), V(0.19f, 0.63f), V(0.39f, 0.42f), V(0.81f, 0.90f), V(0.96f, 0.76f), V(0.39f, 0.10f) });
+
     /// <summary>An arrow down onto a bar: RELEASE.</summary>
     public static Sprite Release => TouchControls.Glyph("release", new[]
     {
@@ -76,6 +104,19 @@ public static class ActionIcons
         p.AddRange(more);
         p.Add(more[0]);
         return p.ToArray();
+    }
+
+    static Vector2[] Smoke()
+    {
+        const int n = 16;
+        var p = new Vector2[2 * n + 2];
+        for (int i = 0; i <= n; i++)
+        {
+            float t = i / (float)n, x = 0.5f + 0.2f * Mathf.Sin(t * 2f * Mathf.PI), y = 0.02f + 0.96f * t, half = 0.13f * (1f - 0.55f * t);
+            p[i] = V(x - half, y);
+            p[2 * n + 1 - i] = V(x + half, y);
+        }
+        return p;
     }
 
     static Vector2[] Turning()

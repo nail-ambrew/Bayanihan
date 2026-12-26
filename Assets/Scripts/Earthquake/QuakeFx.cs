@@ -6,7 +6,7 @@ using UnityEngine;
 /// </summary>
 public class QuakeFx : MonoBehaviour
 {
-    static readonly Color DustColour = new Color(0.72f, 0.61f, 0.45f, 0.46f), SteamColour = new Color(0.93f, 0.93f, 0.92f, 0.32f);
+    static readonly Color DustColour = new Color(0.72f, 0.61f, 0.45f, 0.46f), SteamColour = new Color(0.93f, 0.93f, 0.92f, 0.32f), SparkColour = new Color(1f, 0.72f, 0.3f, 1f);
 
     static QuakeFx instance;
     ParticleSystem particles;
@@ -83,6 +83,9 @@ public class QuakeFx : MonoBehaviour
 
     /// <summary>Dust trailing for as long as this is called every frame. <paramref name="amount"/> 0..1.</summary>
     public static void Dust(Vector3 at, float amount) => Trail(at, amount, DustColour, 1.1f, 0.5f);
+
+    /// <summary>Sparks and bits of ember dropping for as long as this is called every frame: something above is about to come down.</summary>
+    public static void Sparks(Vector3 at) => Trail(at, 1f, SparkColour, 0.13f, -1.6f);
 
     /// <summary>White steam rising for as long as this is called every frame.</summary>
     public static void Steam(Vector3 at, float amount) => Trail(at, amount, SteamColour, 1f, 1.8f);

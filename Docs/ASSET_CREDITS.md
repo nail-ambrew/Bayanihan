@@ -55,3 +55,9 @@ Nothing was downloaded or bought.
 | 27 sounds | `Assets/Audio/Earthquake` | Drawn from noise and tones by `../Source Assets/Audio/Earthquake/make_quake_sounds.py`. Placeholders |
 | Stretcher, wedge and wrench for the loadout | `Assets/Cutscenes/Loadout/Models` | `../Source Assets/Loadout/make_loadout_models.py`. Placeholders |
 | Vehicle and item icons | drawn in code (`QuakeIcons`) and in `UiAssets` | Placeholders in the Figma icons' style |
+
+## Fire Mission 1, December 2026
+
+| What | Where | From |
+|---|---|---|
+| 14 sounds | `Assets/Audio/Fire` | Drawn from noise and tones by `../Source Assets/Audio/Fire/make_fire_sounds.py`. Own work, no recordings, no spoken words. Placeholders |

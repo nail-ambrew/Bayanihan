@@ -109,7 +109,7 @@ public class RescueBanner : MonoBehaviour
     void Settle(float tall)
     {
         var rt = (RectTransform)transform;
-        float room = ((RectTransform)rt.parent).rect.width - ChipsEnd - PauseStarts;
+        float room = ((RectTransform)rt.parent).rect.width - ChipsEnd - (FireGround.Instance != null ? FireHud.Reach : PauseStarts);
         if (room >= 170f) UiKit.Place(rt, UiKit.TopLeft, new Vector2(ChipsEnd, -8f), new Vector2(Mathf.Min(room, 232f), tall));
         else UiKit.Place(rt, UiKit.Top, new Vector2(0f, -46f), new Vector2(232f, tall));
     }

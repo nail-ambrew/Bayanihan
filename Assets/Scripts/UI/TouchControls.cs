@@ -8,7 +8,7 @@ using UnityEngine.UI;
 /// The on-screen controls for phones and tablets: a joystick, one big button and the item buttons
 /// in the other corner, and the rest of the screen to drag (look) and pinch (zoom). Buttons only show while they can do
 /// something, and the big one and the joystick are named after what they do at the moment (CHECK, TREAT, RIDE, LOAD, RELEASE;
-/// WALK, DRIVE, STEER, SWIM): THROW when the crew is aboard, LIGHT and RADIO when packed, POWER CUT when a live wire is in reach.
+/// WALK, CROUCH, DRIVE, STEER, SWIM): THROW when the crew is aboard, LIGHT and RADIO when packed, POWER CUT when a live wire is in reach.
 /// Everything they do goes through <see cref="TouchInput"/>, so the game reads it exactly as it reads the keyboard.
 /// Made by <see cref="GameHud"/>. The joystick and the drag-to-look area show when <see cref="GameSettings.ShowTouchControls"/>
 /// says so; the buttons show on a keyboard too, as clickable icons with their key on a badge (the classic layout hides
@@ -204,8 +204,9 @@ public class TouchControls : MonoBehaviour
         var driving = FootRescuer.Instance != null ? FootRescuer.Instance.Vehicle : null;
         Name(land.MainAction);
         if (driving != null) joystick.Say("DRIVE", ActionIcons.Wheel);
+        else if (FootRescuer.Instance != null && FootRescuer.Instance.Crouches) joystick.Say("CROUCH", QuakeIcons.Cover);
         else joystick.Say("WALK", ActionIcons.Walk);
-        bool hose = driving != null && driving.Hose != null, lift = driving != null && driving.Arm != null;
+        bool hose = HandLine.InHand || driving != null && driving.Hose != null, lift = driving != null && driving.Arm != null;
         bool again = land.CheckAgain != null;
         if (hose) throwButton.Say("HOSE", QuakeIcons.Drop);
         if (lift) throwButton.Say("LIFT", QuakeIcons.Lift);
@@ -546,7 +547,7 @@ public class Joystick : MonoBehaviour, IPointerDownHandler, IDragHandler, IPoint
         UiKit.Inset(word.rectTransform, 5f, 27f, 5f, 6f);
     }
 
-    /// <summary>What it moves now: WALK, DRIVE, STEER or SWIM.</summary>
+    /// <summary>What it moves now: WALK, CROUCH, DRIVE, STEER or SWIM.</summary>
     public void Say(string what, Sprite with)
     {
         if (word == null || word.text == what) return;

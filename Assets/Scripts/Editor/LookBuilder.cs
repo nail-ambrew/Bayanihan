@@ -29,7 +29,7 @@ public static class LookBuilder
         Look("Flood", 0.95f, "FFC48A", 19f, "35414F", "8E9BA4", "B4BABF", "404B57", 0.84f, "FFB068", 0.85f, "7E8E99", "6B7F93", "5F6B77", "453F38", 0.9f);
         Look("Storm", 0.5f, "DDBB98", 25f, "262F39", "68757F", "77838C", "2C353F", 0.95f, "B98A60", 0.6f, "5F6D78", "56677A", "4C5763", "35332F", 1f);
         Look("Dusk", 0.9f, "FF9A5C", 10f, "3C3C66", "F29A66", "F7A987", "544666", 0.5f, "FF8A40", 0.95f, "B98676", "6A688E", "7E6A72", "41383A", 0.2f);
-        Look("Fire", 0.55f, "FFA766", 24f, "4C4038", "A8714A", "8A6A54", "3A302B", 0.9f, "FF7A2E", 0.9f, "8C6A52", "6B5A50", "7A6250", "4A3B30", 0f);
+        Look("Fire", 0.92f, "FFE3C2", 34f, "6F93B4", "C4BAAC", "D6CCC0", "7E756E", 0.5f, "F0C596", 0.5f, "A8A198", "8B98A4", "837D76", "544C45", 0f);      // by day: a pale sun through brown smoke, blue at the edges
         Look("Earthquake", 1f, "FFDDB4", 26f, "727C84", "CBBBA0", "D2CCC0", "74716E", 0.68f, "EBC089", 0.55f, "B3A793", "888D92", "827C72", "544D44", 0f);
 
         var sky = AssetDatabase.LoadAssetAtPath<Material>(Looks + "/Sky.mat");

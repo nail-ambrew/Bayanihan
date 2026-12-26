@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using NUnit.Framework;
+using UnityEditor.SceneManagement;
 using UnityEngine;
 
 /// <summary>Fire Mission 1's data, held to the team's design (Docs/Systems/Fire Mission.md).</summary>
@@ -140,6 +141,10 @@ public class FireMissionTests
     [Test]
     public void New_numbers_come_after_the_old_ones()
     {
+        // Saved in assets and scenes as numbers: the whole old order, not only its end.
+        CollectionAssert.AreEqual(new[] { "Lifebuoy", "FirstAid", "Flashlight", "Rope", "Radio", "Raincoat", "Stretcher", "Wedge", "Wrench" }, System.Enum.GetNames(typeof(RescueItemId)).Take(9));
+        CollectionAssert.AreEqual(new[] { "None", "Lifebuoy", "Rope", "FirstAid", "Stretcher", "Wedge", "Radio" }, new[] { 0, 1, 2, 4, 8, 16, 32 }.Select(n => ((Need)n).ToString()));
+        CollectionAssert.AreEqual(new[] { "OpenWater", "Clinging", "Rooftop", "Trapped", "Outdoors", "AtHome", "Fire", "BehindDebris", "Pinned" }, System.Enum.GetNames(typeof(Situation)).Take(9));
         Assert.AreEqual(9, (int)RescueItemId.Mask);
         Assert.AreEqual(10, (int)RescueItemId.Crowbar);
         Assert.AreEqual(8, (int)RescueItemId.Wrench);
@@ -172,5 +177,28 @@ public class FireMissionTests
         var cards = Resources.LoadAll<MissionEntry>(DisasterCategory.ResourceFolder);
         Assert.AreEqual(MapChoice.FireId, cards.Single(c => c.id == "fire_1").mapId);
         Assert.IsTrue(string.IsNullOrEmpty(cards.Single(c => c.id == "fire_2").scene), "Fire Mission 2 is not made yet");
+    }
+
+    [Test]
+    public void Every_place_that_needs_water_is_in_reach_of_the_best_parking()
+    {
+        var scene = EditorSceneManager.OpenScene(FireRoute.Plan.scenePath, OpenSceneMode.Additive);
+        try
+        {
+            var all = scene.GetRootGameObjects().SelectMany(r => r.GetComponentsInChildren<Transform>(true)).ToArray();
+            Vector3 park = all.Single(t => t.name == "Best_Parking").position;
+            float Away(Vector3 at) => Vector3.ProjectOnPlane(at - park, Vector3.up).magnitude;
+            var wet = all.SelectMany(t => t.GetComponents<WetTarget>()).ToArray();
+            Assert.GreaterOrEqual(wet.OfType<FireUnit>().Count(), 3, "the row's three homes");
+            Assert.AreEqual(1, wet.OfType<HotTank>().Count());
+            Assert.AreEqual(1, wet.OfType<HeatingWall>().Count());
+            foreach (var t in wet)
+            {
+                Assert.LessOrEqual(Away(t.AimFrom(park)), FireRoute.WaterWithin, t.name);
+                Assert.GreaterOrEqual(t.hoseRange, Away(t.AimFrom(park)), t.name + ": the cannon's own limit");
+            }
+            Assert.LessOrEqual(Away(all.Single(t => t.name == "Hydrant" && t.parent != null && t.parent.name == "Quake Places").position), 7.5f, "the hydrant can be connected from there");
+        }
+        finally { EditorSceneManager.CloseScene(scene, true); }
     }
 }

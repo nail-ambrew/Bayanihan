@@ -53,6 +53,7 @@ public class SurvivorCondition : MonoBehaviour
         DrainPerMinute = Rules.DrainPerMinute(survivor.situation, Category, survivor.Injured, survivor.InLiveWire,
                                               survivor.IsHeld, storm, rise);
         if (survivor.Treated) DrainPerMinute *= Rules.treatedFactor;
+        if (survivor.InTheHeat) DrainPerMinute *= 2f;
         Condition01 = Mathf.Max(0f, Condition01 - DrainPerMinute / 60f * Time.deltaTime);
         Refresh();
     }

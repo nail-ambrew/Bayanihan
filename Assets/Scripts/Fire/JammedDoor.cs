@@ -12,7 +12,7 @@ public class JammedDoor : Obstacle
     public override string Task => "force the door";
     public override string Hint => LoadoutState.Has(RescueItemId.Crowbar) ? "The heat has jammed this door - force it with the Bareta" : "The heat has jammed this door - no Bareta packed to force it";
 
-    float swing;
+    float swing, biteAt;
 
     public override bool Offer(FootRescuer by, out LandAction a)
     {
@@ -40,6 +40,12 @@ public class JammedDoor : Obstacle
 
     void Update()
     {
+        var m = LandMission.Instance;
+        if (!Cleared && m != null && m.HoldProgress01 > 0f && m.Action.at == transform.position && Time.time > biteAt)
+        {
+            biteAt = Time.time + 1.2f;
+            QuakeSounds.At(QuakeSound.Crowbar, transform.position, 0.6f, 30f);
+        }
         if (!Cleared || leaf == null || swing >= 1f) return;
         // It flies open and stays a little crooked on its one good hinge.
         swing = Mathf.Min(1f, swing + Time.deltaTime * 2.5f);

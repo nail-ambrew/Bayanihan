@@ -104,6 +104,9 @@ public class Neighbour : MonoBehaviour
     /// <summary>Back to where they stood at first.</summary>
     public void GoHome() { if (!atHome) { asideUntil = 0f; Head(home, 2.2f); homeAt = 0f; } }
 
+    /// <summary>From now on, this is their place.</summary>
+    public void Settle() { Stop(); atHome = true; if (agent != null) agent.enabled = false; }
+
     /// <summary>Both hands free again.</summary>
     public void PutDown()
     {

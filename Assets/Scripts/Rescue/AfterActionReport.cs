@@ -321,6 +321,7 @@ public static class AfterActionReport
 
         if (safety.DebrisHits > 0)      s.Add(safety.DebrisHits + " hit(s) by falling debris: " + i.debrisSign, ReportTone.Warning);
         if (safety.VehicleStrikes > 0)  s.Add(safety.VehicleStrikes + " hard knock(s) with a vehicle", ReportTone.Warning);
+        if (safety.TurnedBack > 0)      s.Add("Turned back by smoke " + (safety.TurnedBack == 1 ? "once" : safety.TurnedBack + " times") + ": pack the Maskara", ReportTone.Warning);
         if (safety.NotCovered > 0)      s.Add("Not in cover while the ground shook", ReportTone.Warning);
         if (safety.LiftSlips > 0)       s.Add(safety.LiftSlips + " slip(s) while lifting: let go inside the green", ReportTone.Warning);
 

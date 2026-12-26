@@ -15,6 +15,7 @@ is always on top.
 | Outboard engine | `BoatEngineSound` (put on every boat as a scene loads) | 0.25 idle to 0.9 full | Sound Effects |
 | Residents calling out | `ResidentCalls` | 1.0 | Sound Effects |
 | The earthquake mission: rumble, engines, siren, hose, fire, steps, debris, blocks, knocks. `QuakeSounds.Hush` turns the rest down while the crew listens | `QuakeSounds` | per sound | Sound Effects |
+| The fire mission: the same, and far fire, crackle, roof sheets, whistle, crowd, coughs, breath in the mask, crowbar, tank, crying. Outside sounds are muffled indoors | `QuakeSounds`, `FireSoundscape` | per sound | Sound Effects |
 
 ## Where the clips come from
 - **Music:** "To the Ends" (menus) and "Stay the Course" (missions), Kevin MacLeod, incompetech.com, CC BY 4.0.
@@ -22,6 +23,7 @@ is always on top.
   (`Assets/Audio/Music/Music - Credits.txt`).
 - **Interface:** Kenney Interface Sounds, CC0 (`Assets/Audio/UI`).
 - **Engine:** "River boat with outboard engine" by nomadas, Freesound, CC0 (`Assets/Audio/Boat`).
+- **Fire:** made by the script `../Source Assets/Audio/Fire/make_fire_sounds.py` (`Assets/Audio/Fire`). All 14 are placeholders: put a wav with the same name there to replace one.
 - **Earthquake:** made by the script `../Source Assets/Audio/Earthquake/make_quake_sounds.py` (`Assets/Audio/Earthquake`), with
   collapse, creak, dog and power-out from the intro. Placeholders: nobody has judged them by ear yet.
 - **Residents' voices:** generated with ElevenLabs (`Assets/Audio/Voices`). See below.

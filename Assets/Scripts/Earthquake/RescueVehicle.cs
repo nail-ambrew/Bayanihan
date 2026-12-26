@@ -62,6 +62,8 @@ public class RescueVehicle : MonoBehaviour
     /// <summary>It has been trying to move for a while and cannot: the player is offered a reset.</summary>
     public bool IsWedged { get; private set; }
     public bool HeadlightsOn { get; private set; }
+    /// <summary>A hose is out: it stays where it is until that has been taken in.</summary>
+    public bool Tied { get; set; }
     /// <summary>Somebody is standing in the way, and it will not go on.</summary>
     public bool HeldForPeople { get; private set; }
     public Vector3 WheelPoint => wheelPoint != null ? wheelPoint.position : transform.position + transform.up * 1.4f + transform.forward;
@@ -190,7 +192,7 @@ public class RescueVehicle : MonoBehaviour
         if (!IsDriven) return;
         float dt = Time.fixedDeltaTime;
         Vector2 stick = InputHelper.Move();
-        bool still = Aftershock.Shaking || (Arm != null && Arm.IsLifting);
+        bool still = Tied || Aftershock.Shaking || (Arm != null && Arm.IsLifting);
         if (still) stick = Vector2.zero;
 
         // Tracks turn on the spot; wheels only as they roll.
