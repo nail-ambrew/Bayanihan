@@ -137,3 +137,5 @@ Choices made without stopping to ask, newest last. Each says what, why, and how 
 | 129 | Liza and Joan lose condition as if they stood outside (0.02 a minute). | Their rooms have clean air until the fire reaches them. The prompt names rates for smoke and for the burning unit only. |
 | 130 | The Maskara's card says *Mask*, not *Breathing Mask*. | The long name ran into the Filipino one on the card. |
 | 131 | The loadout places its cards by itself instead of with a grid: rows of three, the last one centred. | Five cards had to be centred; the six of the other missions stand exactly where they stood. |
+| 132 | The steps that make a land mission's scene stay in `EarthquakeSceneBuilder` and take a `Plan`; the fire has its own route and staging only. | The prompt asks to open the code up in place. A rebuilt earthquake scene comes out the same, object for object. |
+| 133 | A hose aims at a `WetTarget`: a fire, a hot tank or a hot wall. | Cooling a tank is the same act as putting out a fire, and the truck's clues then work for all of them without a special case. |

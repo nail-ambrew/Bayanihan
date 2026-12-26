@@ -4,22 +4,21 @@ using UnityEngine;
 /// The LPG fire in a kitchen doorway. It takes about eight seconds of water, however they are spread, and grows back slowly
 /// when it is left. When it is out, whoever it held comes to the door.
 /// </summary>
-public class KitchenFire : Obstacle
+public class KitchenFire : WetTarget
 {
     [Tooltip("Seconds of water it takes, and how long it needs to grow back from nothing (seconds).")]
     public float waterNeeded = 8f, regrowSeconds = 45f;
     [Tooltip("How wide the fire is (metres).")]
     public float width = 1.4f;
-    [Tooltip("How far from the fire the truck may stand (metres).")]
-    public float hoseRange = 15f;
 
     /// <summary>1 = burning as it started, 0 = out.</summary>
     public float Heat { get; private set; } = 1f;
-    public override VehicleKind ClearedBy => VehicleKind.FireTruck;
     public override string Hint => "Fire blocks the way out - bring the fire truck and hold " + InputHelper.Key("T", "HOSE");
     public override string Task => "put out the fire";
     /// <summary>What to aim at.</summary>
     public Vector3 Centre => transform.position + Vector3.up * 0.9f;
+
+    public override Vector3 AimFrom(Vector3 nozzle) => Centre;
 
     float lastWet = -10f;
     ParticleSystem flames;
@@ -41,8 +40,7 @@ public class KitchenFire : Obstacle
         if (smoke != null) Destroy(smoke.gameObject);
     }
 
-    /// <summary>Water on it for this long.</summary>
-    public void Douse(float seconds)
+    public override void Douse(float seconds)
     {
         if (Cleared) return;
         lastWet = Time.time;

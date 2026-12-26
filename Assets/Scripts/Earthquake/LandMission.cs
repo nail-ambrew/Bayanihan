@@ -373,7 +373,7 @@ public class LandMission : MonoBehaviour
             if (p.DistanceTo(v.transform.position) > p.vehicleRange) continue;
             foreach (var c in v.Patients)
             {
-                if (c.GoesTo != p.takes) continue;
+                if (!p.Takes(c.GoesTo)) continue;
                 var who = c;
                 var to = p;
                 return new LandAction { text = "to hand over " + c.FirstName, hold = 1f, done = () => who.HandOver(to, v) };
@@ -386,7 +386,7 @@ public class LandMission : MonoBehaviour
     {
         var who = Burden;
         foreach (var p in HandoverPoint.All)
-            if (p.takes == who.GoesTo && p.DistanceTo(player.transform.position) < p.footRange)
+            if (p.Takes(who.GoesTo) && p.DistanceTo(player.transform.position) < p.footRange)
                 return new LandAction { text = "to hand over " + who.FirstName, hold = 1f, done = () => who.HandOver(p, null) };
         foreach (var v in RescueVehicle.All)
         {

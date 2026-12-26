@@ -288,6 +288,7 @@ public class RescueManager : MonoBehaviour
             isPacked = LoadoutState.Has,
             onLand = LandMission.Instance != null,
             carryInArms = MissionDefinition.Current.carryInArms,
+            debrisSign = MissionDefinition.Current.debrisSign,
             crew = LandMission.Instance != null ? LandMission.Instance.Decisions : null,
             advice = MissionDefinition.Current.advice
         };

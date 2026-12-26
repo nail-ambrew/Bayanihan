@@ -370,7 +370,7 @@ public class LandCase : MonoBehaviour
         TakeAlong();
         Go(Step.Following);
         Walk(true);
-        Mission.SetStatus(FirstName + " is with you. " + Where + " The ambulance and the fire truck can take them.", 4f);
+        Mission.SetStatus(FirstName + " is with you. " + Where + " " + MissionDefinition.Current.ridesNote, 4f);
     }
 
     void Support()
@@ -560,7 +560,7 @@ public class LandCase : MonoBehaviour
             Go(Step.GoingIn);
             nextPlanAt = 0f;
             inBy = Time.time + 40f;
-            Mission.SetStatus(with != null ? "The neighbours brought " + FirstName + " to the evacuation area." : "A volunteer waves " + FirstName + " in. Go on.", 3f);
+            Mission.SetStatus(with != null ? "The neighbours brought " + FirstName + " to " + to.displayName + "." : "A volunteer waves " + FirstName + " in. Go on.", 3f);
             return;
         }
         if (Time.time < nextPlanAt) return;

@@ -62,9 +62,6 @@ public struct GameplayQuality
 
     // ------------------------------------------------------------------ applying it
 
-    /// <summary>How far Low sees through an earthquake's dust (metres): dry streets show more houses and people at once than the flood does.</summary>
-    const int DustyLow = 105;
-
     static GameplayQuality applied = High;
     static float baseLodBias = -1f;
     static int baseLevel = -1;
@@ -112,7 +109,7 @@ public struct GameplayQuality
 
     /// <summary>The preset in effect now, in the air there is now.</summary>
     public static GameplayQuality Applied =>
-        applied.farClip == Low.farClip && GameSettings.RenderDistance <= 0 && QuakeAtmosphere.Instance != null ? applied.At(DustyLow) : applied;
+        applied.farClip == Low.farClip && GameSettings.RenderDistance <= 0 && LandAtmosphere.Instance != null ? applied.At(LandAtmosphere.Instance.LowView) : applied;
 
     /// <summary>Stops drawing something once it covers less than <paramref name="share"/> of the screen's height (sooner on lower presets, by their LOD bias).</summary>
     public static void DropFarOff(GameObject thing, float share)

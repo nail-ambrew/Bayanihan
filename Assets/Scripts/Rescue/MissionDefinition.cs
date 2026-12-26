@@ -52,6 +52,13 @@ public class MissionDefinition : ScriptableObject
     [Tooltip("Lines of the loadout's Objectives that belong to this mission: where each tag goes, what each vehicle is for, what to watch for.")]
     public string[] objectives = new string[0];
 
+    [Tooltip("Where the hydrant is, as the empty tank's prompt says it.")]
+    public string hydrantAt = "nearby";
+    [Tooltip("Said when somebody walks along: what else could take them.")]
+    public string ridesNote = "";
+    [Tooltip("What gives a falling piece away.")]
+    public string debrisSign = "watch for trickling dust";
+
     [Header("Fire (missions on land)")]
     [Tooltip("0 = no fire. 0.4 is a First Alarm fire in one house.")]
     [Range(0f, 1f)] public float fireStrength;

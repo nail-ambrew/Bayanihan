@@ -151,7 +151,7 @@ public class LooseDebris : MonoBehaviour
             {
                 hit = true;
                 player.Stumble(1f);
-                mission.HitByDebris("Hit by falling debris! Watch for trickling dust.");
+                mission.HitByDebris("Hit by falling debris! " + char.ToUpperInvariant(MissionDefinition.Current.debrisSign[0]) + MissionDefinition.Current.debrisSign.Substring(1) + ".");
                 return;
             }
         }

@@ -1055,7 +1055,7 @@ public class GameHud : MonoBehaviour
             int going = 0;
             LandCase one = null;
             foreach (var c in LandCase.All)
-                if (c.Carrier == null && c.With == null && c.GoesTo == h.takes && (c.InTow || c.State == LandCase.Step.Loaded)) { going++; one = c; }
+                if (c.Carrier == null && c.With == null && h.Takes(c.GoesTo) && (c.InTow || c.State == LandCase.Step.Loaded)) { going++; one = c; }
             if (going == 0) continue;
             float dist = h.DistanceTo(me.EyePoint);
             if (dist < 6f) continue;

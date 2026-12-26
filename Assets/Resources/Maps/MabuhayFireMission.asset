@@ -84,6 +84,9 @@ MonoBehaviour:
   - Fire truck for water, ambulance for the hurt. The hose reaches 25 m from the
     parked truck.
   - Left alone, the fire takes the next unit after 2:30.
+  hydrantAt: across the road from the row
+  ridesNote: The short cut to the hall is the footpath west of the row.
+  debrisSign: watch for sparks and listen for a crackle
   fireStrength: 0.4
   spreadSeconds: 150
   carryInArms: 1

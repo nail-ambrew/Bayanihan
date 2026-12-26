@@ -58,6 +58,10 @@ public static class EarthquakeMissionBuilder
             "Watch for loose debris and an aftershock."
         };
 
+        d.hydrantAt = "on Hebron Street";
+        d.ridesNote = "The ambulance and the fire truck can take them.";
+        d.debrisSign = "watch for trickling dust";
+
         d.onLand = true;
         d.quakeStrength = 0.5f;
         d.timeLimit = 1080f;

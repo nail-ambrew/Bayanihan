@@ -19,7 +19,11 @@ public static class QuakeRoute
         /// <summary>The short cut past the school: P. Barabat Street, then the concrete lane up to J. M. Loyola.</summary>
         School,
         /// <summary>J. M. Loyola on to the east, the way to the hospital.</summary>
-        East
+        East,
+        /// <summary>A. Mapalad Street, where Fire Mission 1 burns (<see cref="FireRoute"/>).</summary>
+        Mapalad,
+        /// <summary>Bagumbayan Street, past the Barangay Hall.</summary>
+        Bagumbayan
     }
 
     /// <summary>The OpenStreetMap roads each line is made of, one after the other. Every one is turned to start where the last ended; a minus in front turns the first.</summary>
@@ -43,6 +47,14 @@ public static class QuakeRoute
         public readonly float turn;
         public Spot(Way way, float s, float side, float turn = 0f) { this.way = way; this.s = s; this.side = side; this.turn = turn; }
     }
+
+    /// <summary>All of it, for the steps the earthquake's scene shares with other missions on land.</summary>
+    public static EarthquakeSceneBuilder.Plan Plan => new EarthquakeSceneBuilder.Plan
+    {
+        scenePath = "Assets/Scenes/Maps/MabuhayEarthquake.unity", folder = "Assets/Generated/MabuhayEarthquake",
+        roads = Roads, used = (way, length) => (0f, Used(way, length)), residents = Residents, places = Places, set = Set, lots = Lots,
+        trodden = new[] { ("Place_Medical", 9f), ("Start", 5f), ("Place_Field", 12f) }
+    };
 
     internal static Spot L(float s, float side, float turn = 0f) => new Spot(Way.Loop, s, side, turn);
     internal static Spot C(float s, float side, float turn = 0f) => new Spot(Way.Capanayan, s, side, turn);

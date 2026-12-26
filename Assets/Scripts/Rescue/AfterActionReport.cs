@@ -65,6 +65,8 @@ public class ReportInput
     public bool onLand;
     /// <summary>People who cannot walk are carried in arms here, not on a stretcher.</summary>
     public bool carryInArms;
+    /// <summary>What gives a falling piece away, as advice.</summary>
+    public string debrisSign = "watch for trickling dust";
     /// <summary>What became of the houses and the water in a fire, one line each. Null in the other missions.</summary>
     public IReadOnlyList<string> fireGround;
     /// <summary>What the crew decided on land. Null on the water.</summary>
@@ -317,7 +319,7 @@ public static class AfterActionReport
             return s.Add(i.onLand ? "Clean run - no hard knocks, no shocks, nothing fell on the crew."
                                   : "Clean run - nothing hit, nobody passed at speed, no shocks, no unsafe swims.", ReportTone.Good);
 
-        if (safety.DebrisHits > 0)      s.Add(safety.DebrisHits + " hit(s) by falling debris: watch for trickling dust", ReportTone.Warning);
+        if (safety.DebrisHits > 0)      s.Add(safety.DebrisHits + " hit(s) by falling debris: " + i.debrisSign, ReportTone.Warning);
         if (safety.VehicleStrikes > 0)  s.Add(safety.VehicleStrikes + " hard knock(s) with a vehicle", ReportTone.Warning);
         if (safety.NotCovered > 0)      s.Add("Not in cover while the ground shook", ReportTone.Warning);
         if (safety.LiftSlips > 0)       s.Add(safety.LiftSlips + " slip(s) while lifting: let go inside the green", ReportTone.Warning);

@@ -10,13 +10,29 @@ using UnityEngine.SceneManagement;
 /// Makes the scene of Earthquake Mission 1 out of the finished flood map: Bayanihan > Earthquake > Build Mission 1 Scene. It
 /// opens MabuhayGameplay, saves it as MabuhayEarthquake before it changes anything, takes the flood out, drops what is too
 /// far away to be seen, plants the ground the flood used to hide, and puts the mission's places along its streets
-/// (<see cref="QuakeRoute"/>). Building it again gives the same scene. The flood's scene is only ever read.
+/// (<see cref="QuakeRoute"/>). Building it again gives the same scene. The flood's scene is only ever read. The steps that any
+/// mission on land needs take what they work on from a <see cref="Plan"/>: the fire's scene is built with them too.
 /// </summary>
 public static class EarthquakeSceneBuilder
 {
-    public const string ScenePath = "Assets/Scenes/Maps/MabuhayEarthquake.unity";
-    public const string Folder = "Assets/Generated/MabuhayEarthquake";
-    public const string NavMeshPath = Folder + "/NavMesh.asset";
+    /// <summary>What a mission on land gives the shared steps: its streets, its places and where its files go.</summary>
+    public sealed class Plan
+    {
+        public string scenePath, folder;
+        public Dictionary<QuakeRoute.Way, string[]> roads;
+        /// <summary>From where to where along a street of this length the mission is played.</summary>
+        public System.Func<QuakeRoute.Way, float, (float from, float to)> used;
+        public Dictionary<string, QuakeRoute.Spot> residents, places, set;
+        /// <summary>Ground to be cleared of houses, walls and plants.</summary>
+        public (QuakeRoute.Way way, float from, float to, float near, float far)[] lots;
+        /// <summary>Places where people come and go, and how far round them no tall grass grows.</summary>
+        public (string place, float radius)[] trodden;
+        /// <summary>Residents who are inside a house that nobody else goes into: no fault if they stand in it.</summary>
+        public string[] indoors = new string[0];
+    }
+
+    /// <summary>Where the scene being built keeps the meshes and materials made for it.</summary>
+    public static string Folder { get; private set; } = QuakeRoute.Plan.folder;
     public const string PlacesName = "Quake Places", AnchorsName = "Mission Anchors";
 
     /// <summary>Houses, plants and props further than this from the route are left out (metres); the dust hides where they end.</summary>
@@ -41,6 +57,7 @@ public static class EarthquakeSceneBuilder
     public sealed class Site
     {
         public Scene scene;
+        public Plan plan;
         public BarangayMockSettings settings;
         public BarangayLayout layout;
         public MapHeightField heights;
@@ -76,7 +93,10 @@ public static class EarthquakeSceneBuilder
         {
             float nearest = float.MaxValue;
             foreach (var (way, street) in streets)
-                nearest = Mathf.Min(nearest, Vector2.Distance(p, street.At(Mathf.Min(street.Project(p, out _), QuakeRoute.Used(way, street.Length)))));
+            {
+                var (from, to) = plan.used(way, street.Length);
+                nearest = Mathf.Min(nearest, Vector2.Distance(p, street.At(Mathf.Clamp(street.Project(p, out _), from, to))));
+            }
             return nearest;
         }
 
@@ -86,26 +106,17 @@ public static class EarthquakeSceneBuilder
     /// <summary>Builds the scene and saves it. No dialogs. The answer says what was done, or why nothing was.</summary>
     public static string BuildAndSave()
     {
-        for (int i = 0; i < SceneManager.sceneCount; i++)
-            if (SceneManager.GetSceneAt(i).isDirty) return "Cannot build: scene '" + SceneManager.GetSceneAt(i).name + "' has unsaved changes. Save or discard them first.";
-        if (AssetDatabase.LoadAssetAtPath<SceneAsset>(MabuhayGameplayBuilder.ScenePath) == null) return "Cannot build: there is no " + MabuhayGameplayBuilder.ScenePath + ".";
-
-        var mission = EarthquakeMissionBuilder.Build();
-        var scene = EditorSceneManager.OpenScene(MabuhayGameplayBuilder.ScenePath, OpenSceneMode.Single);
-        // Under its own name before anything is changed: from here on nothing can be saved over the flood's scene.
-        if (!EditorSceneManager.SaveScene(scene, ScenePath) || scene.path != ScenePath) return "Cannot build: could not save " + ScenePath + ".";
-        mission = AssetDatabase.LoadAssetAtPath<MissionDefinition>(EarthquakeMissionBuilder.AssetPath);     // opening a scene unloads assets
-        PlaceholderBaker.EnsureFolder(Folder);
-
-        var site = Survey(scene);
-        if (site == null) return "Cannot build: the map or its streets are missing from " + MabuhayGameplayBuilder.ScenePath + ".";
+        EarthquakeMissionBuilder.Build();
+        var site = Begin(QuakeRoute.Plan, out string why);
+        if (site == null) return why;
 
         Drain(site);
         Thin(site);
         Clear(site);
         Kerbs(site);
         Mark(site);
-        AssignMission(mission);
+        new GameObject("Quake Atmosphere").AddComponent<QuakeAtmosphere>().look = LightLook.Load("Earthquake");
+        AssignMission(EarthquakeMissionBuilder.AssetPath);
         if (VehicleImporter.Prefab("Tractor") == null) VehicleImporter.ImportAll();
         Edge(site);
         Physics.SyncTransforms();
@@ -113,28 +124,57 @@ public static class EarthquakeSceneBuilder
         QuakeStaging.Stage(site);
         QuakeStreet.Dress(site);
         QuakeRuins.Place(site);
+        Settle(site);
+        MarkOpenGround(site);
+        return Finish(site);
+    }
+
+    /// <summary>Opens the flood's map and saves it under the plan's own name. Null, and why, if that cannot be done.</summary>
+    internal static Site Begin(Plan plan, out string why)
+    {
+        why = null;
+        for (int i = 0; i < SceneManager.sceneCount; i++)
+            if (SceneManager.GetSceneAt(i).isDirty) { why = "Cannot build: scene '" + SceneManager.GetSceneAt(i).name + "' has unsaved changes. Save or discard them first."; return null; }
+        if (AssetDatabase.LoadAssetAtPath<SceneAsset>(MabuhayGameplayBuilder.ScenePath) == null) { why = "Cannot build: there is no " + MabuhayGameplayBuilder.ScenePath + "."; return null; }
+
+        var scene = EditorSceneManager.OpenScene(MabuhayGameplayBuilder.ScenePath, OpenSceneMode.Single);
+        // Under its own name before anything is changed: from here on nothing can be saved over the flood's scene.
+        if (!EditorSceneManager.SaveScene(scene, plan.scenePath) || scene.path != plan.scenePath) { why = "Cannot build: could not save " + plan.scenePath + "."; return null; }
+        Folder = plan.folder;
+        PlaceholderBaker.EnsureFolder(Folder);
+        var site = Survey(scene, plan);
+        if (site == null) why = "Cannot build: the map or its streets are missing from " + MabuhayGameplayBuilder.ScenePath + ".";
+        return site;
+    }
+
+    /// <summary>Once everything stands: people onto what is underfoot, the checks, and the ground they can walk on.</summary>
+    internal static void Settle(Site site)
+    {
         Physics.SyncTransforms();
         foreach (var n in Object.FindObjectsByType<Neighbour>(FindObjectsSortMode.None)) site.StepUp(n.transform);
         CheckClear(site);
-        site.notes.Add(MapFinisher.BakeNavMesh(site.map.gameObject, NavMeshPath, null));
-        MarkOpenGround(site);
-
-        EditorSceneManager.MarkSceneDirty(scene);
-        EditorSceneManager.SaveScene(scene);
-        AddToBuildSettings();
-        return string.Join("\n", site.notes) + "\n" + ScenePath + ": " + (new System.IO.FileInfo(ScenePath).Length / 1048576f).ToString("0.0") + " MB.";
+        site.notes.Add(MapFinisher.BakeNavMesh(site.map.gameObject, Folder + "/NavMesh.asset", null));
     }
 
-    internal static Site Survey(Scene scene)
+    /// <summary>Saves the scene, and says what was done.</summary>
+    internal static string Finish(Site site)
+    {
+        EditorSceneManager.MarkSceneDirty(site.scene);
+        EditorSceneManager.SaveScene(site.scene);
+        AddToBuildSettings(site.plan.scenePath);
+        return string.Join("\n", site.notes) + "\n" + site.plan.scenePath + ": " + (new System.IO.FileInfo(site.plan.scenePath).Length / 1048576f).ToString("0.0") + " MB.";
+    }
+
+    static Site Survey(Scene scene, Plan plan)
     {
         var settings = MabuhayGameplayBuilder.EnsureSettings();
         var map = scene.GetRootGameObjects().FirstOrDefault(g => g.name == "BarangayMock");
         var layout = settings.Layout;
-        var streets = QuakeRoute.Roads.ToDictionary(r => r.Key, r => Line(layout, r.Value));
+        var streets = plan.roads.ToDictionary(r => r.Key, r => Line(layout, r.Value));
         if (map == null || streets.Values.Any(s => s == null)) return null;
         return new Site
         {
-            scene = scene, settings = settings, layout = layout, map = map.transform, streets = streets,
+            scene = scene, plan = plan, settings = settings, layout = layout, map = map.transform, streets = streets,
             heights = AssetDatabase.LoadAssetAtPath<MapHeightField>(settings.generatedFolder + "/" + TerrainBuilder.FieldName)
         };
     }
@@ -166,7 +206,7 @@ public static class EarthquakeSceneBuilder
     // ------------------------------------------------------------------ taking away
 
     /// <summary>The flood, the storm, the boat, and what only makes sense round them.</summary>
-    static void Drain(Site site)
+    internal static void Drain(Site site)
     {
         foreach (var root in site.scene.GetRootGameObjects())
             if (FloodRoots.Contains(root.name)) Object.DestroyImmediate(root);
@@ -204,7 +244,7 @@ public static class EarthquakeSceneBuilder
     }
 
     /// <summary>The raised sidewalks are only drawn on the flood map, where they lie under water. Here people walk on them.</summary>
-    static void Kerbs(Site site)
+    internal static void Kerbs(Site site)
     {
         foreach (var f in site.map.GetComponentsInChildren<MeshFilter>(true))
             if (f.name.StartsWith("Sidewalks ") && f.GetComponent<Collider>() == null) f.gameObject.AddComponent<MeshCollider>().sharedMesh = f.sharedMesh;
@@ -212,7 +252,7 @@ public static class EarthquakeSceneBuilder
     }
 
     /// <summary>Drops what is too far from the route to be seen through the dust. Landmarks and everything in the protected areas stay.</summary>
-    static void Thin(Site site)
+    internal static void Thin(Site site)
     {
         int houses = 0, small = 0;
         void Sift(Transform group, float keep, ref int gone)
@@ -256,22 +296,20 @@ public static class EarthquakeSceneBuilder
 
     // ------------------------------------------------------------------ the mission's places
 
-    static void Mark(Site site)
+    internal static void Mark(Site site)
     {
         var anchors = new GameObject(AnchorsName).transform;
-        foreach (var (id, spot) in QuakeRoute.Residents.Select(k => (k.Key, k.Value)))
+        foreach (var (id, spot) in site.plan.residents.Select(k => (k.Key, k.Value)))
         {
             var anchor = New("Anchor_" + id, anchors);
             site.Place(anchor, spot);
             site.StepUp(anchor);
         }
         var places = new GameObject(PlacesName).transform;
-        foreach (var (name, spot) in QuakeRoute.Places.Select(k => (k.Key, k.Value)))
+        foreach (var (name, spot) in site.plan.places.Select(k => (k.Key, k.Value)))
             site.Place(New(name, places), spot);
 
-        var air = new GameObject("Quake Atmosphere").AddComponent<QuakeAtmosphere>();
-        air.look = LightLook.Load("Earthquake");
-        site.notes.Add(QuakeRoute.Residents.Count + " residents and " + QuakeRoute.Places.Count + " places marked.");
+        site.notes.Add(site.plan.residents.Count + " residents and " + site.plan.places.Count + " places marked.");
     }
 
     internal static Transform New(string name, Transform parent)
@@ -285,12 +323,12 @@ public static class EarthquakeSceneBuilder
     static void CheckClear(Site site)
     {
         CheckRoad(site);
-        foreach (var (name, spot) in QuakeRoute.Residents.Concat(QuakeRoute.Places.Where(p => p.Key.StartsWith("Start") || p.Key.StartsWith("Place"))).Concat(QuakeRoute.Set.Where(p => p.Key.EndsWith("_Out"))).Select(p => (p.Key, p.Value)))
+        foreach (var (name, spot) in site.plan.residents.Concat(site.plan.places.Where(p => p.Key.StartsWith("Start") || p.Key.StartsWith("Place"))).Concat(site.plan.set.Where(p => p.Key.EndsWith("_Out"))).Select(p => (p.Key, p.Value)))
         {
             Vector3 at = site.On(site.Flat(spot));
             foreach (var c in Physics.OverlapCapsule(at + Vector3.up * 0.6f, at + Vector3.up * 1.5f, 0.3f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
                 // Dodong is the one who does lie under his obstacle.
-                if (c.GetComponent<CharacterController>() == null && !(name == "dodong" && c.transform.root.name == "Obstacles")) { site.notes.Add("!! " + name + " stands in " + c.transform.root.name + "/" + (c.transform.parent != null ? c.transform.parent.name + "/" : "") + c.name); break; }
+                if (c.GetComponent<CharacterController>() == null && !(name == "dodong" && c.transform.root.name == "Obstacles") && !site.plan.indoors.Contains(name)) { site.notes.Add("!! " + name + " stands in " + c.transform.root.name + "/" + (c.transform.parent != null ? c.transform.parent.name + "/" : "") + c.name); break; }
         }
     }
 
@@ -354,7 +392,7 @@ public static class EarthquakeSceneBuilder
         }
         // Vehicles stop for people, so nobody may stand where they have to drive. People have no collider: they are measured.
         var people = Object.FindObjectsByType<Neighbour>(FindObjectsSortMode.None).Select(n => ("a neighbour", new Vector2(n.transform.position.x, n.transform.position.z)))
-            .Concat(QuakeRoute.Residents.Select(r => (r.Key, site.Flat(r.Value))));
+            .Concat(site.plan.residents.Select(r => (r.Key, site.Flat(r.Value))));
         foreach (var (who, at) in people)
         {
             float away = Enumerable.Range(0, road.Length - 1).Where(i => (road[i + 1] - road[i]).sqrMagnitude < 36f).Min(i => HandleUtility.DistancePointToLineSegment(at, new Vector2(road[i].x, road[i].z), new Vector2(road[i + 1].x, road[i + 1].z)));
@@ -362,10 +400,10 @@ public static class EarthquakeSceneBuilder
         }
     }
 
-    static void AssignMission(MissionDefinition mission)
+    internal static void AssignMission(string path)
     {
         var builder = Object.FindFirstObjectByType<MissionBuilder>();
-        builder.mission = mission;
+        builder.mission = AssetDatabase.LoadAssetAtPath<MissionDefinition>(path);
         EditorUtility.SetDirty(builder);
     }
 
@@ -373,7 +411,7 @@ public static class EarthquakeSceneBuilder
     /// Flat ground from the end of the map to the horizon, where the levee was, and walls nobody sees well outside the route, so
     /// the player cannot walk out of the part of the map that is kept.
     /// </summary>
-    static void Edge(Site site)
+    internal static void Edge(Site site)
     {
         var root = new GameObject("World Edge").transform;
         var inner = MabuhayLevelBuilder.EdgeAreaWorld(site.settings, site.layout);
@@ -414,17 +452,20 @@ public static class EarthquakeSceneBuilder
     {
         var points = new List<Vector2>();
         foreach (var (way, street) in site.streets)
-            for (float s = 0f; s <= QuakeRoute.Used(way, street.Length); s += 5f) points.Add(street.At(s));
+        {
+            var (from, to) = site.plan.used(way, street.Length);
+            for (float s = from; s <= to; s += 5f) points.Add(street.At(s));
+        }
         var r = MapGeometry.BoundsOf(points);
         return Rect.MinMaxRect(r.xMin - Planted, r.yMin - Planted, r.xMax + Planted, r.yMax + Planted);
     }
 
     /// <summary>Takes the houses, walls and plants off the lots the mission stands on. The walls are one mesh a tile: a copy is cut.</summary>
-    static void Clear(Site site)
+    internal static void Clear(Site site)
     {
         bool InLot(Vector2 p, float grow)
         {
-            foreach (var lot in QuakeRoute.Lots)
+            foreach (var lot in site.plan.lots)
             {
                 var street = site.streets[lot.way];
                 float middle = (lot.from + lot.to) * 0.5f;
@@ -503,7 +544,7 @@ public static class EarthquakeSceneBuilder
     /// The builder of the flood's map left the plants out wherever the flood hid the ground, which in a dry barangay is most of it.
     /// The ground round the route is planted again for dry land. What grew in the protected areas and outside that part is put back as it was.
     /// </summary>
-    static void Plant(Site site)
+    internal static void Plant(Site site)
     {
         var area = PlayArea(site);
         var kept = new List<(Vector4 at, float height, float size)>();
@@ -532,15 +573,15 @@ public static class EarthquakeSceneBuilder
 
     /// <summary>Where the camps stand and people come and go: no tall grass through the tents.</summary>
     static bool Trodden(Site site, Vector2 p) =>
-        new[] { ("Place_Medical", 9f), ("Start", 5f), ("Place_Field", 12f) }.Any(c => (site.Flat(QuakeRoute.Places[c.Item1]) - p).sqrMagnitude < c.Item2 * c.Item2);
+        site.plan.trodden.Any(c => (site.Flat(site.plan.places[c.place]) - p).sqrMagnitude < c.radius * c.radius);
 
     /// <summary>The scene has to be in Build Settings to be loaded by name.</summary>
-    static void AddToBuildSettings()
+    static void AddToBuildSettings(string path)
     {
         var scenes = EditorBuildSettings.scenes.ToList();
-        if (scenes.Any(s => s.path == ScenePath && s.enabled)) return;
-        scenes.RemoveAll(s => s.path == ScenePath);
-        scenes.Add(new EditorBuildSettingsScene(ScenePath, true));
+        if (scenes.Any(s => s.path == path && s.enabled)) return;
+        scenes.RemoveAll(s => s.path == path);
+        scenes.Add(new EditorBuildSettingsScene(path, true));
         EditorBuildSettings.scenes = scenes.ToArray();
     }
 }

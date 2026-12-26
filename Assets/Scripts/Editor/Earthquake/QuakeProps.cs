@@ -12,7 +12,7 @@ using UnityEngine;
 /// </summary>
 public sealed class QuakeProps
 {
-    const string Generated = EarthquakeSceneBuilder.Folder;
+    static string Generated => EarthquakeSceneBuilder.Folder;
     const int Side = 4;
     // Muted, as the art bible asks: the bright colours are kept for people, danger and safety.
     static readonly string[] Sheet =
@@ -30,7 +30,8 @@ public sealed class QuakeProps
 
     static Material Paint()
     {
-        string path = Generated + "/Props_Palette.png", mat = Generated + "/Props_Paint.mat";
+        // One sheet and one material for every mission on land.
+        string own = QuakeRoute.Plan.folder, path = own + "/Props_Palette.png", mat = own + "/Props_Paint.mat";
         if (shared != null) return shared;
         var tex = new Texture2D(Side, Side, TextureFormat.RGB24, false);
         for (int i = 0; i < Sheet.Length; i++) tex.SetPixel(i % Side, i / Side, Hex(Sheet[i]));

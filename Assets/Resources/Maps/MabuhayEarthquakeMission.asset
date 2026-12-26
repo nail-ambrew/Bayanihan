@@ -85,6 +85,9 @@ MonoBehaviour:
     hospital.
   - Fire truck for fires, tractor for debris, ambulance for the hurt.
   - Watch for loose debris and an aftershock.
+  hydrantAt: on Hebron Street
+  ridesNote: The ambulance and the fire truck can take them.
+  debrisSign: watch for trickling dust
   fireStrength: 0
   spreadSeconds: 150
   carryInArms: 0

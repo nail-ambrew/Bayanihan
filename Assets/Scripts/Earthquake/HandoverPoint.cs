@@ -12,6 +12,8 @@ public class HandoverPoint : MonoBehaviour
 {
     [Tooltip("Red goes to the hospital, Yellow to the medical station, Green to the field.")]
     public Triage takes = Triage.Green;
+    [Tooltip("This mission has one place for everybody: any tag is right here.")]
+    public bool takesAll;
     [Tooltip("As the prompts call it.")]
     public string displayName = "the evacuation area";
     [Tooltip("One word for the marker and the map.")]
@@ -61,9 +63,12 @@ public class HandoverPoint : MonoBehaviour
     /// <summary>The place that takes this tag, or null.</summary>
     public static HandoverPoint For(Triage tag)
     {
-        foreach (var h in All) if (h.takes == tag) return h;
+        foreach (var h in All) if (h.Takes(tag)) return h;
         return null;
     }
+
+    /// <summary>Somebody with this tag is given over here.</summary>
+    public bool Takes(Triage tag) => takesAll || takes == tag;
 
     public float DistanceTo(Vector3 p) => Vector3.ProjectOnPlane(p - transform.position, Vector3.up).magnitude;
 

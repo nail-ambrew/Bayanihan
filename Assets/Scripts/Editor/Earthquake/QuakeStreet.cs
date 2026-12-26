@@ -16,10 +16,16 @@ public static class QuakeStreet
 
     static EarthquakeSceneBuilder.Site site;
 
-    public static void Dress(EarthquakeSceneBuilder.Site at)
+    /// <summary>What <see cref="Put"/>, <see cref="Prop"/> and the neighbours are put into from now on.</summary>
+    internal static void Use(EarthquakeSceneBuilder.Site at)
     {
         site = at;
         folk = 0;
+    }
+
+    public static void Dress(EarthquakeSceneBuilder.Site at)
+    {
+        Use(at);
         var root = new GameObject("Quake Street").transform;
         Camps(root);
         Road(root);
@@ -32,7 +38,7 @@ public static class QuakeStreet
     }
 
     /// <summary>A place on the ground for something to stand on. Null (with a warning) in a protected area.</summary>
-    static Transform Put(Transform root, string name, QuakeRoute.Spot at, bool loose = false)
+    internal static Transform Put(Transform root, string name, QuakeRoute.Spot at, bool loose = false)
     {
         if (!loose && site.Protected(site.Flat(at))) { Debug.LogWarning("QuakeStreet: " + name + " would stand on protected ground and was left out."); return null; }
         var t = EarthquakeSceneBuilder.New(name, root);
@@ -40,7 +46,7 @@ public static class QuakeStreet
         return t;
     }
 
-    static void Prop(Transform root, string prefab, QuakeRoute.Spot at, float scale = 1f)
+    internal static void Prop(Transform root, string prefab, QuakeRoute.Spot at, float scale = 1f)
     {
         var asset = AssetDatabase.LoadAssetAtPath<GameObject>(Props + prefab + ".prefab");
         if (asset == null) { Debug.LogWarning("QuakeStreet: there is no " + prefab + "."); return; }
@@ -109,10 +115,10 @@ public static class QuakeStreet
     }
 
     /// <summary>Who the neighbours are: nobody in orange, which is kept for residents and rescuers, and no resident twice.</summary>
-    static readonly string[] Folk = { "C16", "C26", "C09", "C27", "C30", "C08", "C03", "C07" };
+    internal static readonly string[] Folk = { "C16", "C26", "C09", "C27", "C30", "C08", "C03", "C07" };
     static int folk;
 
-    static void Seated(Transform on, string id, Vector3 at, float yaw)
+    internal static void Seated(Transform on, string id, Vector3 at, float yaw)
     {
         var n = new GameObject("Neighbour", typeof(Neighbour)).GetComponent<Neighbour>();
         n.transform.SetParent(on, false);
@@ -373,7 +379,7 @@ public static class QuakeStreet
 
     static AudioClip Clip(string name)
     {
-        var own = AssetDatabase.LoadAssetAtPath<AudioClip>(AudioFolder + name + ".wav");
+        var own = AssetDatabase.LoadAssetAtPath<AudioClip>(AudioFolder + name + ".wav") ?? AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/Fire/" + name + ".wav");
         if (own != null) return own;
         // The four the intro already has.
         var found = AssetDatabase.FindAssets(name + " t:AudioClip").Select(AssetDatabase.GUIDToAssetPath).FirstOrDefault(p => System.IO.Path.GetFileNameWithoutExtension(p) == name);
@@ -381,10 +387,11 @@ public static class QuakeStreet
         return found != null ? AssetDatabase.LoadAssetAtPath<AudioClip>(found) : null;
     }
 
-    static void Sounds()
+    /// <summary>The sounds of the scene. A mission's own set goes on top of the ones they all share.</summary>
+    internal static void Sounds(string folder = AudioFolder, Dictionary<QuakeSound, string[]> more = null)
     {
         // One channel, since they are heard from a place; the long ones packed, the short ones ready at once.
-        foreach (var path in AssetDatabase.FindAssets("t:AudioClip", new[] { AudioFolder.TrimEnd('/') }).Select(AssetDatabase.GUIDToAssetPath))
+        foreach (var path in AssetDatabase.FindAssets("t:AudioClip", new[] { folder.TrimEnd('/') }).Select(AssetDatabase.GUIDToAssetPath))
         {
             var import = (AudioImporter)AssetImporter.GetAtPath(path);
             if (import.forceToMono) continue;
@@ -398,6 +405,6 @@ public static class QuakeStreet
             import.SaveAndReimport();
         }
         var s = new GameObject("Quake Sounds", typeof(QuakeSounds)).GetComponent<QuakeSounds>();
-        foreach (var c in Clips) s.entries.Add(new QuakeSounds.Entry { sound = c.Key, clips = c.Value.Select(Clip).Where(x => x != null).ToArray() });
+        foreach (var c in more == null ? Clips : Clips.Concat(more)) s.entries.Add(new QuakeSounds.Entry { sound = c.Key, clips = c.Value.Select(Clip).Where(x => x != null).ToArray() });
     }
 }

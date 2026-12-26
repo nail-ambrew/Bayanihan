@@ -54,6 +54,9 @@ public static class FireMissionBuilder
             "Left alone, the fire takes the next unit after 2:30."
         };
 
+        d.hydrantAt = "across the road from the row";
+        d.ridesNote = "The short cut to the hall is the footpath west of the row.";
+        d.debrisSign = "watch for sparks and listen for a crackle";
         d.onLand = true;
         d.quakeStrength = 0f;
         d.aftershockAt = 0f;

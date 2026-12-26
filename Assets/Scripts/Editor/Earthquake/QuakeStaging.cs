@@ -14,9 +14,18 @@ public static class QuakeStaging
 
     public static void Stage(EarthquakeSceneBuilder.Site site)
     {
-        var places = GameObject.Find(EarthquakeSceneBuilder.PlacesName).transform;
-        Transform Place(string name) => places.Find(name);
+        Crew(site, "Tractor", "Ambulance", "FireTruck");
+        Handovers(site, Place);
+        Obstacles(site);
+        Rough(site);
+    }
 
+    /// <summary>A place of the mission, by its name.</summary>
+    internal static Transform Place(string name) => GameObject.Find(EarthquakeSceneBuilder.PlacesName).transform.Find(name);
+
+    /// <summary>The two rescuers, the mission's parts beside the RescueManager, the vehicles where they are parked, and the hydrant.</summary>
+    internal static LandMission Crew(EarthquakeSceneBuilder.Site site, params string[] names)
+    {
         // ---- the crew
         var rescuer = new GameObject("Rescuer", typeof(CharacterController), typeof(FootRescuer));
         rescuer.transform.SetPositionAndRotation(Place("Start").position + Vector3.up * 0.05f, Place("Start").rotation);
@@ -35,23 +44,23 @@ public static class QuakeStaging
 
         // ---- the vehicles
         var vehicles = new GameObject("Vehicles").transform;
-        foreach (var name in new[] { "Tractor", "Ambulance", "FireTruck" })
+        foreach (var name in names)
         {
             var v = (GameObject)PrefabUtility.InstantiatePrefab(VehicleImporter.Prefab(name), vehicles);
             v.transform.SetPositionAndRotation(Place("Park_" + name).position, Place("Park_" + name).rotation);
         }
         Model(RoadKit + "Props/FireHydrant.glb", Place("Hydrant"), Vector3.zero, 0f, true);
-
-        Handovers(site, Place);
-        Obstacles(site);
-        Rough(site);
+        return land;
     }
 
     /// <summary>The middle of every street of the mission, a point each four metres: where a stuck vehicle is put back.</summary>
     static IEnumerable<Vector3> RoadPoints(EarthquakeSceneBuilder.Site site)
     {
         foreach (var (way, street) in site.streets)
-            for (float s = 2f, end = QuakeRoute.Used(way, street.Length); s <= end - 2f; s += 4f) yield return site.On(street.At(s));
+        {
+            var (from, to) = site.plan.used(way, street.Length);
+            for (float s = from + 2f; s <= to - 2f; s += 4f) yield return site.On(street.At(s));
+        }
     }
 
     // ------------------------------------------------------------------ where people are given over
@@ -88,7 +97,7 @@ public static class QuakeStaging
         exit.inside.localPosition = new Vector3(0f, 0f, -4.2f);
     }
 
-    static HandoverPoint Point(Transform at, Triage takes, string says, string shortly, int spots)
+    internal static HandoverPoint Point(Transform at, Triage takes, string says, string shortly, int spots)
     {
         var go = new GameObject("Handover " + shortly, typeof(RegistrationDesk), typeof(HandoverPoint));
         go.transform.SetPositionAndRotation(at.position, at.rotation);
@@ -106,7 +115,7 @@ public static class QuakeStaging
         return h;
     }
 
-    static Neighbour Staff(Transform by, string id, Vector3 local)
+    internal static Neighbour Staff(Transform by, string id, Vector3 local)
     {
         var n = new GameObject("Volunteer", typeof(Neighbour)).GetComponent<Neighbour>();
         n.transform.SetParent(by, false);
@@ -194,14 +203,14 @@ public static class QuakeStaging
         tree.grab.localPosition = new Vector3(0f, 0.9f, 0f);
     }
 
-    static T Make<T>(EarthquakeSceneBuilder.Site site, Transform root, string name, QuakeRoute.Spot at) where T : Component
+    internal static T Make<T>(EarthquakeSceneBuilder.Site site, Transform root, string name, QuakeRoute.Spot at) where T : Component
     {
         var t = EarthquakeSceneBuilder.New(name, root);
         site.Place(t, at);
         return t.gameObject.AddComponent<T>();
     }
 
-    static Transform Out(EarthquakeSceneBuilder.Site site, Transform of, QuakeRoute.Spot at)
+    internal static Transform Out(EarthquakeSceneBuilder.Site site, Transform of, QuakeRoute.Spot at)
     {
         var t = EarthquakeSceneBuilder.New("Come out to", of);
         site.Place(t, at);
@@ -221,7 +230,7 @@ public static class QuakeStaging
         return l;
     }
 
-    static GameObject Piece(string prefab, Transform on, Vector3 at, Vector3 turn, float scale)
+    internal static GameObject Piece(string prefab, Transform on, Vector3 at, Vector3 turn, float scale)
     {
         var go = (GameObject)PrefabUtility.InstantiatePrefab(VehicleImporter.Prefab(prefab), on);
         go.transform.localPosition = at;
@@ -231,7 +240,7 @@ public static class QuakeStaging
     }
 
     /// <summary>Down until its lowest edge is just in the ground.</summary>
-    static void Rest(GameObject piece, float ground)
+    internal static void Rest(GameObject piece, float ground)
     {
         float low = piece.GetComponentsInChildren<Renderer>().Min(r => r.bounds.min.y);
         piece.transform.position += Vector3.up * (ground - 0.04f - low);
