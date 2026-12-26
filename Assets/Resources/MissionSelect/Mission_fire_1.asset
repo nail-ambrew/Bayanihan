@@ -15,5 +15,5 @@ MonoBehaviour:
   id: fire_1
   displayName: MISSION 1
   image: {fileID: 0}
-  scene: 
-  mapId: 
+  scene: Loadout
+  mapId: mabuhay_fire

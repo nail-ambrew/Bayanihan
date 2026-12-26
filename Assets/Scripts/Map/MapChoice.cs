@@ -50,6 +50,11 @@ public static class MapChoice
     public const string QuakeScene = "MabuhayEarthquake";
     public const string QuakeMissionResource = "Maps/MabuhayEarthquakeMission";
 
+    /// <summary>Fire Mission 1: the same barangay, dry, with a row of rooms on fire.</summary>
+    public const string FireId = "mabuhay_fire";
+    public const string FireScene = "MabuhayFire";
+    public const string FireMissionResource = "Maps/MabuhayFireMission";
+
     static readonly List<PlayableMap> all = new List<PlayableMap>
     {
         new PlayableMap(MabuhayId, "Mabuhay · Carmona, Cavite", "The real barangay, from OpenStreetMap", MabuhayScene, MabuhayMissionResource),
@@ -59,7 +64,8 @@ public static class MapChoice
     // Missions with one map of their own, picked on the Mission screen. They are not offered in the loadout's map selector.
     static readonly List<PlayableMap> ownMaps = new List<PlayableMap>
     {
-        new PlayableMap(QuakeId, "Mabuhay · Earthquake", "The real barangay, after an earthquake", QuakeScene, QuakeMissionResource)
+        new PlayableMap(QuakeId, "Mabuhay · Earthquake", "The real barangay, after an earthquake", QuakeScene, QuakeMissionResource),
+        new PlayableMap(FireId, "Mabuhay · Fire", "The real barangay, with a row of rooms on fire", FireScene, FireMissionResource)
     };
 
     static PlayableMap selected;

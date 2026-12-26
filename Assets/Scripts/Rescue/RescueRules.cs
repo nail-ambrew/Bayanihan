@@ -27,6 +27,8 @@ public class RescueRules
     public float drainFire = 0.10f;
     public float drainBehindDebris = 0.04f;
     public float drainPinned = 0.05f;
+    [Tooltip("In a room with smoke drifting in, and in a house on fire. Twice that while the very room is alight (FireGround).")]
+    public float drainInSmoke = 0.04f, drainBurningRoom = 0.06f;
     [Tooltip("Treated with the Botika and still waiting (missions on land).")]
     public float treatedFactor = 0.35f;
     [Tooltip("Children tire and chill faster.")]
@@ -88,6 +90,8 @@ public class RescueRules
             case Situation.Fire:      rate = drainFire;      break;
             case Situation.BehindDebris: rate = drainBehindDebris; break;
             case Situation.Pinned:    rate = drainPinned;    break;
+            case Situation.InSmoke:   rate = drainInSmoke;   break;
+            case Situation.BurningRoom: rate = drainBurningRoom; break;
             default:                  rate = drainRooftop;   break;
         }
 

@@ -74,6 +74,20 @@ public class EarthquakeFlowTests
     }
 
     [UnityTest]
+    public IEnumerator Fire_gets_its_five_items_and_the_earthquake_keeps_its_six()
+    {
+        yield return Pick("FIRE", 1);
+        Assert.AreEqual(MapChoice.FireId, MapChoice.Selected.id);
+        Assert.IsTrue(MissionDefinition.Current.onLand);
+        foreach (var item in new[] { "Mask", "Crowbar", "Radio", "Flashlight" }) CollectionAssert.Contains(Cards(), item);
+        foreach (var item in new[] { "Stretcher", "Wedge", "Wrench", "Floatie", "Rope" }) CollectionAssert.DoesNotContain(Cards(), item);
+
+        yield return Pick("EARTHQUAKE", 1);
+        foreach (var item in new[] { "Mask", "Crowbar" }) CollectionAssert.DoesNotContain(Cards(), item);
+        CollectionAssert.Contains(Cards(), "Stretcher");
+    }
+
+    [UnityTest]
     [Timeout(180000)]
     public IEnumerator Launch_opens_the_street_and_the_flood_still_opens_the_flood()
     {

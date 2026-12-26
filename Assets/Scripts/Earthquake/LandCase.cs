@@ -34,6 +34,8 @@ public class LandCase : MonoBehaviour
     [Tooltip("The id of whoever carries this one.")]
     public string carriedBy;
     public VehicleKind vehicles;
+    [Tooltip("The crew has to carry them.")]
+    public bool overcome;
     public string note, call;
     [Tooltip("What a check shows (ResidentSpec.signs). Empty = the quick check.")]
     public string[] signs = new string[0];

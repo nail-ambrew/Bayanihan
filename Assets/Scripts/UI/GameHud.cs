@@ -565,7 +565,8 @@ public class GameHud : MonoBehaviour
                 var s = r.survivor;
                 if (s != null && s.situation.OnLand())
                     return s.IsCritical && HasTag(s, out _) ? "CRITICAL" : s.situation == Situation.Fire ? "FIRE" : s.situation == Situation.BehindDebris ? "TRAPPED" :
-                           s.situation == Situation.Pinned ? "PINNED" : s.situation == Situation.AtHome ? "AT HOME" : "OUTSIDE";
+                           s.situation == Situation.Pinned ? "PINNED" : s.situation == Situation.AtHome ? "AT HOME" : s.situation == Situation.InSmoke ? "SMOKE" :
+                           s.situation == Situation.BurningRoom ? "FIRE" : "OUTSIDE";
                 return s != null && s.IsCritical ? "CRITICAL" : r.situation == Situation.Rooftop ? "ROOF" :
                        r.situation == Situation.Clinging ? "POST" : r.situation == Situation.Trapped ? "DEBRIS" : "WATER";
         }
@@ -1335,6 +1336,8 @@ public class GameHud : MonoBehaviour
                 if (s.NeedsStretcher) ShowNeed(n++, RescueItemId.Stretcher);
                 if ((s.needs & Need.Wedge) != 0) ShowNeed(n++, RescueItemId.Wedge);
                 if ((s.needs & Need.Radio) != 0 && n < 3) ShowNeed(n++, RescueItemId.Radio);
+                if ((s.needs & Need.Crowbar) != 0 && Obstacle.Holding(s.GetComponent<LandCase>().id) is JammedDoor) ShowNeed(n++, RescueItemId.Crowbar);
+                if ((s.needs & Need.Mask) != 0 && n < 3) ShowNeed(n++, RescueItemId.Mask);
             }
             for (int i = n; i < needIcons.Count; i++) needIcons[i].gameObject.SetActive(false);
 
@@ -1401,6 +1404,7 @@ public class GameHud : MonoBehaviour
                 case Situation.Trapped:   // two planks across each other
                     return TouchControls.Glyph("debris", new[] { new Vector2(0.05f, 0.2f), new Vector2(0.95f, 0.66f), new Vector2(0.95f, 0.86f),
                         new Vector2(0.05f, 0.4f), new Vector2(0.05f, 0.66f), new Vector2(0.95f, 0.2f), new Vector2(0.95f, 0.4f), new Vector2(0.05f, 0.86f) });
+                case Situation.BurningRoom:
                 case Situation.Fire:      // a flame
                     return TouchControls.Glyph("flame", new[] { new Vector2(0.52f, 0.98f), new Vector2(0.60f, 0.72f), new Vector2(0.74f, 0.80f), new Vector2(0.88f, 0.44f),
                         new Vector2(0.80f, 0.16f), new Vector2(0.56f, 0.02f), new Vector2(0.62f, 0.26f), new Vector2(0.48f, 0.40f), new Vector2(0.40f, 0.18f), new Vector2(0.42f, 0.02f),
@@ -1409,6 +1413,7 @@ public class GameHud : MonoBehaviour
                     return TouchControls.Glyph("person", new[] { new Vector2(0.40f, 0.98f), new Vector2(0.60f, 0.98f), new Vector2(0.64f, 0.78f), new Vector2(0.54f, 0.70f), new Vector2(0.80f, 0.62f),
                         new Vector2(0.80f, 0.32f), new Vector2(0.66f, 0.32f), new Vector2(0.64f, 0.02f), new Vector2(0.36f, 0.02f), new Vector2(0.34f, 0.32f), new Vector2(0.20f, 0.32f),
                         new Vector2(0.20f, 0.62f), new Vector2(0.46f, 0.70f), new Vector2(0.36f, 0.78f) });
+                case Situation.InSmoke:
                 case Situation.AtHome: goto case Situation.Rooftop;
                 case Situation.BehindDebris:
                 case Situation.Pinned: goto case Situation.Trapped;
@@ -1493,6 +1498,8 @@ public class GameHud : MonoBehaviour
                 if (s.NeedsStretcher) ShowNeed(n++, RescueItemId.Stretcher);
                 if ((s.needs & Need.Wedge) != 0) ShowNeed(n++, RescueItemId.Wedge);
                 if ((s.needs & Need.Radio) != 0 && n < 3) ShowNeed(n++, RescueItemId.Radio);
+                if ((s.needs & Need.Crowbar) != 0 && Obstacle.Holding(s.GetComponent<LandCase>().id) is JammedDoor) ShowNeed(n++, RescueItemId.Crowbar);
+                if ((s.needs & Need.Mask) != 0 && n < 3) ShowNeed(n++, RescueItemId.Mask);
             }
             for (int i = n; i < needIcons.Count; i++) needIcons[i].gameObject.SetActive(false);
 
@@ -1506,6 +1513,7 @@ public class GameHud : MonoBehaviour
                            s.situation == Situation.Clinging ? "clinging to a post" :
                            s.situation == Situation.Fire ? "behind a fire" : s.situation == Situation.BehindDebris ? "behind a blocked door" :
                            s.situation == Situation.Pinned ? "pinned or cut off" : s.situation == Situation.AtHome ? "at the door" :
+                           s.situation == Situation.InSmoke ? "in a smoky room" : s.situation == Situation.BurningRoom ? "in the burning house" :
                            s.situation == Situation.Outdoors ? "outside" : "in the water";
             if (s.IsCritical && tagged) place = "CRITICAL · " + place;
             else if (s.RequiresLine && !s.LineDelivered) place += " · line (" + InputHelper.Key("T", "THROW") + ")";

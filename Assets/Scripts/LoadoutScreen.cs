@@ -5,7 +5,7 @@ using UnityEngine;
 using UnityEngine.UI;
 
 /// <summary>
-/// The pre-mission screen, as in the Figma "Loadout" frame: the Equipment grid on the left (six items), the Loadout on
+/// The pre-mission screen, as in the Figma "Loadout" frame: the Equipment grid on the left (five or six items), the Loadout on
 /// the right (four numbered slots), Dispatch and Objectives under the slots, and RECOMMENDED PACK / CLEAR / LAUNCH.
 /// Tapping an item packs it into the next free slot, tapping it again (or its slot) takes it out.
 ///
@@ -141,10 +141,10 @@ public class LoadoutScreen : MonoBehaviour
         Add(needs, m.CountNeeding(Need.Stretcher), "cannot walk (Stretcher)");
         Add(needs, m.CountNeeding(Need.Wedge), "is pinned under a wall (Wedge)");
         Add(needs, m.CountNeeding(Need.Radio), "is behind a live line (Radio)");
+        Add(needs, m.CountNeeding(Need.Mask), "are in the smoke (Mask)");
+        Add(needs, m.CountNeeding(Need.Crowbar), "is behind a jammed door (Crowbar)");
         if (needs.Count > 0) lines.Add(string.Join(", ", needs) + ".");
-        lines.Add("Green tags go to the evacuation area, Yellow to the medical station, Red to the hospital.");
-        lines.Add("Fire truck for fires, tractor for debris, ambulance for the hurt.");
-        lines.Add("Watch for loose debris and an aftershock.");
+        lines.AddRange(m.objectives);
         lines.Add("Complete the mission within " + AfterActionReport.Clock(m.timeLimit) + ".");
         return "• " + string.Join("\n• ", lines);
     }
@@ -331,14 +331,18 @@ public class LoadoutScreen : MonoBehaviour
 
         var grid = UiKit.Rect("Grid", panel.transform);
         UiKit.Inset(grid, 12, 12, 12, 12);
-        var g = grid.gameObject.AddComponent<GridLayoutGroup>();
-        g.cellSize = new Vector2(117, CardH);
-        g.spacing = new Vector2(10, 12);
-        g.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
-        g.constraintCount = 3;
-        g.childAlignment = TextAnchor.MiddleCenter;
-
-        foreach (var id in Offered) cards.Add(BuildCard(grid, RescueItems.Get(id)));
+        // Rows of three; a shorter last row stands in the middle.
+        const int perRow = 3;
+        const float w = 117f, across = 10f, down = 12f;
+        int rows = (Offered.Count + perRow - 1) / perRow;
+        for (int i = 0; i < Offered.Count; i++)
+        {
+            var card = BuildCard(grid, RescueItems.Get(Offered[i]));
+            int row = i / perRow, inRow = Mathf.Min(perRow, Offered.Count - row * perRow);
+            UiKit.Place(card.back.rectTransform, UiKit.Center,
+                        new Vector2((i % perRow - (inRow - 1) * 0.5f) * (w + across), ((rows - 1) * 0.5f - row) * (CardH + down)), new Vector2(w, CardH));
+            cards.Add(card);
+        }
     }
 
     Card BuildCard(Transform parent, RescueItemDef def)

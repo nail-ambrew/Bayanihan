@@ -35,7 +35,7 @@ public class MissionDefinition : ScriptableObject
     public RescueRules rules = new RescueRules();
 
     [Header("Loadout (all empty = the boat missions' six items, and what RescueItems says of them)")]
-    [Tooltip("The six items offered, in the order of the cards.")]
+    [Tooltip("The items offered, five or six, in the order of the cards.")]
     public RescueItemId[] items = new RescueItemId[0];
     [Tooltip("What RECOMMENDED PACK picks.")]
     public RescueItemId[] recommended = new RescueItemId[0];
@@ -49,6 +49,16 @@ public class MissionDefinition : ScriptableObject
     [Tooltip("Mission seconds at which the aftershock begins (0 = none), and how long it lasts.")]
     public float aftershockAt;
     public float aftershockSeconds = 10f;
+    [Tooltip("Lines of the loadout's Objectives that belong to this mission: where each tag goes, what each vehicle is for, what to watch for.")]
+    public string[] objectives = new string[0];
+
+    [Header("Fire (missions on land)")]
+    [Tooltip("0 = no fire. 0.4 is a First Alarm fire in one house.")]
+    [Range(0f, 1f)] public float fireStrength;
+    [Tooltip("Left alone, the fire takes the next house after this long (seconds).")]
+    public float spreadSeconds = 150f;
+    [Tooltip("There is no Stretcher in this mission: whoever cannot walk is carried in the crew's arms.")]
+    public bool carryInArms;
     [Tooltip("Lines for the loading screen. Empty = the boat missions' tips.")]
     [TextArea(1, 2)] public string[] tips = new string[0];
     [Tooltip("The last line of the report: something true to take home.")]
@@ -147,10 +157,12 @@ public class MissionDefinition : ScriptableObject
         AddCount(where, Count(Situation.Rooftop), "on rooftops");
         AddCount(where, Count(Situation.Trapped), "trapped behind debris");
         AddCount(where, Count(Situation.Outdoors), "in the open");
-        AddCount(where, Count(Situation.AtHome), "in damaged homes");
+        AddCount(where, Count(Situation.AtHome), fireStrength > 0f ? "cut off at home" : "in damaged homes");
         AddCount(where, Count(Situation.Fire), "behind a kitchen fire");
         AddCount(where, Count(Situation.BehindDebris), "behind a jammed door");
         AddCount(where, Count(Situation.Pinned), "pinned or cut off");
+        AddCount(where, Count(Situation.BurningRoom), "in the burning house");
+        AddCount(where, Count(Situation.InSmoke), "in smoky rooms");
         if (where.Count > 0) sb.AppendLine("• " + string.Join(", ", where));
 
         var gear = new List<string>();
@@ -160,6 +172,8 @@ public class MissionDefinition : ScriptableObject
         AddCount(gear, CountNeeding(Need.Stretcher), "need a Stretcher");
         AddCount(gear, CountNeeding(Need.Wedge), "need a Wedge");
         AddCount(gear, CountNeeding(Need.Radio), "behind a live line, need a Radio");
+        AddCount(gear, CountNeeding(Need.Mask), "in smoke, need a Mask");
+        AddCount(gear, CountNeeding(Need.Crowbar), "behind a jammed door, need a Crowbar");
         if (gear.Count > 0) sb.AppendLine("• " + string.Join(" · ", gear));
 
         if (reports != null)

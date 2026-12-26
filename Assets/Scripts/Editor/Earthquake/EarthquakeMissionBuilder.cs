@@ -51,6 +51,13 @@ public static class EarthquakeMissionBuilder
             "Expect an aftershock. Stop, and hold on."
         };
 
+        d.objectives = new[]
+        {
+            "Green tags go to the evacuation area, Yellow to the medical station, Red to the hospital.",
+            "Fire truck for fires, tractor for debris, ambulance for the hurt.",
+            "Watch for loose debris and an aftershock."
+        };
+
         d.onLand = true;
         d.quakeStrength = 0.5f;
         d.timeLimit = 1080f;

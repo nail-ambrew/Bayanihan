@@ -323,6 +323,25 @@ public class VisualCaptureTests
         MabuhayTestHelpers.Restore();
     }
 
+    /// <summary>The two land missions' loadouts, packed: the fire's five cards and the earthquake's six.</summary>
+    [UnityTest, Timeout(300000)]
+    public IEnumerator Land_loadouts()
+    {
+        foreach (string map in new[] { MapChoice.FireId, MapChoice.QuakeId })
+        {
+            Time.timeScale = 1f;
+            LoadoutState.Clear();
+            MapChoice.Select(map);
+            yield return SceneManager.LoadSceneAsync(SceneFlow.Loadout, LoadSceneMode.Single);
+            yield return WaitSeconds(1f);
+            foreach (var b in Object.FindObjectsByType<UnityEngine.UI.Button>(FindObjectsSortMode.None)) if (b.name == "Button_RECOMMENDED_PACK") b.onClick.Invoke();
+            yield return WaitSeconds(4f);
+            yield return WithUi(Path.Combine(Folder(), "screen_loadout_" + map + Phone + ".png"));
+        }
+        MapChoice.Reset();
+        LoadoutState.Clear();
+    }
+
     /// <summary>The menu's pages, the swimmer's view, the pause menu and the end screen.</summary>
     [UnityTest, Timeout(600000)]
     public IEnumerator Pages()

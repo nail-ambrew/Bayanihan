@@ -63,6 +63,10 @@ public class ReportInput
     public Func<RescueItemId, bool> isPacked = id => true;
     /// <summary>A mission on foot and with vehicles: no boat, hull, swims or lines in the words.</summary>
     public bool onLand;
+    /// <summary>People who cannot walk are carried in arms here, not on a stretcher.</summary>
+    public bool carryInArms;
+    /// <summary>What became of the houses and the water in a fire, one line each. Null in the other missions.</summary>
+    public IReadOnlyList<string> fireGround;
     /// <summary>What the crew decided on land. Null on the water.</summary>
     public CrewDecisions crew;
     /// <summary>One line of real advice that ends the report. Empty = none.</summary>
@@ -98,6 +102,12 @@ public static class AfterActionReport
 
         sections.Add(ScoreSection(input));
         sections.Add(Priority(input));
+        if (input.fireGround != null)
+        {
+            var fire = new ReportSection("THE FIRE", 1);
+            foreach (string line in input.fireGround) fire.Add(line);
+            sections.Add(fire);
+        }
         var decisions = Decisions(input);
         if (decisions != null) sections.Add(decisions);
         sections.Add(Safety(input));
@@ -178,7 +188,7 @@ public static class AfterActionReport
                     s.AddResident(name + (i.onLand ? " - handed over, not registered" : " - at the hall, not registered"), ReportTone.Warning, r.tagWhenPickedUp);
                     break;
                 default:
-                    s.AddResident(name + " - " + WhyNot(r, i.isPacked, i.onLand), ReportTone.Bad, r.endTag);
+                    s.AddResident(name + " - " + WhyNot(r, i.isPacked, i.onLand, i.carryInArms), ReportTone.Bad, r.endTag);
                     break;
             }
         }
@@ -196,15 +206,17 @@ public static class AfterActionReport
     }
 
     /// <summary>Why somebody was not got out: what the pack lacked, a wire left live, or just not enough time.</summary>
-    public static string WhyNot(ResidentRecord r, Func<RescueItemId, bool> isPacked, bool onLand = false)
+    public static string WhyNot(ResidentRecord r, Func<RescueItemId, bool> isPacked, bool onLand = false, bool carryInArms = false)
     {
         var missing = new List<string>();
         if ((r.needs & Need.Lifebuoy) != 0 && !isPacked(RescueItemId.Lifebuoy)) missing.Add("a Floatie");
         if ((r.needs & Need.Rope) != 0 && !isPacked(RescueItemId.Rope)) missing.Add("a Rope");
         if (((r.needs & Need.FirstAid) != 0 || (r.endCritical && !onLand)) && !isPacked(RescueItemId.FirstAid)) missing.Add("a First-Aid Kit");
-        if (((r.needs & Need.Stretcher) != 0 || (r.endCritical && onLand)) && !isPacked(RescueItemId.Stretcher)) missing.Add("a Stretcher");
+        if (((r.needs & Need.Stretcher) != 0 || (r.endCritical && onLand && !carryInArms)) && !isPacked(RescueItemId.Stretcher)) missing.Add("a Stretcher");
         if ((r.needs & Need.Wedge) != 0 && !isPacked(RescueItemId.Wedge)) missing.Add("a Kalso");
         if ((r.needs & Need.Radio) != 0 && !isPacked(RescueItemId.Radio)) missing.Add("a Radio");
+        if ((r.needs & Need.Mask) != 0 && !isPacked(RescueItemId.Mask)) missing.Add("a Maskara");
+        if ((r.needs & Need.Crowbar) != 0 && !isPacked(RescueItemId.Crowbar)) missing.Add("a Bareta");
         if (missing.Count > 0) return "needed " + string.Join(" and ", missing) + " - not packed";
 
         if (r.leftInLiveWire) return "left in a live wire - the power was never cut";
@@ -355,6 +367,8 @@ public static class AfterActionReport
             {
                 case RescueItemId.Stretcher:  line = use.uses + " carried on it"; break;
                 case RescueItemId.Wedge:      line = use.uses + " wall(s) held while the tractor lifted"; break;
+                case RescueItemId.Mask:       line = use.uses + " time(s) into the smoke"; break;
+                case RescueItemId.Crowbar:    line = use.uses + " door(s) forced"; break;
                 case RescueItemId.Wrench:     line = "no gas mains on this street"; break;
                 case RescueItemId.FirstAid when i.onLand: line = use.uses + " treated"; break;
                 case RescueItemId.Radio when i.onLand: line = use.uses + " call(s): pings, power cuts, hospital"; break;

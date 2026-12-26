@@ -11,7 +11,7 @@ public enum Situation
     Rooftop,
     /// <summary>Behind debris, cut off from the boat: a line has to reach over it, or somebody has to swim in.</summary>
     Trapped,
-    // On land, after an earthquake. Saved as numbers: add at the end only.
+    // On land, after an earthquake or in a fire. Saved as numbers: add at the end only.
     /// <summary>In the open, on their feet or sitting.</summary>
     Outdoors,
     /// <summary>At the door of a damaged house.</summary>
@@ -21,7 +21,11 @@ public enum Situation
     /// <summary>Behind a door that fallen debris holds shut.</summary>
     BehindDebris,
     /// <summary>Pinned under a wall, or cut off by a blocked road.</summary>
-    Pinned
+    Pinned,
+    /// <summary>In a room that smoke drifts into.</summary>
+    InSmoke,
+    /// <summary>In a house that is on fire.</summary>
+    BurningRoom
 }
 
 /// <summary>The triage tag. Red is rescued first, Green can wait.</summary>

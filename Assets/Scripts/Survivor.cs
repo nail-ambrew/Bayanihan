@@ -77,8 +77,8 @@ public class Survivor : MonoBehaviour
     /// <summary>The first-aid hold is needed: they were hurt, or they have been left too long.</summary>
     public bool NeedsFirstAidKit => Injured || (IsCritical && !situation.OnLand());
 
-    /// <summary>They cannot walk: a leg pinned, a head wound, or left too long. On land only.</summary>
-    public bool NeedsStretcher => (needs & Need.Stretcher) != 0 || (IsCritical && situation.OnLand());
+    /// <summary>They cannot walk: a leg pinned, a head wound, or left too long. On land only, and not where the crew carries people in its arms.</summary>
+    public bool NeedsStretcher => (needs & Need.Stretcher) != 0 || (IsCritical && situation.OnLand() && !MissionDefinition.Current.carryInArms);
 
     public Triage Triage => Condition != null ? Condition.Triage : Triage.Green;
 
@@ -230,7 +230,8 @@ public class Survivor : MonoBehaviour
         !Missing(Need.Lifebuoy, RescueItemId.Lifebuoy) && !Missing(Need.Rope, RescueItemId.Rope) &&
         (!NeedsFirstAidKit || LoadoutState.Has(RescueItemId.FirstAid)) &&
         (!NeedsStretcher || LoadoutState.Has(RescueItemId.Stretcher)) &&
-        !Missing(Need.Wedge, RescueItemId.Wedge) && !Missing(Need.Radio, RescueItemId.Radio);
+        !Missing(Need.Wedge, RescueItemId.Wedge) && !Missing(Need.Radio, RescueItemId.Radio) &&
+        !Missing(Need.Mask, RescueItemId.Mask) && !Missing(Need.Crowbar, RescueItemId.Crowbar);
 
     bool Missing(Need flag, RescueItemId item) => needs.HasFlag(flag) && !LoadoutState.Has(item);
 

@@ -38,6 +38,7 @@ public static class ResidentSpawner
             onLand.id = spec.id;
             onLand.carriedBy = spec.carriedBy;
             onLand.vehicles = spec.vehicles;
+            onLand.overcome = spec.overcome;
             onLand.note = spec.note;
             onLand.call = spec.call;
             onLand.signs = spec.signs;

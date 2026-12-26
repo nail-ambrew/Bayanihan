@@ -7,7 +7,9 @@ public enum QuakeSound
 {
     Step, Thud, EngineAmbulance, EngineTruck, EngineTractor, Siren, Hose, Fire, Steam, Hydraulic,
     Rumble, Foreshock, Debris, Trickle, Spark, Wind, Birds, Collapse, Creak, Dogs, PowerOut,
-    BlockIn, Slip, KnockWood, KnockMetal, KnockConcrete
+    BlockIn, Slip, KnockWood, KnockMetal, KnockConcrete,
+    // the fire missions
+    FireFar, Crackle, RoofSheet, Bucket, Whistle, Crowd, Cough, MaskBreath, Crowbar, DoorGives, TankHiss, Crying
 }
 
 /// <summary>

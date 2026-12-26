@@ -132,3 +132,8 @@ Choices made without stopping to ask, newest last. Each says what, why, and how 
 | 124 | The rubble at Mila's gate is new, 10 s by hand and 4 s with the neighbours. | It gives the neighbours something to clear on the way, and needs no vehicle. |
 | 125 | The three pairs are grown-ups, and two of the characters stand in two streets. | A small child had one end of the stretcher. The library has only three adults who are not residents here. |
 | 126 | With the buttons on the left, on land only, RADIO and LIGHT sit over CALL, and the minimap makes room for the three tags. | They lay on the minimap. The flood's layout has the same crowding on narrow phones, but it was to stay as it is. |
+| 127 | Fire Mission 1 is built on `earthquake-mechanics`, not on `earthquake-mission-1` as its prompt says. | It is the same branch with the owner's five mechanics on top. Starting from the older one would have lost them or needed a merge. |
+| 128 | In the fire, only Toto and Jomar are checked with signs and a tag from the player. The others get the quick check. | Rico is lying in smoke: kneeling to weigh signs there would teach the wrong thing. He is carried out first and treated in clear air. |
+| 129 | Liza and Joan lose condition as if they stood outside (0.02 a minute). | Their rooms have clean air until the fire reaches them. The prompt names rates for smoke and for the burning unit only. |
+| 130 | The Maskara's card says *Mask*, not *Breathing Mask*. | The long name ran into the Filipino one on the card. |
+| 131 | The loadout places its cards by itself instead of with a grid: rows of three, the last one centred. | Five cards had to be centred; the six of the other missions stand exactly where they stood. |
