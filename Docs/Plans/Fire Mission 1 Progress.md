@@ -63,3 +63,5 @@ The 23 fire and rescue play tests passed just before these were joined in. Chang
 **Next:** look at `Fire_views`, run the fire tests again, finish the burnt houses and `FireWear`, add the house beyond the row as the fourth `FireUnit`, then the bot, balance, performance, both old bots and the whole suites.
 
 **Seen, not fixed:** blue slivers at the row's east edge. In the earthquake: `QuakeProps.Make` drops the mesh of a prop whose name is used twice (some belongings, a tent, mats and jugs are invisible there), and CLEAR is drawn pale on the big button.
+
+**First run with everything joined in:** 6 of 7 play tests passed (hand line, hose length, hydrant, Rico, two of the effects). `FireEffectsTests.Water_leaves_a_puddle_and_the_smoke_thins_once_the_fire_is_out` fails (expected 1, was 0): cause not looked into. `Fire_views` runs, but `04_row_front` has its camera inside a wall and must be moved; the other pictures have not been judged.
