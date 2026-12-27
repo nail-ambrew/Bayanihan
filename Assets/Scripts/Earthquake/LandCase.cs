@@ -477,6 +477,7 @@ public class LandCase : MonoBehaviour
             Mission.Stretcher.gameObject.SetActive(false);
             Mission.partner.Carrying = null;
         }
+        if (State == Step.InArms && anim != null) { anim.Overlays &= ~PoseOverlay.Seated; anim.SeatedThighBend = 85f; anim.SeatedShinBend = 80f; }
         if (anim != null) anim.Overlays &= ~(PoseOverlay.Support | PoseOverlay.Limp);
         if (FootRescuer.Instance.Animator != null) FootRescuer.Instance.Animator.Overlays &= ~(PoseOverlay.Support | PoseOverlay.Carry);
     }
@@ -609,9 +610,11 @@ public class LandCase : MonoBehaviour
         var player = FootRescuer.Instance;
         player.SpeedLimit = Mathf.Min(player.SpeedLimit, 1.6f);
         var t = player.transform;
-        Vector3 at = t.position + t.forward * 0.4f + Vector3.up * (player.Crouches ? 0.62f : 1.02f);
+        bool low = player.Crouches;
+        Vector3 at = t.position + t.forward * (low ? 0.64f : 0.57f) + Vector3.up * (low ? 0.62f : 0.98f);
         StretcherProp.LayDown(transform, anim, at - Vector3.up * 0.2f, t.right);
-        player.Hands = (at - t.right * 0.3f - Vector3.up * 0.14f, at + t.right * 0.32f - Vector3.up * 0.14f);
+        if (anim != null) { anim.SeatedThighBend = 38f; anim.SeatedShinBend = low ? 60f : 72f; anim.Overlays |= PoseOverlay.Seated; }       // the knees over the arm
+        player.Hands = (at - t.right * 0.34f + Vector3.up * 0.07f, at + t.right * 0.2f - Vector3.up * 0.17f - t.forward * 0.1f);
     }
 
     bool covering;
@@ -655,6 +658,14 @@ public class LandCase : MonoBehaviour
         Vector3 d = (with != null ? with.first.transform.position : player.transform.position) - transform.position;
         float away = d.magnitude;
         agent.speed = Aftershock.Shaking ? 0.6f : with != null ? 2.1f : Mathf.Min(Mathf.Clamp(player.Speed + (away > 4f ? 0.8f : 0f), 1.4f, 3.4f), Fastest) + (HoldsHand && away > 1.4f ? 1.2f : 0f);
+        if (HoldsHand && (player.Speed > 0.2f || away > 1.1f))
+        {
+            // Beside the player, on the side they are on, a little ahead of where the hand is now.
+            var p = player.transform;
+            float side = Vector3.Dot(transform.position - p.position, p.right) >= 0f ? 0.55f : -0.55f;
+            agent.SetDestination(p.position + p.right * side + p.forward * (player.Speed * 0.3f));
+            return;
+        }
         float gap = HoldsHand ? 0.7f : 1.6f;
         if (away > gap + (HoldsHand ? 0.3f : 0.8f)) agent.SetDestination(transform.position + d - d.normalized * gap);
         else agent.ResetPath();

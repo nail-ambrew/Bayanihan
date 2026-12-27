@@ -48,11 +48,11 @@ public static class RuinKitBuilder
         public bool Street => path.StartsWith(OutputAssetImporter.Folder);
     }
 
-    static Source Row(string name, float masonry, Fall first, Fall second, Collapse end) => new Source
+    internal static Source Row(string name, float masonry, Fall first, Fall second, Collapse end) => new Source
     { path = "Assets/Prefabs/Residential/BAY_I_" + name + ".prefab", label = name, masonry = masonry, first = first, second = second, end = end };
 
     // Labelled as in the map's house names (BAY_I_Out_...).
-    static Source Street(string name, float masonry, Fall first, Fall second, Collapse end) => new Source
+    internal static Source Street(string name, float masonry, Fall first, Fall second, Collapse end) => new Source
     { path = OutputAssetImporter.Folder + "/" + name + "/" + name + ".prefab", label = "Out_" + name, masonry = masonry, first = first, second = second, end = end };
 
     /// <summary>The houses there are most of within 60 m of the route, one of each family and look.</summary>
@@ -152,7 +152,7 @@ public static class RuinKitBuilder
         return s;
     }
 
-    static string Save(string name, Made made, List<Material> materials, Material concrete, bool street)
+    internal static string Save(string name, Made made, List<Material> materials, Material concrete, bool street, string folder = Folder, string generated = Generated)
     {
         var root = new GameObject(name);
         try
@@ -162,7 +162,7 @@ public static class RuinKitBuilder
             {
                 var go = new GameObject(what);
                 go.transform.SetParent(root.transform, false);
-                go.AddComponent<MeshFilter>().sharedMesh = Store(RuinCutter.ToMesh(s, mesh, out var used));
+                go.AddComponent<MeshFilter>().sharedMesh = Store(RuinCutter.ToMesh(s, mesh, out var used), generated);
                 var r = go.AddComponent<MeshRenderer>();
                 r.sharedMaterials = used.Select(m => m == RuinCutter.Concrete ? concrete : materials[m]).ToArray();
                 return r;
@@ -179,6 +179,12 @@ public static class RuinKitBuilder
                 fell.SetParent(root.transform, false);
                 fell.localRotation = Quaternion.LookRotation(made.fell);
             }
+            if (made.smoulder is Vector3 hottest)
+            {
+                var smoulder = new GameObject("Smoulder").transform;
+                smoulder.SetParent(root.transform, false);
+                smoulder.localPosition = hottest;
+            }
             BarangayMockBuilder.SolidWhereDrawn(root, surface);
             var lod = root.AddComponent<LODGroup>();
             lod.SetLODs(levels.ToArray());
@@ -186,7 +192,7 @@ public static class RuinKitBuilder
             // Not an occluder: a ruin has holes to look through.
             foreach (var t in root.GetComponentsInChildren<Transform>(true))
                 GameObjectUtility.SetStaticEditorFlags(t.gameObject, StaticEditorFlags.BatchingStatic | StaticEditorFlags.OccludeeStatic);
-            PrefabUtility.SaveAsPrefabAsset(root, Folder + "/" + name + ".prefab");
+            PrefabUtility.SaveAsPrefabAsset(root, folder + "/" + name + ".prefab");
         }
         finally { Object.DestroyImmediate(root); }
 
@@ -196,9 +202,9 @@ public static class RuinKitBuilder
     }
 
     /// <summary>Saves a mesh over the one of the same name, so the prefabs that use it keep it.</summary>
-    static Mesh Store(Mesh mesh)
+    static Mesh Store(Mesh mesh, string folder)
     {
-        string path = Generated + "/" + mesh.name + ".asset";
+        string path = folder + "/" + mesh.name + ".asset";
         var stored = AssetDatabase.LoadAssetAtPath<Mesh>(path);
         if (stored == null) { AssetDatabase.CreateAsset(mesh, path); return mesh; }
         stored.Clear();
@@ -241,10 +247,12 @@ public static class RuinKitBuilder
     {
         public Shape house, rubble = new Shape();
         public Vector3 fell = Vector3.forward;
+        /// <summary>Where a burnt house still smokes. None for a ruin of the earthquake.</summary>
+        public Vector3? smoulder;
     }
 
     /// <summary>What the steps share.</summary>
-    sealed class Work
+    internal sealed class Work
     {
         public Source from;
         public Shape house;
@@ -401,7 +409,7 @@ public static class RuinKitBuilder
     }
 
     /// <summary>Takes the front yard of a street model (fence, gate, pots) off the house: walls falling behind it leave it standing.</summary>
-    static Shape Yard(Work w)
+    internal static Shape Yard(Work w)
     {
         var yard = new Shape();
         if (!w.from.Street) return yard;
@@ -416,7 +424,7 @@ public static class RuinKitBuilder
     // ------------------------------------------------------------------ on the walls
 
     /// <summary>The wall behind a point, if it is there at the depth it should be and nothing stands in front of it.</summary>
-    static bool OnWall(Shape house, Vector3 p, Vector3 outward, float depth, out Vector3 on)
+    internal static bool OnWall(Shape house, Vector3 p, Vector3 outward, float depth, out Vector3 on)
     {
         Vector3 from = p + outward * (depth - Vector3.Dot(p, outward) + 0.5f);
         bool hit = RuinCutter.Hit(house, from, -outward, 0.7f, out float far, out int face);
@@ -425,7 +433,7 @@ public static class RuinKitBuilder
     }
 
     /// <summary>How deep the wall beside an opening lies, or false if there is none.</summary>
-    static bool WallBeside(Shape house, RuinCutter.Opening o, Vector3 p, out float depth)
+    internal static bool WallBeside(Shape house, RuinCutter.Opening o, Vector3 p, out float depth)
     {
         depth = 0f;
         if (!RuinCutter.Hit(house, p + o.outward * 0.4f, -o.outward, 0.8f, out float far, out int face)) return false;
@@ -517,7 +525,7 @@ public static class RuinKitBuilder
     }
 
     /// <summary>A hole with long points in a window's glass.</summary>
-    static void Shatter(Work w, RuinCutter.Opening o)
+    internal static void Shatter(Work w, RuinCutter.Opening o)
     {
         const int points = 12;
         int part = w.house.NewPart(false);
@@ -535,7 +543,7 @@ public static class RuinKitBuilder
     // ------------------------------------------------------------------ on the roof
 
     /// <summary>One sheet of a sloping roof slid down and askew, and the dark gap it left.</summary>
-    static void SlippedSheet(Work w, Shape house)
+    internal static void SlippedSheet(Work w, Shape house)
     {
         const float half = 0.42f;
         for (int tries = 0; tries < 8; tries++)
@@ -601,7 +609,7 @@ public static class RuinKitBuilder
     // ------------------------------------------------------------------ inside, and on the ground
 
     /// <summary>A bed, a shelf, a table, a stool: plain boxes, where the floor is still there.</summary>
-    static void Furnish(Work w, Room r, Break cut)
+    internal static void Furnish(Work w, Room r, Break cut)
     {
         float y = r.min.y + (r.lined ? 0.02f + RuinCutter.Wall * 0.8f : 0f), wall = r.lined ? RuinCutter.Wall + 0.04f : 0.06f;
         Vector3 lo = r.min + new Vector3(wall, 0f, wall), hi = r.max - new Vector3(wall, 0f, wall);

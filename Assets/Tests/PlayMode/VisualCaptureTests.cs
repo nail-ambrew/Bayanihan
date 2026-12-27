@@ -68,7 +68,7 @@ public class VisualCaptureTests
         new View("01_station_end", new Vector3(172.4f, 1.3f, 7.3f), new Vector3(59.6f, 4f, -20.0f)),
         new View("02_row_from_east", new Vector3(73.1f, 1.1f, -11.4f), new Vector3(59.0f, 0.9f, -22.2f)),
         new View("03_row_from_west", new Vector3(45.2f, 1.1f, -17.2f), new Vector3(61.9f, 0.9f, -21.6f)),
-        new View("04_row_front", new Vector3(58.0f, 1.0f, -12.2f), new Vector3(59.9f, 1.0f, -22.0f), 70f),
+        new View("04_row_front", new Vector3(58.5f, 1.0f, -14.6f), new Vector3(59.9f, 1.0f, -22.0f), 80f),
         new View("05_alley_from_east", new Vector3(74.6f, 0.8f, -29.1f), new Vector3(56.9f, 0f, -32.2f)),
         new View("06_alley_from_west", new Vector3(50.6f, 0.8f, -34.0f), new Vector3(68.7f, 0f, -30.0f)),
         new View("07_store", new Vector3(57.6f, 1.0f, -17.9f), new Vector3(49.5f, 0.4f, -13.4f)),
@@ -90,6 +90,8 @@ public class VisualCaptureTests
         new View("13_sala_standing", new Vector3(59.0f, 0.7f, -20.7f), new Vector3(61.0f, 0f, -24.8f), 70f),
         new View("14_kitchen_standing", new Vector3(61.6f, 0.7f, -24.0f), new Vector3(60.2f, -0.2f, -27.0f), 70f),
         new View("15_burnt_out_front", new Vector3(66.1f, 1.1f, -12.1f), new Vector3(64.3f, 1.0f, -21.1f)),
+        new View("17_white_house", new Vector3(50.5f, 0.8f, -14.5f), new Vector3(48.4f, 1.0f, -25.0f), 65f),
+        new View("18_back_shacks", new Vector3(50.4f, 0.9f, -34.0f), new Vector3(64.7f, 0f, -36.3f), 65f),
         new View("16_burnt_out_inside", new Vector3(64.0f, 0.7f, -19.8f), new Vector3(64.3f, 0.8f, -25.2f), 70f),
     };
 
@@ -341,7 +343,9 @@ public class VisualCaptureTests
         units[1].Ignite(1f);
         units[1].FallIn();
         foreach (var u in units) { u.Douse(200f); u.Douse(200f); }          // knocked down, then out
-        yield return WaitSeconds(10f);
+        yield return WaitSeconds(4f);
+        units[3].Ignite(1f);
+        yield return WaitSeconds(6f);
         yield return Capture(FireAfter, "fire_after");
         MabuhayTestHelpers.Restore();
     }

@@ -260,7 +260,7 @@ public class FootRescuer : MonoBehaviour
         // Asked of the ground straight below, not of what is touched: the edge of a kerb is touched at a slant too.
         Vector3 slide = Vector3.zero;
         if (body.isGrounded && Physics.Raycast(transform.position + Vector3.up * 0.4f, Vector3.down, out var below, 1f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)
-            && below.collider != body && below.normal.y < Mathf.Cos(body.slopeLimit * Mathf.Deg2Rad))
+            && below.collider != body && below.normal.y < Mathf.Cos(body.slopeLimit * Mathf.Deg2Rad) && !IsStep(below))
             slide = new Vector3(below.normal.x, 0f, below.normal.z).normalized * 2.5f;
         velocity = flat;
         body.Move((flat + slide + Vector3.up * fall) * dt);
@@ -271,6 +271,14 @@ public class FootRescuer : MonoBehaviour
             nextStepAt = Time.time + Mathf.Lerp(0.55f, 0.3f, Speed / runSpeed);
             QuakeSounds.At(QuakeSound.Step, transform.position, 0.35f);
         }
+    }
+
+    /// <summary>The slanted side of a kerb: flat ground is one step up from here. It must not push back somebody who walks slowly.</summary>
+    bool IsStep(RaycastHit side)
+    {
+        Vector3 up = new Vector3(-side.normal.x, 0f, -side.normal.z).normalized * 0.3f;
+        return Physics.Raycast(side.point + up + Vector3.up * (body.stepOffset + 0.05f), Vector3.down, out var top, body.stepOffset + 0.1f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)
+               && top.normal.y > 0.9f;
     }
 
     /// <summary>The next step of the way back. It ends there, or after a few seconds whatever happens.</summary>

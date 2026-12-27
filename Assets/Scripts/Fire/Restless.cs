@@ -53,7 +53,7 @@ public class Restless : MonoBehaviour
         yield return who.Run(door.position, runs, () => !Stopped);
         if (!Stopped)
         {
-            QuakeSounds.At(QuakeSound.Cough, who.transform.position + Vector3.up * 1.5f, 0.7f, 25f);
+            FireWear.Cough(who);
             yield return new WaitForSeconds(0.9f);
         }
         // Back with a hand over the face; stopped, they stay where they are.

@@ -28,6 +28,7 @@ public static class FireStaging
     static void Fire(EarthquakeSceneBuilder.Site site, FireGround fire)
     {
         var root = fire.transform;
+        fire.gameObject.AddComponent<FireWear>();
         var units = FireRow.Build(site);
         foreach (var u in units) u.hoseRange = FireRoute.HoseReach;
         units[0].holds = new[] { "rico", "bimbo" };
@@ -80,6 +81,41 @@ public static class FireStaging
         Lopez(site, root, units[0]);
         People(site, root);
         Falling(root, units);
+    }
+
+    /// <summary>The fourth home the fire can take: the whole house west of the row. Nobody is in it, and nobody goes in.</summary>
+    public static void Beyond()
+    {
+        var fire = Object.FindFirstObjectByType<FireGround>();
+        var house = GameObject.Find(FireHouses.RootName + "/" + FireHouses.BeyondName);
+        if (house == null) return;
+        var row = fire.units[0].transform;
+        var u = EarthquakeSceneBuilder.New("Beyond", fire.transform).gameObject.AddComponent<FireUnit>();
+        u.transform.SetPositionAndRotation(new Vector3(house.transform.position.x, row.position.y, house.transform.position.z), row.rotation);
+        u.title = "white house";
+        u.hoseRange = FireRoute.HoseReach;
+        u.reported = false;
+        u.lostAfter = float.MaxValue;               // it catches a minute before the end at the earliest
+        u.outside = house.GetComponentsInChildren<Renderer>();
+        // How far it reaches, in the row's frame: the front looks at the street, the east side at the row.
+        var box = new Bounds(Vector3.zero, Vector3.zero);
+        foreach (var f in house.GetComponentsInChildren<MeshFilter>())
+            foreach (var v in f.sharedMesh.vertices) box.Encapsulate(u.transform.InverseTransformPoint(f.transform.TransformPoint(v)));
+        Physics.SyncTransforms();
+        // On the wall itself, which stands back under the eaves.
+        FireOpening On(Vector3 at, Vector3 facing, float wide, float high)
+        {
+            Vector3 middle = u.transform.TransformPoint(at + Vector3.up * high * 0.5f), way = u.transform.TransformDirection(facing);
+            if (Physics.Raycast(middle + way * 6f, -way, out var wall, 9f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)) at += facing * Vector3.Dot(wall.point - middle, way);
+            return new FireOpening { at = at, facing = facing, wide = wide, high = high };
+        }
+        u.openings = new[]
+        {
+            On(new Vector3(1.2f, 1f, 0f), Vector3.forward, 1f, 1.25f), On(new Vector3(-1.75f, 0.1f, 0f), Vector3.forward, 0.95f, 1.95f),
+            On(new Vector3(0f, 1f, 0.18f), Vector3.right, 1f, 1.25f), On(new Vector3(0f, 1f, -2.05f), Vector3.right, 0.7f, 1.2f),
+        };
+        u.roofAt = new Vector3(0f, box.max.y - 0.3f, 0f);
+        fire.units = fire.units.Append(u).ToArray();
     }
 
     /// <summary>Ana, who will not stay outside, and Bimbo, who hides from the fire and has to be looked for.</summary>

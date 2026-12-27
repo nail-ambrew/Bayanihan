@@ -38,6 +38,8 @@ public static class FireSceneBuilder
         Physics.SyncTransforms();
         EarthquakeSceneBuilder.Plant(site);
         FireStaging.Stage(site);
+        FireHouses.Stand(site);
+        FireStaging.Beyond();
         FireStreet.Dress(site);
         EarthquakeSceneBuilder.Settle(site);
         CheckWater(site);

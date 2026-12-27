@@ -167,9 +167,10 @@ public class Partner : MonoBehaviour
         float speed = Time.deltaTime > 0f ? Vector3.ProjectOnPlane(transform.position - last, Vector3.up).magnitude / Time.deltaTime : 0f;
         last = transform.position;
         shown = Mathf.Lerp(shown, Mathf.Min(speed, 8f), 1f - Mathf.Exp(-12f * Time.deltaTime));
-        var o = Animator.Overlays & ~(PoseOverlay.Seated | PoseOverlay.Run | PoseOverlay.Carry | PoseOverlay.Limp | PoseOverlay.Kneel | PoseOverlay.Cover | PoseOverlay.FistUp);
+        var o = Animator.Overlays & ~(PoseOverlay.Seated | PoseOverlay.Run | PoseOverlay.Carry | PoseOverlay.Limp | PoseOverlay.Kneel | PoseOverlay.Cover | PoseOverlay.FistUp | PoseOverlay.Crouch);
         bool covers = Vehicle == null && LandMission.Instance != null && LandMission.Instance.AllCover;
         bool kneels = covers || AtWork && Vehicle == null && Carrying == null && shown < 0.4f;
+        bool low = Vehicle == null && !kneels && FireGround.IsSmoky(transform.position);
         if (Vehicle != null)
         {
             Animator.Play(CharacterPose.Idle);
@@ -179,13 +180,13 @@ public class Partner : MonoBehaviour
         {
             Animator.Play(shown > 0.2f ? CharacterPose.Walk : CharacterPose.Idle);
             Animator.SpeedScale = shown > 0.2f ? Mathf.Clamp(shown / 1.5f, 0.7f, 2.8f) : 1f;
-            if (shown > 3f) o |= PoseOverlay.Run;
+            if (low) o |= PoseOverlay.Crouch; else if (shown > 3f) o |= PoseOverlay.Run;
             if (LandMission.Instance != null && LandMission.Instance.Listening.Active && !kneels) o |= PoseOverlay.FistUp;       // everybody quiet
             if (kneels) o |= covers ? PoseOverlay.Cover : PoseOverlay.Kneel;
             else if (Aftershock.Shaking && Carrying == null) o |= PoseOverlay.Limp;
         }
         Animator.Overlays = o;
-        Animator.transform.localPosition = Vector3.down * (Vehicle != null ? CharacterPoses.SeatDrop(Animator) : kneels ? (covers ? CharacterPoses.CoverDrop(Animator) : CharacterPoses.KneelDrop(Animator)) : 0f);
+        Animator.transform.localPosition = Vector3.down * (Vehicle != null ? CharacterPoses.SeatDrop(Animator) : kneels ? (covers ? CharacterPoses.CoverDrop(Animator) : CharacterPoses.KneelDrop(Animator)) : low ? CharacterPoses.CrouchDrop(Animator) : 0f);
         if (Carrying != null) Carrying.Hold(Animator, 1);
     }
 }

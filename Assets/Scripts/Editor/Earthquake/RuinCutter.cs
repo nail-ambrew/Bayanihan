@@ -606,7 +606,7 @@ public static class RuinCutter
     }
 
     /// <summary>Keeps the part of a convex polygon where <paramref name="past"/> is not above 0. True if its outline was cut: where it leaves and enters again.</summary>
-    static bool Clip(List<Corner> polygon, List<Corner> into, Func<Vector3, float> past, out Corner leaves, out Corner enters)
+    internal static bool Clip(List<Corner> polygon, List<Corner> into, Func<Vector3, float> past, out Corner leaves, out Corner enters)
     {
         leaves = enters = default;
         bool left = false, entered = false;

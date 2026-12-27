@@ -99,12 +99,12 @@ public static class FireRoute
     /// </summary>
     public static readonly (Spot at, string kind, int grade)[] Houses =
     {
-        (M(323.6f, -6.9f), "House_46_White_Parapet_Box", 2),        // the row's west neighbour, a passage between them
-        (M(347.4f, -6.6f), "Shanty2F_B", 2),                        // the house beyond: downwind, the last the fire takes
+        (M(323.6f, -6.9f), "House_46_White_Parapet_Box", 2),        // the house beyond: a passage from the row, the last the fire takes
+        (M(347.4f, -6.6f), "Shanty2F_B", 2),                        // the row's east neighbour, downwind: it caught the worst of the sparks
         // The shacks behind the alley burned in the first minutes. Everybody from them is out.
         (M(326.6f, -19.6f), "TinShack_A", 4), (M(333.3f, -20.4f), "TarpShack_Q", 4), (M(338.6f, -20f), "TinShack_P", 4),
         (M(348.7f, -20.4f), "TarpShack_B", 4), (M(354.4f, -19.9f), "SariSari_Q", 3), (M(359.8f, -20.4f), "TarpShack_T", 3),
-        (M(353.8f, -12.9f), "TinShack_M", 3),
+        (M(353.8f, -13.1f), "TinShack_M", 3),
     };
 
     /// <summary>The crowd that watches, and where they step back to once the tanod has them behind the rope.</summary>

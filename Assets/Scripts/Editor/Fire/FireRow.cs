@@ -598,7 +598,7 @@ public static class FireRow
     // ------------------------------------------------------------------ what it is painted with
 
     /// <summary>Noise that meets itself at the texture's edges.</summary>
-    static float Noise(float x, float y, int cells)
+    internal static float Noise(float x, float y, int cells)
     {
         float Point(int i, int j)
         {
@@ -705,6 +705,13 @@ public static class FireRow
                 tex.SetPixel(px, py, new Color(dark * 1.12f, dark, dark * 0.92f, a));
             }
         var m = Painted("Soot", tex, "Universal Render Pipeline/Simple Lit");
+        SeeThrough(m);
+        return m;
+    }
+
+    /// <summary>Laid over what is under it, by its texture's alpha.</summary>
+    internal static void SeeThrough(Material m)
+    {
         m.SetFloat("_Surface", 1f);
         m.SetFloat("_Blend", 0f);
         m.SetFloat("_ZWrite", 0f);
@@ -718,12 +725,12 @@ public static class FireRow
         m.DisableKeyword("_SPECULAR_COLOR");
         m.SetOverrideTag("RenderType", "Transparent");
         m.SetShaderPassEnabled("ShadowCaster", false);
+        m.SetFloat("_QueueOffset", 4f);         // or the shader's own inspector puts it back to 3000
         m.renderQueue = 3004;
         EditorUtility.SetDirty(m);
-        return m;
     }
 
-    static Material Painted(string name, Texture2D tex, string shader)
+    internal static Material Painted(string name, Texture2D tex, string shader)
     {
         string map = Folder + "/" + name + ".png", path = Folder + "/" + name + ".mat";
         File.WriteAllBytes(map, tex.EncodeToPNG());
@@ -731,7 +738,7 @@ public static class FireRow
         AssetDatabase.ImportAsset(map);
         var import = (TextureImporter)AssetImporter.GetAtPath(map);
         import.wrapMode = TextureWrapMode.Repeat;
-        import.alphaIsTransparency = name == "Soot";
+        import.alphaIsTransparency = name != "Row";
         import.SaveAndReimport();
         var m = AssetDatabase.LoadAssetAtPath<Material>(path);
         if (m == null) AssetDatabase.CreateAsset(m = new Material(Shader.Find(shader)), path);

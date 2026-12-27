@@ -84,7 +84,7 @@ public static class HudShortPrompt
         (new[] { "to drive the ambulance" }, PromptGlyph.Ambulance, "Ride"),
         (new[] { "to drive the fire truck" }, PromptGlyph.Truck, "Ride"),
         (new[] { "to drive the tractor" }, PromptGlyph.Tractor, "Ride"),
-        (new[] { "to connect the hydrant - tap" }, PromptGlyph.Water, "Hold: connect · tap: get out"),
+        (new[] { "to connect the hydrant - tap" }, PromptGlyph.Water, "Connect · tap: exit"),
         (new[] { "to get out" }, PromptGlyph.GetOut, "Get out"),
         (new[] { "to reset the" }, PromptGlyph.Reset, "Hold: reset"),
         (new[] { "to give your partner" }, PromptGlyph.Ask, "Assign"),

@@ -52,16 +52,6 @@ Before anything was changed, all 507 EditMode tests passed.
 - Carried in the arms (`LandCase.Step.InArms`), Bimbo's `HidingPlaces`, Ana's `Restless`, the tanod's `CrowdLine`, one volunteer (`Helpers` with one person), "Nasaan si Lyka?", pieces falling off the fire, *THE FIRE* in the report.
 - Checked: `FireRescueTests`, one for each resident, one for the four packs with an item missing, the crowd and the falling pieces. The 40 play tests of the earthquake passed before these changes to the shared parts; they run again in phase 9.
 
-## 7 and 8. In work, stopped on 26 December 2026
+## 7. Burnt houses, street, effects, people: done
 
-Done and compiling, but **not yet played or looked at** in this state: sounds and `FireSoundscape`, the air, smoke, flames, wet ground (`FireAir`, `FireFilter`, `WetGround`), the street, station and hall (`FireStreet`), the HUD (`FireHud`; its EditMode tests pass), `FireBot`, the performance test and the fixed views. The scene builds with all of it.
-
-The 23 fire and rescue play tests passed just before these were joined in. Changed since then and to be tested again: a tap on the big button leaves the cab beside the hydrant (holding connects it), Rico no longer weakens in clean air, the volunteer heeds a fire that flares up, the partner gives up what cannot be reached, the hydrant stands at M 350.6.
-
-**Half done, not committed:** `BurntKitBuilder` with its changes to `RuinCutter` and `RuinKitBuilder` (three half burnt houses are over the triangle budget; `FireHouses` and `BurntKitTests` are not written), `FireWear` (mask, cane, towels, coughs).
-
-**Next:** look at `Fire_views`, run the fire tests again, finish the burnt houses and `FireWear`, add the house beyond the row as the fourth `FireUnit`, then the bot, balance, performance, both old bots and the whole suites.
-
-**Seen, not fixed:** blue slivers at the row's east edge. In the earthquake: `QuakeProps.Make` drops the mesh of a prop whose name is used twice (some belongings, a tent, mats and jugs are invisible there), and CLEAR is drawn pale on the big button.
-
-**First run with everything joined in:** 6 of 7 play tests passed (hand line, hose length, hydrant, Rico, two of the effects). `FireEffectsTests.Water_leaves_a_puddle_and_the_smoke_thins_once_the_fire_is_out` fails (expected 1, was 0): cause not looked into. `Fire_views` runs, but `04_row_front` has its camera inside a wall and must be moved; the other pictures have not been judged.
+24 burnt prefabs (6 burnt out, 5 half burnt, 13 scorched) from `Bayanihan > Fire > Build Burnt Kit`, stood by `FireHouses`, with ash on the ground and soot on all within 60 m; the street, station and hall (`FireStreet`); air, smoke, flames, wet ground (`FireAir`, `FireFilter`, `WetGround`); sounds; masks, cane, cloths, coughs (`FireWear`); the white house as the fourth home the fire can take. Seen in `Fire_views`. EditMode: `BurntKitTests`, `FirePoseTests`. Fixed on the way: a kerb held back whoever walked slowly.
