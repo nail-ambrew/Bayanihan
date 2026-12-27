@@ -167,3 +167,4 @@ Choices made without stopping to ask, newest last. Each says what, why, and how 
 | 159 | Beside the hydrant in the cab, holding the big button connects it and a tap gets out. | Otherwise there was no way out of the cab there until it was connected. |
 | 160 | Heat shimmer only on a computer; wet marks dry in about 150 s and the driest gives way to a new one; on Low only the four nearest flames are drawn. | The phone pipeline keeps no colour texture, and big see-through cards cost the most there. |
 | 161 | The Maskara stays on for 8 s after the smoke, every second onlooker holds a cloth to the mouth, and any child who is led takes the player's hand. | Nobody pulls a mask off in the doorway, and a crowd that all does the same looks copied. |
+| 162 | On Low the fire is seen to 90 m, the earthquake to 105 m. | At the hall the frame was 4% over the triangle budget with every home alight; the smoke hides that far anyway. |

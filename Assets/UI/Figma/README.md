@@ -49,7 +49,7 @@ Each of these comes from `UiKit`'s shape helpers or a TextMesh Pro glyph. To rep
 - water drop, roof, post, debris (resident status), pin (resident card): `TouchControls.Glyph` shapes in
   `GameHud.TagCard`
 - hazard triangle and "!" (hazard pill, minimap markers), N marker, player arrow, chevrons
-- hand, magnifier, walker, arrow to a bar, way out, turning arrow, steering wheel, swimmer (the big button and the joystick):
+- hand, magnifier, walker, arrow to a bar, way out, turning arrow, steering wheel, swimmer, carrying, ruin, wisp of smoke, tick (the big button and the joystick):
   `ActionIcons`; ambulance, fire truck, tractor, drop, lift: `QuakeIcons`
 - grid (header pill), the title pill's boat, the gamepad (Game Mode header)
 - pictures for the Earthquake and Fire missions: Figma has Flood missions only, so those cards reuse the category picture

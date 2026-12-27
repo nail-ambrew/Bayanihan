@@ -7,6 +7,7 @@ Obsidian vault; this is the game's part of it. For the folder layout see [[READM
 - [[Overview]] — what the game is, its scenes and maps, how a mission plays.
 - [[improvement-plan]] — the earlier handoff and improvement plan.
 - [[Earthquake Mission 1 Progress]]: Unang Yanig phase by phase, and what it was made from ([[Earthquake Mission 1 Prompt]]).
+- [[Fire Mission 1 Progress]]: Unang Alarma phase by phase, and what it was made from ([[Fire Mission 1 Prompt]]).
 - [[RESCUE_FLOW_PLAN]] — the December 2026 plan for aiming, the drop-off, the view and its settings.
 
 ## The look
@@ -20,6 +21,7 @@ Obsidian vault; this is the game's part of it. For the folder layout see [[READM
 - [[Swim and Boat Cameras]] — first and third person, the head, the boat's chase camera.
 - [[Rescue Flow]] — aiming a line, helping people off at the hall, going in, the celebration.
 - [[Earthquake Mission]]: Mission 1 on dry land, on foot and with three vehicles; how to rebuild and tune it.
+- [[Fire Mission]]: Mission 1 against a fire that spreads; how it hangs together, how to rebuild and tune it.
 - [[Flood Debris]] — wreckage, plant and household scraps, the jam, the Debris layer.
 - [[UI and Settings]] — menus built in code, the settings page, touch controls.
 - [[Cinematics]] — the menu loop, the loadout packing stage, the flood intro, SKIP.

@@ -66,7 +66,7 @@ Assets in `Assets/Art/Resources/Looks`. `TyphoonWeather` blends from its calm lo
 | Storm | dim, pale gold, 25° | full dark cover | grey-blue | storm at its worst |
 | Flood | gold, strong, 19° | dark front, broken and bright towards the sun | blue-grey, gold towards the sun | the flood missions |
 | Dusk | low orange | purple top, orange horizon | warm | ready, not used yet |
-| Fire | orange, dim | brown smoke | brown | ready for the fire missions |
+| Fire | pale gold, dim | grey-brown smoke | brown-grey | the fire missions |
 | Earthquake | pale gold through dust, 26° | broken grey cloud, tan horizon | grey-tan, gold towards the sun | the earthquake missions |
 
 `sunHeight` and `sunBearing` turn the scene's sun; `haze` is how much of the fog, cloud and water towards the sun it lights.
@@ -95,6 +95,8 @@ washes it out for a while, and the aftershock makes it darker and harder, as str
 - Rain is thin and faint, denser far away than near. It never hides a resident within 40 m.
 - Splashes, mist and spray are soft and pale; smoke is grey-brown, dust is tan.
 - An aftershock shows in what moves: birds up at the warning, grit off the eaves, dust out of the road, wires swinging. The camera shake is the least of it, and off with Reduce Motion.
+- Fire is pale in the middle and orange only at its tips. Smoke hangs under ceilings down to 1.2 m, and leaves the floor clear to see by. Near the fire the picture loses colour; it does not turn orange.
+- What burned is charcoal and grey ash, one shared material (`Bayanihan/Charred`), and it shows which way the wind went.
 - Lightning goes through `FlashLimiter`: at most three flashes a second, none with Reduce Motion.
   Each flash draws a bolt in the sky ahead of the player; the sky itself brightens only a little, so the bolt shows.
 

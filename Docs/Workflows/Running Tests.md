@@ -41,6 +41,10 @@ share saved settings.
 `EarthquakeMissionTests.The_bot_saves_all_ten_with_a_minute_to_spare` plays the whole mission (up to eighteen minutes). Run it by name; its account of
 what it did is in the log, on lines that begin `[quake]`.
 
+## The fire mission
+`FireBotTests.The_bot_saves_all_ten_with_45_seconds_to_spare` does the same there, in about four minutes; its lines begin `[fire]`. The big waits of the fire are in
+`FireMissionTests` and `FireRescueTests`, and `FirePerformanceTests` measures the worst moment.
+
 ## Other
 - The connection drops on every recompile and Play-mode change; wait for port 7800 before the next call.
 - `eval` has a 5 s limit, and `EditorApplication.delayCall` may not fire while the Editor is in the background: run

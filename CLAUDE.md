@@ -17,12 +17,13 @@ and registers them at the evacuation hall before time runs out.
 - **Phone first, landscape,** with touch; keyboard and mouse work too (a gamepad only skips cutscenes).
 - **Accessible.** Reduce Motion, Subtitles, at most 3 lightning flashes a second, SKIP on every cutscene. New work honours all four.
 - **Assessed with ISO 25010** (`Docs/Evaluation/`): the player must never get stuck, and claims need a test behind them.
-- **Not built yet:** multiplayer, Earthquake Mission 2 and the fire missions. They are menu placeholders. Don't build them unless asked.
+- **Not built yet:** multiplayer, Earthquake Mission 2 and Fire Mission 2. They are menu placeholders. Don't build them unless asked.
 
 Flow: `Account` → `MainMenu` → PLAY (Game Mode, Category, Mission) → `Loadout` → the mission. On Mabuhay with *Play Intro*
 on, a 55 s story film plays over the held mission first. Maps: **Barangay Mabuhay** (default) and **Manila** (a sample).
 Earthquake Mission 1 (*Unang Yanig*) is played on dry land in `MabuhayEarthquake`, built from the finished flood map: rebuild it after
-any change to that map (`Docs/Systems/Earthquake Mission.md`).
+any change to that map (`Docs/Systems/Earthquake Mission.md`). Fire Mission 1 (*Unang Alarma*) likewise, in `MabuhayFire`
+(`Docs/Systems/Fire Mission.md`): it shares the earthquake's code for people, vehicles and helpers, so test both after a change there.
 
 ## Where things are
 

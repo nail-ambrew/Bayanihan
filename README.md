@@ -3,7 +3,8 @@
 A flood-rescue game by **ELEV8 GAMES** (capstone project). A typhoon has flooded the barangay: take the rescue boat out,
 find the residents who are stranded, treat and tow them, and bring them to the evacuation hall to be registered before
 time runs out. In *Unang Yanig*, the first earthquake mission, the same barangay is dry and damaged, and the crew works on foot
-and with an ambulance, a fire truck and a tractor. The main map is the real **Barangay Mabuhay, Carmona, Cavite**, built from OpenStreetMap with its
+and with an ambulance, a fire truck and a tractor. In *Unang Alarma*, the first fire mission, a row of rented homes burns and the
+crew fights the fire while it brings ten neighbours out. The main map is the real **Barangay Mabuhay, Carmona, Cavite**, built from OpenStreetMap with its
 landmarks. Phone first and landscape, with touch controls; keyboard and mouse are supported.
 
 *Bayanihan*: when a community lifts together, no one is left behind.
@@ -19,7 +20,7 @@ landmarks. Phone first and landscape, with touch controls; keyboard and mouse ar
 
 The scenes are in Build Settings in this order: `Account`, `MainMenu`, `Loadout`, `Maps/MabuhayGameplay`, `Gameplay`
 (the Manila sample map), and the two cutscene scenes, which load on top of the menu and the mission. `Maps/MabuhayEarthquake`
-is the earthquake mission.
+is the earthquake mission, `Maps/MabuhayFire` the fire mission.
 
 ## How a mission goes
 1. **Main menu**: a looping storm over Mabuhay plays behind the menu.
@@ -34,13 +35,17 @@ is the earthquake mission.
 **The earthquake mission** (PLAY, Offline, Earthquake, Mission 1) has its own items and no film. Tag people green, yellow or red and take
 each to the right place: the evacuation field, the hall's medical station, or the hospital ambulance at the end of the street.
 
+**The fire mission** (PLAY, Offline, Fire, Mission 1) lasts eight minutes. Park by the hydrant, knock the fire down with the truck's cannon or
+the hand hose, give your partner the nozzle, and look for whoever is still inside. The Maskara lets you work under the smoke, the Bareta opens
+a jammed door. Everybody goes to the Barangay Hall.
+
 ### Controls
 | Keyboard and mouse | Touch | |
 |---|---|---|
 | W A S D / arrows | Joystick | Steer the boat, or swim |
 | Mouse, scroll | Drag, pinch | Look around, zoom |
-| E (hold to treat) | The big button | Whatever it says at that moment: RESCUE, TREAT, SWIM, BOARD, HELP OFF; in the earthquake also CHECK, HOLD, LOAD, RELEASE, RIDE and more |
-| T | THROW | Throw the Floatie or Rope |
+| E (hold to treat) | The big button | Whatever it says at that moment: RESCUE, TREAT, SWIM, BOARD, HELP OFF; in the earthquake and the fire also CHECK, HOLD, LOAD, RELEASE, RIDE and more |
+| T | THROW, HOSE, LIFT | Throw the Floatie or Rope; on land, hold it to spray or lift |
 | F / Q / C | LIGHT / RADIO / POWER CUT | Flashlight, find the nearest resident, have a live wire cut |
 | V | | Swimmer's view: first or third person |
 | Esc | Pause button | Pause, restart, settings, abort; skips a cutscene |
@@ -68,11 +73,12 @@ it from the Unity menu:
 - **Bayanihan > Build Mabuhay Gameplay Scene**: the whole map (see [Rebuilding Mabuhay](Docs/Workflows/Rebuilding%20Mabuhay.md)).
 - **Bayanihan > Earthquake > Build Mission 1 Scene**: the earthquake mission, made from the finished flood map
   (see [Earthquake Mission](Docs/Systems/Earthquake%20Mission.md)). Rebuild it after every change to the map.
+- **Bayanihan > Fire > Build Mission 1 Scene**: the fire mission, the same way (see [Fire Mission](Docs/Systems/Fire%20Mission.md)).
 - **Bayanihan > Cutscenes > Build Audio / Build Intro / Build Menu Cinematic**: the cinematics.
 
 ## Tests
-Open **Window > General > Test Runner**: about 450 EditMode and 310 PlayMode tests cover the rescue rules, the map,
-the boat and swimmer, the earthquake mission, the UI and the cinematics. See [Running Tests](Docs/Workflows/Running%20Tests.md).
+Open **Window > General > Test Runner**: about 590 EditMode and 350 PlayMode tests cover the rescue rules, the map,
+the boat and swimmer, the earthquake and fire missions, the UI and the cinematics. See [Running Tests](Docs/Workflows/Running%20Tests.md).
 
 ## Contributing
 Work happens on a branch and reaches `main` by pull request. See

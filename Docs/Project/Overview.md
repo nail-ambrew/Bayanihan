@@ -12,6 +12,7 @@ before time runs out. Landscape, phone first (touch controls), keyboard and mous
 | `Loadout.unity` | Choose the map and the items to bring, packed on a 3D stage; LAUNCH plays READY. |
 | `Maps/MabuhayGameplay.unity` | **Barangay Mabuhay, Carmona** — the default map. Generated; see [[Rebuilding Mabuhay]]. |
 | `Maps/MabuhayEarthquake.unity` | Earthquake Mission 1, *Unang Yanig*: the same barangay, dry and damaged. Generated from the flood's scene; see [[Earthquake Mission]]. |
+| `Maps/MabuhayFire.unity` | Fire Mission 1, *Unang Alarma*: a burning row on A. Mapalad Street. Generated the same way; see [[Fire Mission]]. |
 | `Gameplay.unity` | **Manila** — the first map, kept as a sample. |
 | `Cutscenes/Intro/Scene_IntroCutscene.unity` | The flood intro, loaded over a Mabuhay mission. See [[Cinematics]]. |
 | `Cutscenes/MainMenu/Scene_MenuCinematic.unity` | The storm behind the main menu, loaded over `MainMenu`. |
@@ -30,12 +31,17 @@ Not in the build: `Maps/MabuhayMock.unity` (the bare generated map) and `Maps/Ma
 On foot with a partner, and at the wheel of an ambulance, a fire truck and a tractor: ten residents of five households, a kitchen
 fire, a live wire, things to lift, and an aftershock at seven minutes. See [[Earthquake Mission]].
 
+## The fire mission
+On foot with a partner, a fire truck and an ambulance, eight minutes: a row of three rented homes, a fire that spreads every 150 seconds, smoke to
+crouch under, a hose to run and to hand over, ten residents, and neighbours who help. See [[Fire Mission]].
+
 ## Code layout (`Assets/Scripts`)
 | Folder | What |
 |---|---|
 | root | The boat (`SimpleBoat`, `Buoyancy`, `BoatTools`), the swimmer (`PlayerRescuer`), water, current, residents, input. |
 | `Rescue/` | Rescue actions, debris (`FloatingDebris`, `DebrisBarrier`, `DebrisField`), hazards. |
-| `Earthquake/` | The land mission: the crew on foot, vehicles and their tools, obstacles, the aftershock. |
+| `Earthquake/` | The land mission: the crew on foot, vehicles and their tools, obstacles, the aftershock. The fire uses it too. |
+| `Fire/` | The fire, smoke, water, and what the fire mission adds for its people. |
 | `Map/` | Layout data and the planners for houses, foliage and props. |
 | `Characters/` | The character library, rigging and animation. |
 | `UI/` | Menus, HUD, settings, touch controls — all built in code (`UiKit`, `UiTheme`). |
@@ -61,7 +67,7 @@ map was built for (its LOD bias is 0.65, not the PC level's 2: see below). Phone
 
 | | Low | Medium | High |
 |---|---|---|---|
-| Camera far clip | 140 m (105 m in the earthquake's dust) | 280 m | the camera's own (1,000 m) |
+| Camera far clip | 140 m (105 m in the earthquake's dust, 90 m in the fire's smoke) | 280 m | the camera's own (1,000 m) |
 | Least fog density (exp²) | 0.0125 (95 % fog at 140 m) | 0.0062 | the weather's own |
 | Shadows | off | on | on |
 | LOD bias (houses drop out nearer) | 0.27 | 0.5 | 0.65 (the PC level's own is 2) |

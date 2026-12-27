@@ -24,6 +24,8 @@ public class FireAtmosphere : LandAtmosphere
     /// <summary>0..1: how much of the row burns. One home in full flame is 0.75. It follows the fire slowly, as smoke does.</summary>
     public float Blaze { get; private set; }
 
+    /// <summary>Smoke hides more than the earthquake's dust, and the row, crowd and flames need the triangles.</summary>
+    public override int LowView => 90;
     protected override string LookName => "Fire";
     protected override float SunLeft => 1f - 0.35f * Near;
     protected override float MoreFog => smokeDensity * Near;
