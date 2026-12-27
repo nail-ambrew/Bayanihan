@@ -65,7 +65,7 @@ Barangay Mabuhay is generated from real map data; nothing on it is placed by han
 7. **Props** — `PropPackImporter` (`Bayanihan > Props > Import Packs`) and `PropBuilder`:
    - jeepneys at the kerb of wide streets (never on the two mission streets, checked against `BoatReach`);
    - corrugated roof sheets leaning on shacks (no collider), buckets on roofs;
-   - hollow-block stacks and rubble beside houses, barriers and onlookers on the levee, rescuers by the hall.
+   - hollow-block stacks and rubble beside houses, barriers on the levee. No people: whoever stands on a map is part of its mission.
    - The roof, bucket and vegetation OBJs had no `.mtl`: the importer reads them piece by piece and colours them from
      the material names. Concrete blocks had no mesh: they are drawn from boxes.
 

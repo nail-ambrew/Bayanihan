@@ -116,7 +116,7 @@ public static class MabuhayGameplayBuilder
         string infill = rows + " " + reopened + " taken out again to keep the boat's ways open. " + RowBuilder.Census(scene, settings);
         // Last: the plants keep clear of the boat's start, the hall, the residents and the hazards the level has just laid out.
         string foliage = FoliageBuilder.Build(scene, settings, FoliageBuilder.KeepClearOf(scene));
-        // Then the jeepneys, roof sheets, buckets, concrete and people, which look for room among the houses and the plants.
+        // Then the jeepneys, roof sheets, buckets and concrete, which look for room among the houses and the plants.
         string props = PropBuilder.Build(scene, settings, FoliageBuilder.KeepClearOf(scene));
         // Very last: the real lie of the land. Everything above was laid out flat; this bends and lifts it all onto the
         // terrain, keeping the mission's route at the depth it was laid out for.

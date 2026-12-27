@@ -98,8 +98,6 @@ public static class PropPackImporter
         // ---- the GLBs, one prefab per jeepney and per person
         lib.jeepneys = SplitGlb(Source + "/philippine-jeepneys.glb", n => n.StartsWith("jeepney_"), "Jeepney_", Solid.Mesh, slippery, true, 0.02f);
         var crowd = SplitGlb(Source + "/filipino-assembly-30.glb", n => true, "Person_", Solid.None, slippery, false, 0.04f);
-        lib.people = crowd.Where(p => !p.name.Contains("rescuer")).ToList();
-        lib.rescuers = crowd.Where(p => p.name.Contains("rescuer")).ToList();
 
         // ---- concrete, drawn
         lib.blockStacks = new List<GameObject> { Concrete("Concrete_BlockStack_Full", materials, slippery, BlockStack(3, 5, 8)),

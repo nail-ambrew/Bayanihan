@@ -49,8 +49,6 @@ public class MabuhayPropTests
         Assert.Greater(Placed("Concrete").Count(), 10, "hollow blocks and rubble");
         Assert.IsTrue(Placed("Concrete").Any(t => t.name.Contains("Rubble")) && Placed("Concrete").Any(t => t.name.Contains("BlockStack")));
         Assert.Greater(Placed("Levee barriers").Count(), 3, "barriers closing the roads on the levee");
-        Assert.Greater(Placed("People").Count(), 8, "people waiting and watching");
-        Assert.IsTrue(Placed("People").Any(p => p.name.Contains("rescuer")) || Placed("People").Count() > 0);
 
         var foliage = GameObject.Find("BarangayMock/Foliage");
         Assert.IsNotNull(foliage);
@@ -71,7 +69,7 @@ public class MabuhayPropTests
 
         foreach (Transform group in props)
         {
-            if (group.name == "People" || group.name == "Buckets") continue;     // on porches and roofs, out of the way
+            if (group.name == "Buckets") continue;     // on roofs, out of the way
             foreach (Transform p in group)
                 foreach (var (at, radius, what) in keep)
                     Assert.Greater(Vector2.Distance(Flat(p.position), at), radius, p.name + " is on " + what);
@@ -139,12 +137,11 @@ public class MabuhayPropTests
     }
 
     [UnityTest]
-    public IEnumerator The_onlookers_are_not_residents()
+    public IEnumerator Nobody_stands_about_who_is_not_part_of_the_rescue()
     {
-        Assert.AreEqual(0, props.GetComponentsInChildren<Survivor>(true).Length, "nobody placed as scenery is on the roster");
         Assert.AreEqual(10, RescueManager.Instance.TotalSurvivors);
-        foreach (Transform person in props.Find("People"))
-            Assert.Greater(person.position.y, 0.2f, person.name + " is standing in the flood");
+        var strays = Object.FindObjectsByType<Transform>(FindObjectsInactive.Include, FindObjectsSortMode.None).Where(t => t.name.StartsWith("Person_") && t.GetComponentInParent<CharacterAnimator>(true) == null).Select(t => t.name);
+        Assert.IsEmpty(strays, "people placed as scenery");
         yield return null;
     }
 

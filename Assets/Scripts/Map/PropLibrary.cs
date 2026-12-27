@@ -3,7 +3,7 @@ using UnityEngine;
 
 /// <summary>
 /// The street clutter Barangay Mabuhay is filled with, from the packs in Assets/3D Models: jeepneys, corrugated roof
-/// sheets, spring buckets, hollow blocks and barriers, and the people of the Filipino assembly pack. Filled by
+/// sheets, spring buckets, hollow blocks and barriers. Filled by
 /// Bayanihan > Props > Import Packs; placed by PropBuilder. Change a number here and rebuild the map: nothing is placed by hand.
 /// </summary>
 [CreateAssetMenu(menuName = "Bayanihan/Prop Library", fileName = "PropLibrary")]
@@ -17,9 +17,6 @@ public class PropLibrary : ScriptableObject
     public List<GameObject> blockStacks = new List<GameObject>();
     public GameObject barrier;
     public List<GameObject> rubble = new List<GameObject>();
-    [Tooltip("The residents and rescuers of the assembly pack: standing figures, no collider.")]
-    public List<GameObject> people = new List<GameObject>();
-    public List<GameObject> rescuers = new List<GameObject>();
 
     [Header("How many")]
     public int jeepneyCount = 16;
@@ -32,9 +29,6 @@ public class PropLibrary : ScriptableObject
     [Tooltip("Share of houses with a stack of hollow blocks or a rubble pile beside them.")]
     [Range(0f, 1f)] public float concreteShare = 0.07f;
     public int barrierRuns = 10;
-    [Tooltip("Evacuees and rescuers waiting on the hall's porch and onlookers along the levee.")]
-    public int porchPeople = 10;
-    public int leveeGroups = 8;
 
     public int seed = 7319;
 }
