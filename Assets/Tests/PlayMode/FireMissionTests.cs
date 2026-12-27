@@ -125,7 +125,8 @@ public class FireMissionTests
                 frames++;
                 Vector3 eye = cam.transform.position;
                 if (Fire.Room != null) seen++;
-                if (where == null && Physics.OverlapSphere(eye, 0.05f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore) is Collider[] c && c.Length > 0) where = c[0].name + " at " + Fire.transform.InverseTransformPoint(eye) + ", " + Fire.units[0].transform.InverseTransformPoint(eye) + " in the row, while they stand at " + Fire.units[0].transform.InverseTransformPoint(Me.transform.position);
+                // Their own body does not count: it is not drawn while the camera is squeezed up to it.
+                if (where == null && Physics.OverlapSphere(eye, 0.05f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore).FirstOrDefault(c => !c.transform.IsChildOf(Me.transform)) is Collider c) where = c.name + " at " + Fire.transform.InverseTransformPoint(eye) + ", " + Fire.units[0].transform.InverseTransformPoint(eye) + " in the row, while they stand at " + Fire.units[0].transform.InverseTransformPoint(Me.transform.position);
             }
         }
         Me.StartCoroutine(Watch());

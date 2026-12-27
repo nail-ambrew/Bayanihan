@@ -29,7 +29,7 @@ stands at the hall. A footpath joins the row and the hall: 80 m on foot, 285 m b
 | `Helpers` with nobody second | in the scene | The volunteer, from 100 s on; takes all Green followers at once |
 | `LandCase.Step.InArms` | every resident | There is no Stretcher: whoever cannot walk is carried (`MissionDefinition.carryInArms`) |
 | `FireStaging.Beyond` | in the scene | The white house west of the row: the fourth `FireUnit`, with nobody and no rooms in it |
-| `FireHouses` | the builder | Which house near the row is burnt out, half burnt, scorched or sooted, and the ash on the ground |
+| `FireHouses` | the builder | Which house near the row is burnt out, half burnt, scorched or sooted, the ash on the ground, and the worn footpath to the hall (paint only) |
 | `FireAir`, `FireFilter`, `WetGround` | beside `FireAtmosphere` | Smoke, ash and embers; what smoke and heat do to the picture; puddles and wet walls |
 | `FireSoundscape`, `FireWear` | in the scene | Sounds; masks, cloths, Celso's cane, coughs, a child's hand in the player's |
 | `LooseDebris.burning` | in the scene | What falls off the row and from its ceilings, after a second of crackle and sparks |

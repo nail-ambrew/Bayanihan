@@ -401,6 +401,69 @@ public class VisualCaptureTests
         MabuhayTestHelpers.Restore();
     }
 
+    /// <summary>What the fire's people wear and do, close by: Rico in arms and the Maskara, Bimbo by the hand, Celso's cane, the crowd.</summary>
+    [UnityTest, Timeout(600000)]
+    public IEnumerator Fire_people()
+    {
+        yield return LoadFire();
+        GameplayQuality.Apply(GameplayQuality.For(1));
+        var fire = FireGround.Instance;
+        var row = fire.units[0].transform;
+        var me = FootRescuer.Instance;
+        var bot = new QuakeBot();
+        foreach (var u in fire.units) u.Douse(20f);
+        var eye = new GameObject("People camera").AddComponent<Camera>();
+        eye.CopyFrom(Camera.main);
+        eye.enabled = false;
+        eye.fieldOfView = 40f;
+        eye.targetTexture = new RenderTexture(Width, Height, 24, RenderTextureFormat.ARGB32);
+        void Snap(string name, Vector3 of, Vector3 from)
+        {
+            eye.transform.SetPositionAndRotation(of + from, Quaternion.LookRotation(-from));
+            eye.Render();
+            Save(eye.targetTexture, Path.Combine(Folder(), "fire_people_" + name + ".png"));
+        }
+
+        var rico = QuakeBot.Case("rico");
+        me.Teleport(rico.transform.position - row.right * 0.8f, row.eulerAngles.y);
+        yield return WaitSeconds(1f);
+        Snap("mask", me.transform.position + Vector3.up * 1f, me.transform.forward * 1.5f + Vector3.up * 0.1f);
+        yield return bot.CheckAndTag(rico);
+        yield return bot.Do("carry Rico", () => rico.State == LandCase.Step.InArms);
+        yield return bot.WalkTo(() => row.TransformPoint(new Vector3(-0.7f, 0f, 4f)), 0.5f, "the street", null, 25f);
+        Vector3 mid = me.transform.position + Vector3.up * 1f;
+        Snap("carry_front", mid, me.transform.forward * 3f + Vector3.up * 0.3f);
+        Snap("carry_side", mid, me.transform.right * 3f + Vector3.up * 0.5f);
+        yield return bot.Do("set Rico down", () => LandMission.Instance.Burden == null);
+
+        var hiding = Object.FindFirstObjectByType<HidingPlaces>();
+        me.Teleport(hiding.places[2].position, hiding.places[2].eulerAngles.y);
+        yield return bot.Do("search the bed", () => hiding.Found);
+        yield return bot.Do("calm Bimbo", () => hiding.Cleared);
+        yield return bot.Lead("bimbo");
+        yield return bot.WalkTo(() => row.TransformPoint(new Vector3(-0.7f, 0f, 3f)), 0.5f, "the street", null, 25f);
+        yield return bot.WalkTo(() => row.TransformPoint(new Vector3(-7f, 0f, 4f)), 0.5f, "along the street", () => Vector3.Distance(me.transform.position, row.TransformPoint(new Vector3(-0.7f, 0f, 3f))) > 3f, 15f);
+        mid = me.transform.position + Vector3.up * 0.8f;
+        Snap("hand", mid, me.transform.forward * 3f + Vector3.up * 0.4f);
+        Snap("hand_side", mid, me.transform.right * -3f + Vector3.up * 0.4f);
+
+        var tank = Object.FindFirstObjectByType<HotTank>();
+        tank.Douse(100f);
+        me.Teleport(fire.units[2].transform.TransformPoint(new Vector3(-4.4f, 0f, -11.6f)), 0f);
+        yield return bot.Lead("celso");
+        yield return bot.WalkTo(() => fire.units[2].transform.TransformPoint(new Vector3(2f, 0f, -12f)), 0.5f, "the alley", null, 12f);
+        yield return WaitSeconds(0.5f);
+        var celso = QuakeBot.Case("celso").transform;
+        Snap("cane", celso.position + Vector3.up * 0.9f, celso.forward * 2.6f + celso.right * 1f + Vector3.up * 0.3f);
+
+        var crowd = Object.FindFirstObjectByType<CrowdLine>();
+        Vector3 all = Vector3.zero, faces = Vector3.zero;
+        foreach (var n in crowd.crowd) { all += n.transform.position / crowd.crowd.Length; faces += n.transform.forward / crowd.crowd.Length; }
+        Snap("crowd", all + Vector3.up * 1.2f, faces.normalized * 6f + Vector3.up * 0.6f);
+        Snap("tanod", crowd.tanod.transform.position + Vector3.up * 1.1f, crowd.tanod.transform.forward * 3f + Vector3.up * 0.3f);
+        MabuhayTestHelpers.Restore();
+    }
+
     static IEnumerator LoadFire() => FireMissionTests.LoadFire(RescueItemId.FirstAid, RescueItemId.Radio, RescueItemId.Mask, RescueItemId.Crowbar);
 
     [UnityTest, Timeout(600000)]

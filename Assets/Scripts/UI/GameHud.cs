@@ -91,6 +91,10 @@ public class GameHud : MonoBehaviour
     readonly Pool<TagCard> tags = new Pool<TagCard>();
     // Where this frame's cards, the throw reticle and the voice subtitle are, in marker space, so the next card can keep clear of them.
     readonly List<Rect> taken = new List<Rect>();
+    // In a fire only: this frame's job markers, chosen from once all are known, and the chips of whoever is only remembered.
+    readonly List<FireHud.Tag> jobs = new List<FireHud.Tag>();
+    readonly Pool<FireHud.Disc> discs = new Pool<FireHud.Disc>();
+    readonly List<Chip> names = new List<Chip>();
     RectTransform subtitle;
     readonly Vector3[] worldCorners = new Vector3[4];
     readonly Pool<Chip> chips = new Pool<Chip>();
@@ -744,14 +748,16 @@ public class GameHud : MonoBehaviour
             else if (warned) alarm.text.text = !land.SafeSpot.HasValue ? "AFTERSHOCK! STOP" : land.InTheOpen ? "AFTERSHOCK! TAKE COVER" : "AFTERSHOCK! GO TO OPEN GROUND";
             if (!manager.GameOver)
             {
+                // Round one burning row the view is worth more than a line that says what the lit button under the thumb says already.
+                bool thumbs = fire != null && GameSettings.ShowTouchControls && land.Check == null;
                 string says = land.Prompt(out var landTone);
-                if (says != null) Set(used++, says, landTone);
+                if (says != null && !(thumbs && landTone == PromptTone.Normal && !says.Contains(" - tap "))) Set(used++, says, landTone);
                 if (land.Listening.Line != null) Set(used++, land.Listening.Line, PromptTone.Notice);
                 bool lifting = FootRescuer.Instance != null && FootRescuer.Instance.IsMounted && FootRescuer.Instance.Vehicle.Arm != null && FootRescuer.Instance.Vehicle.Arm.Stepping != null;
                 if (land.Status != null && !(lifting && land.IsBriefing)) Set(used++, land.Status, land.StatusTone);
                 string work = land.WorkPrompt(out bool workWarns);
-                if (work != null) Set(used++, work, workWarns ? PromptTone.Warning : PromptTone.Normal);
-                if (land.PowerPrompt != null && !shaking) Set(used++, land.PowerPrompt, land.PowerPromptIsWarning ? PromptTone.Warning : PromptTone.Notice);
+                if (work != null && !(thumbs && !workWarns && land.CheckAgain == null && work.StartsWith("Hold HOSE"))) Set(used++, work, workWarns ? PromptTone.Warning : PromptTone.Normal);
+                if (land.PowerPrompt != null && !shaking && !(thumbs && land.ZoneToCut != null)) Set(used++, land.PowerPrompt, land.PowerPromptIsWarning ? PromptTone.Warning : PromptTone.Notice);
             }
         }
         else if (!manager.GameOver)
@@ -878,9 +884,12 @@ public class GameHud : MonoBehaviour
         cards.Begin();
         tags.Begin();
         chips.Begin();
+        discs.Begin();
         frame.Hide();
         taken.Clear();
-        if (cam == null) { cards.End(); tags.End(); chips.End(); return; }
+        jobs.Clear();
+        names.Clear();
+        if (cam == null) { cards.End(); tags.End(); chips.End(); discs.End(); return; }
         KeepClearOfSubtitle();
         if (land != null && !classic)
         {
@@ -906,10 +915,18 @@ public class GameHud : MonoBehaviour
                     if (s.InView == (pass == 0)) continue;
                     if (s.InView) ResidentMarker(s); else KnownMarker(s);
                 }
+            // Ten people round one row: where a card, a button or the map is already, a name only remembered can wait.
+            foreach (var chip in names)
+            {
+                var rt = (RectTransform)chip.transform;
+                var r = new Rect(rt.anchoredPosition - rt.sizeDelta * 0.5f, rt.sizeDelta);
+                if (Hits(r, out _)) chip.gameObject.SetActive(false); else taken.Add(r);
+            }
 
             if (classic) Hazards();         // the new layout has the hazard pill under the minimap instead
             Evacuation();
             RadioFind();
+            if (fire != null) FireTags();
             if (classic) ThrowTarget();
         }
         Registration();
@@ -917,6 +934,7 @@ public class GameHud : MonoBehaviour
         cards.End();
         tags.End();
         chips.End();
+        discs.End();
     }
 
     /// <summary>The camera the HUD is drawn through, or null when it is drawn straight to the screen, as in the game. The visual captures use one.</summary>
@@ -1041,9 +1059,7 @@ public class GameHud : MonoBehaviour
         var chip = chips.Next(markers, Chip.Create);
         chip.Show(FirstName(s) + " · " + distance.ToString("0") + " m", at,
             UiTheme.Fade(UiTheme.HudPanel, 0.6f), UiTheme.White, TagColour(s));
-        // Ten people round one row: where a button or the map is already, a name only remembered can wait.
-        var rt = (RectTransform)chip.transform;
-        if (fire != null && Hits(new Rect(rt.anchoredPosition - rt.sizeDelta * 0.5f, rt.sizeDelta), out _)) chip.gameObject.SetActive(false);
+        if (fire != null) names.Add(chip);
     }
 
     void Hazards()
@@ -1146,7 +1162,7 @@ public class GameHud : MonoBehaviour
         if (next.text != null && me.IsMounted && me.Vehicle.DistanceTo(next.at) > 6f)
         {
             bool round = ClosedStreet.GoRound(me.Vehicle.transform.position, next.at, out var first);
-            JobChip((fire != null ? FireHud.Short(next.text) : next.text) + (next.before != null ? " - " + next.before : round ? " - go round" : ""), EdgeLocal(first + Vector3.up * 2.4f, Screen.height * 0.12f), next.at, true);
+            JobChip((fire != null ? FireHud.Word(next.text) : next.text) + (next.before != null ? " - " + next.before : round ? " - go round" : ""), EdgeLocal(first + Vector3.up * 2.4f, Screen.height * 0.12f), next.at, true, glyph: FireHud.Icon(next.text));
         }
         var needed = land.Action.blocked ? land.Action.bring : VehicleKind.None;
         if (fire != null) FireJobs(me, driven, ref needed);
@@ -1163,14 +1179,14 @@ public class GameHud : MonoBehaviour
             && ToLocal(ClosedStreet.Instance.transform.position + Vector3.up * 2.8f, out var shut))
             JobChip(driven == VehicleKind.None ? "no vehicles - walk past" : "closed - go round", shut, ClosedStreet.Instance.transform.position, false);
         foreach (var h in Helpers.All)
-            if (h.Useful && ToLocal(h.Middle + Vector3.up * 2.3f, out var hands)) JobChip(h.second != null ? "the neighbours can help" : "the volunteer can help", hands, h.Middle, true);
+            if (h.Useful && ToLocal(h.Middle + Vector3.up * 2.3f, out var hands)) JobChip(h.second != null ? "the neighbours can help" : fire != null ? "volunteer" : "the volunteer can help", hands, h.Middle, fire == null, glyph: PromptGlyph.Ask);
         // Somebody is with the crew on foot: where they can get in.
         var with = driven == VehicleKind.None ? land.WithUs : null;
         var ride = with != null ? LandMission.RideFor(with, me.EyePoint, obstacleMarkerRange) : null;
-        if (ride != null) JobChip("load " + with.FirstName + " here", EdgeLocal(ride.RearPoint + Vector3.up * 2f, Screen.height * 0.12f), ride.RearPoint, true);
+        if (ride != null) JobChip("load " + with.FirstName + (fire != null ? "" : " here"), EdgeLocal(ride.RearPoint + Vector3.up * 2f, Screen.height * 0.12f), ride.RearPoint, true, glyph: PromptGlyph.Ambulance);
 
         var bring = LandMission.Vehicle(needed);
-        if (bring != null) JobChip(bring.displayName, EdgeLocal(bring.transform.position + Vector3.up * 2.4f, Screen.height * 0.12f), bring.transform.position, true);
+        if (bring != null) JobChip(bring.displayName, EdgeLocal(bring.transform.position + Vector3.up * 2.4f, Screen.height * 0.12f), bring.transform.position, true, glyph: bring.kind == VehicleKind.Ambulance ? PromptGlyph.Ambulance : PromptGlyph.Truck);
     }
 
     /// <summary>The same for what a fire puts in the way. What is done by hand is only named near by: there is a lot round one row.</summary>
@@ -1184,12 +1200,59 @@ public class GameHud : MonoBehaviour
             float away = Vector3.Distance(at, me.EyePoint);
             if (away > (o.ClearedBy == VehicleKind.None ? 20f : obstacleMarkerRange)) continue;
             if (driven == VehicleKind.None && away < 8f && o.ClearedBy != VehicleKind.None && !FireHud.LineIsOut) needed = o.ClearedBy;
-            if (ToLocal(at + Vector3.up * 2.4f, out var over)) JobChip(job, over, at, false, mayHide: true);
+            if (ToLocal(at + Vector3.up * 2.4f, out var over)) JobChip(job, over, at, false, mayHide: true, glyph: FireHud.Icon(o.Task));
         }
     }
 
-    void JobChip(string text, Vector2 at, Vector3 place, bool bright, bool mayHide = false)
+    /// <summary>
+    /// The fire's job markers, once all of them are known: the next job and the nearest other one in words, the rest as an icon and
+    /// the metres, so they do not cover what they are about. None is ever drawn over somebody's card.
+    /// </summary>
+    void FireTags()
     {
+        int next = jobs.FindIndex(j => j.next), other = FireHud.Nearest(jobs, next);
+        if (next >= 0) FireTag(jobs[next], true);
+        if (other >= 0) FireTag(jobs[other], true);
+        for (int i = 0; i < jobs.Count; i++) if (i != next && i != other) FireTag(jobs[i], false);
+    }
+
+    void FireTag(FireHud.Tag job, bool words)
+    {
+        Color back = job.next ? UiTheme.Notice : UiTheme.HudPanel, ink = job.next ? UiTheme.Ink : UiTheme.White;
+        string metres = job.away.ToString("0") + " m";
+        if (words)
+        {
+            var chip = chips.Next(markers, Chip.Create);
+            chip.Show(job.text.ToUpperInvariant() + "  " + metres, job.at, back, ink, UiTheme.Warning);
+            if (Settles(chip, job)) return;
+            chip.gameObject.SetActive(false);
+        }
+        var disc = discs.Next(markers, FireHud.Disc.Create);
+        disc.Show(GlyphSprite(job.glyph), metres, job.at, back, ink);
+        if (!Settles(disc, job)) disc.gameObject.SetActive(false);
+    }
+
+    /// <summary>Finds room for a job's marker. False if there is none, or only so far off that it would seem to name something else.</summary>
+    bool Settles(Component marker, FireHud.Tag job)
+    {
+        var rt = (RectTransform)marker.transform;
+        rt.anchoredPosition = new Vector2(rt.anchoredPosition.x, Mathf.Min(rt.anchoredPosition.y, BelowStats(rt) - rt.sizeDelta.y * 0.5f));
+        KeepClear(marker);
+        var r = taken[taken.Count - 1];
+        taken.RemoveAt(taken.Count - 1);
+        if (Hits(r, out _) || (job.mayHide && Mathf.Abs(rt.anchoredPosition.y - job.at.y) >= 70f)) return false;
+        taken.Add(r);
+        return true;
+    }
+
+    /// <param name="glyph">For the fire, where most of these are only an icon (<see cref="FireTags"/>).</param>
+    void JobChip(string text, Vector2 at, Vector3 place, bool bright, bool mayHide = false, PromptGlyph glyph = PromptGlyph.Warning)
+    {
+        if (fire != null)
+        {
+            jobs.Add(new FireHud.Tag { text = text, glyph = glyph, at = at, away = Vector3.Distance(FootRescuer.Instance.EyePoint, place), next = bright, mayHide = mayHide });
+            return;
+        }
         var chip = chips.Next(markers, Chip.Create);
         chip.Show(text.ToUpperInvariant() + "  " + Vector3.Distance(FootRescuer.Instance.EyePoint, place).ToString("0") + " m", at,
             bright ? UiTheme.Notice : UiTheme.HudPanel, bright ? UiTheme.Ink : UiTheme.White, UiTheme.Warning);
@@ -1201,7 +1264,7 @@ public class GameHud : MonoBehaviour
     }
 
     /// <summary>Moves a chip up, or else down, off whatever has its place already: cards, chips, the minimap and the buttons, which would hide it.</summary>
-    void KeepClear(Chip chip)
+    void KeepClear(Component chip)
     {
         var rt = (RectTransform)chip.transform;
         Vector2 size = rt.sizeDelta;
@@ -1219,7 +1282,7 @@ public class GameHud : MonoBehaviour
         if (land != null)
         {
             if (land.PingCase != null)
-                JobChip("search here", EdgeLocal(land.PingCase.SearchCentre + Vector3.up * 1.5f, Screen.height * 0.1f), land.PingCase.SearchCentre, true);
+                JobChip("search here", EdgeLocal(land.PingCase.SearchCentre + Vector3.up * 1.5f, Screen.height * 0.1f), land.PingCase.SearchCentre, true, glyph: PromptGlyph.Radio);
             return;
         }
         var target = tools != null ? tools.PingTarget : null;
@@ -1382,7 +1445,7 @@ public class GameHud : MonoBehaviour
                 if (s.NeedsStretcher) ShowNeed(n++, RescueItemId.Stretcher);
                 if ((s.needs & Need.Wedge) != 0) ShowNeed(n++, RescueItemId.Wedge);
                 if ((s.needs & Need.Radio) != 0 && n < 3) ShowNeed(n++, RescueItemId.Radio);
-                if ((s.needs & Need.Crowbar) != 0 && Obstacle.Holding(s.GetComponent<LandCase>().id) is JammedDoor) ShowNeed(n++, RescueItemId.Crowbar);
+                if ((s.needs & Need.Crowbar) != 0 && FireHud.DoorHolds(s.GetComponent<LandCase>().id)) ShowNeed(n++, RescueItemId.Crowbar);
                 if ((s.needs & Need.Mask) != 0 && n < 3) ShowNeed(n++, RescueItemId.Mask);
             }
             for (int i = n; i < needIcons.Count; i++) needIcons[i].gameObject.SetActive(false);
@@ -1541,7 +1604,7 @@ public class GameHud : MonoBehaviour
                 if (s.NeedsStretcher) ShowNeed(n++, RescueItemId.Stretcher);
                 if ((s.needs & Need.Wedge) != 0) ShowNeed(n++, RescueItemId.Wedge);
                 if ((s.needs & Need.Radio) != 0 && n < 3) ShowNeed(n++, RescueItemId.Radio);
-                if ((s.needs & Need.Crowbar) != 0 && Obstacle.Holding(s.GetComponent<LandCase>().id) is JammedDoor) ShowNeed(n++, RescueItemId.Crowbar);
+                if ((s.needs & Need.Crowbar) != 0 && FireHud.DoorHolds(s.GetComponent<LandCase>().id)) ShowNeed(n++, RescueItemId.Crowbar);
                 if ((s.needs & Need.Mask) != 0 && n < 3) ShowNeed(n++, RescueItemId.Mask);
             }
             for (int i = n; i < needIcons.Count; i++) needIcons[i].gameObject.SetActive(false);

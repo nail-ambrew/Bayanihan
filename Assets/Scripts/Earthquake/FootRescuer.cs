@@ -453,7 +453,7 @@ public class FootRescuer : MonoBehaviour
     void ShowSelf(bool on)
     {
         if (Animator == null) return;
-        if (skin == null) skin = Animator.GetComponentsInChildren<Renderer>(true);
+        if (skin == null || (!on && !selfHidden)) skin = Animator.GetComponentsInChildren<Renderer>(true);       // again each time: a mask may have been put on
         if (skin.Length == 0 || skin[0] == null) return;
         var how = on ? UnityEngine.Rendering.ShadowCastingMode.On : UnityEngine.Rendering.ShadowCastingMode.ShadowsOnly;
         if (skin[0].shadowCastingMode != how && (!on || selfHidden)) foreach (var r in skin) if (r != null) r.shadowCastingMode = how;
@@ -471,7 +471,12 @@ public class FootRescuer : MonoBehaviour
         float best = wanted;
         int n = Physics.SphereCastNonAlloc(eye, clearance, back, hits, wanted, mask, QueryTriggerInteraction.Ignore);
         for (int i = 0; i < n; i++)
-            if (hits[i].collider.attachedRigidbody == null && hits[i].collider != body && hits[i].distance > 0f) best = Mathf.Min(best, hits[i].distance);
+        {
+            if (hits[i].collider.attachedRigidbody != null || hits[i].collider == body) continue;
+            if (hits[i].distance > 0f) best = Mathf.Min(best, hits[i].distance);
+            // Their head is so near a wall that the ball starts inside it, and says nothing of how far off it is: a thin line does.
+            else if (FireGround.Instance != null && hits[i].collider.Raycast(new Ray(eye, back), out var wall, wanted)) best = Mathf.Min(best, wall.distance - clearance);
+        }
         return Mathf.Max(least, best);
     }
 }

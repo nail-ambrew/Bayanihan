@@ -158,16 +158,32 @@ public class FireHudTests
     public void The_markers_say_what_it_takes_and_never_where_the_child_hides()
     {
         LoadoutState.Set(new[] { RescueItemId.Crowbar });
-        Assert.AreEqual("Bareta: force the door", FireHud.Job(Make<JammedDoor>()));
-        Assert.AreEqual("no Radyo: have the power cut", FireHud.Job(Make<DownedLine>()));
-        StringAssert.EndsWith(": cool the tank", FireHud.Job(Make<HotTank>()));
+        Assert.AreEqual("Bareta", FireHud.Job(Make<JammedDoor>()));
+        Assert.AreEqual("no Radyo", FireHud.Job(Make<DownedLine>()));
+        Assert.AreEqual("tank", FireHud.Job(Make<HotTank>()));
+        Assert.AreEqual("wall", FireHud.Job(Make<HeatingWall>()));
         Assert.IsNull(FireHud.Job(Make<CrowdLine>()), "nobody is in the road yet");
         Assert.IsNull(FireHud.Job(Make<HidingPlaces>()), "that would give it away");
         var home = Make<FireUnit>();
         home.title = "east unit";
         Assert.IsNull(FireHud.Job(home), "it does not burn");
         home.Ignite(1f);
-        StringAssert.EndsWith(": knock down the fire", FireHud.Job(home));
+        Assert.AreEqual("water", FireHud.Job(home));
+        Assert.AreEqual("hydrant", FireHud.Word("connect the hydrant"));
+        Assert.AreEqual("hydrant", FireHud.Word("fill the tank"));
+        Assert.AreEqual("fetch Rico", FireHud.Word("fetch Rico"));
+        foreach (var o in new Obstacle[] { Make<JammedDoor>(), Make<DownedLine>(), Make<HotTank>(), Make<CrowdLine>(), home })
+            Assert.IsNotNull(GameHud.GlyphSprite(FireHud.Icon(o.Task)), o.Task + " has an icon for when it has no words");
+    }
+
+    [Test]
+    public void Only_the_next_job_and_the_nearest_other_one_get_words()
+    {
+        var jobs = new List<FireHud.Tag> { new FireHud.Tag { away = 9f }, new FireHud.Tag { away = 2f, next = true }, new FireHud.Tag { away = 4f }, new FireHud.Tag { away = 15f } };
+        Assert.AreEqual(2, FireHud.Nearest(jobs, 1), "not the next job itself, though it is nearer");
+        Assert.AreEqual(1, FireHud.Nearest(jobs, -1), "no next job: the nearest of all");
+        Assert.AreEqual(-1, FireHud.Nearest(jobs.GetRange(1, 1), 0), "nothing else to do");
+        Assert.AreEqual(-1, FireHud.Nearest(new List<FireHud.Tag>(), -1));
     }
 
     [Test]

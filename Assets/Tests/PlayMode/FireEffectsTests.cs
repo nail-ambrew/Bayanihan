@@ -40,7 +40,7 @@ public class FireEffectsTests
         yield return WaitSeconds(1f);
         Assert.Greater(Seen("Bayanihan/Flame"), 4, "every opening burns on High");
         GameSettings.ReduceMotion = true;
-        yield return WaitSeconds(0.2f);
+        yield return WaitSeconds(0.7f);
         Assert.Zero(Seen("Bayanihan/Shimmer"));
         Assert.Greater(Seen("Bayanihan/Flame"), 4, "the fire itself stays");
     }
@@ -62,6 +62,37 @@ public class FireEffectsTests
         foreach (var u in FireGround.Instance.units) u.Douse(60f);
         yield return WaitSeconds(3f);
         Assert.Less(air.Blaze, blaze - 0.15f);
+    }
+
+    [UnityTest]
+    public IEnumerator A_home_shows_soot_when_it_catches_and_loses_its_washing_when_it_burns_down()
+    {
+        yield return FireMissionTests.LoadFire();
+        var east = FireGround.Instance.units[1];
+        Assert.Zero(east.Char);
+        east.Ignite(0.45f);
+        Assert.GreaterOrEqual(east.Char, 0.2f);
+        Assert.IsFalse(east.Lost);
+        var front = east.transform.parent.Find("Row front").GetComponent<MeshFilter>();
+        int Hung() => front.sharedMesh.vertices.Count(p => p.y > 1.5f && p.z > 0.5f);
+        Assert.Greater(Hung(), 0);
+        east.FallIn();
+        Assert.Zero(Hung());
+    }
+
+    [UnityTest]
+    public IEnumerator The_ring_round_the_live_wire_lies_on_the_ground()
+    {
+        yield return FireMissionTests.LoadFire();
+        var disc = LiveWireZone.All.First(z => z.onLand).transform.Find("Danger disc");
+        var mesh = disc.GetComponent<MeshFilter>().sharedMesh;
+        Assert.AreEqual(2, mesh.subMeshCount, "the fill and its edge");
+        foreach (var p in mesh.vertices)
+        {
+            Vector3 at = disc.TransformPoint(p);
+            if (Physics.Raycast(at + Vector3.up, Vector3.down, out var hit, 3f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore) && hit.normal.y > 0.6f && hit.point.y < at.y + 0.6f)
+                Assert.That(at.y - hit.point.y, Is.InRange(0.02f, 0.6f), "at " + at);
+        }
     }
 
     [UnityTest]

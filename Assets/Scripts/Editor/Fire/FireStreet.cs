@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using Unity.AI.Navigation;
 using UnityEngine;
@@ -41,6 +42,10 @@ public static class FireStreet
     const float Lean = 6f;
     const int MostTriangles = 500;
 
+    public const string PathName = "Footpath to the hall";
+    /// <summary>Where feet have worn the grass away: from under the sidewalk through the marked footpath to the hall's staff.</summary>
+    static readonly Spot[] Worn = { M(275.4f, 2.6f), M(275.4f, 5f), M(275.2f, 11f), M(272.4f, 17.5f), B(116f, -14f), B(115.6f, -7.5f) };
+
     static EarthquakeSceneBuilder.Site site;
 
     internal static void Dress(EarthquakeSceneBuilder.Site at)
@@ -60,6 +65,7 @@ public static class FireStreet
         LinePole(root);
         Station(root);
         Hall(root);
+        Footpath(root);
     }
 
     static void Person(Transform root, Spot at, string who, bool sits, bool onRoof)
@@ -111,6 +117,21 @@ public static class FireStreet
         Settle(QuakeProps.Mats(t, On(-1.9f, -4.9f), 0f, QuakeProps.Green));
         Settle(QuakeProps.Tent(t, On(-1.9f, -4.9f), 0f, QuakeProps.Blue, 4f, 3f));
         Settle(QuakeProps.Jugs(t, On(-4.6f, -3.6f), 90f));
+    }
+
+    /// <summary>A strip of bare earth 1.5 m wide, a little crooked, its edges lost in the grass.</summary>
+    static void Footpath(Transform root)
+    {
+        const float Half = 0.75f, Soft = 0.4f;
+        List<Vector2> line = Worn.Select(site.Flat).ToList();
+        var area = MapGeometry.BoundsOf(line);
+        area = Rect.MinMaxRect(area.xMin - 1.5f, area.yMin - 1.5f, area.xMax + 1.5f, area.yMax + 1.5f);
+        Color earth = new Color32(0x7E, 0x6D, 0x50, 0xFF);
+        Settle(FireHouses.OnTheGround(site, root, PathName, "Path", area, 16f, p =>
+        {
+            float aside = MapGeometry.DistanceToPolyline(line, p + new Vector2(FireRow.Noise(p.x / 24f, p.y / 24f, 6) - 0.5f, FireRow.Noise(p.y / 24f, p.x / 24f, 6) - 0.5f) * 0.7f, out _);
+            return FireHouses.Frayed(earth * Mathf.Lerp(0.92f, 1.06f, FireHouses.Grain(p, 3)), p, (Half - aside) / Soft, 0.92f);
+        }));
     }
 
     /// <summary>What is underfoot at a place beside this one, in its own frame. As it was if there is nothing.</summary>

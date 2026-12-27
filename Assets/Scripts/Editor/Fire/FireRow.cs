@@ -135,7 +135,8 @@ public static class FireRow
         Cross(u, a, b, wall);
         Room(u, "front room", a, b, 0f, wall, 1f);
         Room(u, "back room", a, b, wall, Deep, 0.6f);
-        Leaf_(u, -4.4f + Door * 0.5f, -Deep + Thick, 95f, Leaf);
+        // His own door, thrown right open: it lies against the wall outside, clear of the doorway and of the tank.
+        Leaf_(u, -4.4f + Door * 0.5f, -Deep + Thick - 0.05f, 8f, DarkWood);
         Sofa(u, b - 0.5f, 3.2f, 1.7f, Rose);
         Television(u, a + 0.36f, 2f, 90f);
         Altar(u, b - Thick, 1.4f, -90f);

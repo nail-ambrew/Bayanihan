@@ -10,7 +10,7 @@ using UnityEngine.Rendering.Universal;
 /// </summary>
 public class FireFilter : MonoBehaviour
 {
-    Volume air, near, smoke;
+    Volume air, near, smoke, eyes;
 
     void Start()
     {
@@ -25,6 +25,13 @@ public class FireFilter : MonoBehaviour
         bloom.scatter.Override(0.62f);
         near = Make("By the fire", 11f, -22f, -0.24f, 16f, new Color(1f, 0.97f, 0.94f), 0.36f);
         smoke = Make("In the smoke", 12f, -30f, -0.2f, 12f, new Color(1f, 0.98f, 0.96f), 0.5f);
+        // Under a roof that casts a shadow the floor is all but black, until the eyes are used to it. Low has no shadows.
+        eyes = new GameObject("Eyes used to the dark").AddComponent<Volume>();
+        eyes.transform.SetParent(transform, false);
+        eyes.isGlobal = true;
+        eyes.priority = 13f;
+        eyes.weight = 0f;
+        eyes.profile.Add<ColorAdjustments>().postExposure.Override(1.1f);
         Update();
     }
 
@@ -51,11 +58,12 @@ public class FireFilter : MonoBehaviour
     {
         near.weight = FireAtmosphere.Instance != null ? FireAtmosphere.Instance.Near : 0f;
         smoke.weight = FireGround.Instance != null ? FireGround.Instance.InSmoke : 0f;
+        eyes.weight = Mathf.MoveTowards(eyes.weight, FireGround.Instance != null && FireGround.Instance.Room != null && GameplayQuality.Applied.shadows ? 1f : 0f, Time.deltaTime * 0.8f);
     }
 
     void OnDestroy()
     {
-        foreach (var v in new[] { air, near, smoke })
+        foreach (var v in new[] { air, near, smoke, eyes })
         {
             if (v == null) continue;
             foreach (var part in v.profile.components) Destroy(part);

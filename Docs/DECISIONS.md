@@ -168,3 +168,7 @@ Choices made without stopping to ask, newest last. Each says what, why, and how 
 | 160 | Heat shimmer only on a computer; wet marks dry in about 150 s and the driest gives way to a new one; on Low only the four nearest flames are drawn. | The phone pipeline keeps no colour texture, and big see-through cards cost the most there. |
 | 161 | The Maskara stays on for 8 s after the smoke, every second onlooker holds a cloth to the mouth, and any child who is led takes the player's hand. | Nobody pulls a mask off in the doorway, and a crowd that all does the same looks copied. |
 | 162 | On Low the fire is seen to 90 m, the earthquake to 105 m. | At the hall the frame was 4% over the triangle budget with every home alight; the smoke hides that far anyway. |
+| 163 | Ash and the footpath are drawn right after the ground, before the burnt houses. | Drawn late, the ash lay over the wrecks and read as flood water. |
+| 164 | The first home is sooted, with flames through its roof, from the first second; one that catches later starts a little sooted. | A quick crew put it out before the soot had come, and left a clean house. |
+| 165 | Indoors the smoke is one dense ceiling with a soft edge, also in a room that has been knocked down. | Four sheets drew four stripes on every wall. |
+| 166 | The 32 decorative people by the hall and on the levee are gone from all three maps, and the builder places none. | The owner asked: they were nobody's case and stood still. Whoever is on a map now has a part in its mission. |

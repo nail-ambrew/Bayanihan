@@ -35,6 +35,7 @@ public static class FireStaging
         units[1].holds = new[] { "liza" };
         units[2].holds = new[] { "pacing", "celso" };
         for (int i = 0; i < units.Length; i++) units[i].drift = i == 0 ? 0f : 0.45f;
+        units[0].startChar = 0.45f;                 // it has burned for a while before the crew comes
         fire.units = units;
         fire.flame = Effect("Flame", "Bayanihan/Flame", 3006);
 
@@ -223,6 +224,7 @@ public static class FireStaging
         h.footRange = 7f;                  // from the footpath's end as well as from the street
         h.inside = EarthquakeSceneBuilder.New("Mats", h.transform);
         h.inside.localPosition = new Vector3(-1.6f, 0f, -4.6f);
-        h.staff = new[] { QuakeStaging.Staff(h.transform, "C21", new Vector3(-2.8f, 0f, -0.6f)), QuakeStaging.Staff(h.transform, "C23", new Vector3(2.2f, 0f, -0.8f)) };
+        // The first beside the board, not before its words.
+        h.staff = new[] { QuakeStaging.Staff(h.transform, "C21", new Vector3(-1.3f, 0f, -0.6f)), QuakeStaging.Staff(h.transform, "C23", new Vector3(2.2f, 0f, -0.8f)) };
     }
 }

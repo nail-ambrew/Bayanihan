@@ -126,4 +126,31 @@ public class BurntKitTests
         }
         finally { EditorSceneManager.CloseScene(scene, true); }
     }
+
+    [Test]
+    public void Ash_and_footpath_lie_on_the_ground_that_is_drawn()
+    {
+        var scene = EditorSceneManager.OpenScene(FireRoute.Plan.scenePath, OpenSceneMode.Additive);
+        try
+        {
+            Physics.SyncTransforms();
+            var layout = Resources.Load<BarangayLayout>("Layouts/MabuhayCarmona");
+            foreach (var (name, most) in new[] { (FireHouses.AshName, 6000), (FireStreet.PathName, 500) })
+            {
+                var laid = scene.GetRootGameObjects().SelectMany(g => g.GetComponentsInChildren<MeshFilter>()).FirstOrDefault(f => f.name == name);
+                Assert.IsNotNull(laid, name + ": run Bayanihan > Fire > Build Mission 1 Scene");
+                Assert.LessOrEqual(laid.sharedMesh.triangles.Length / 3, most, name);
+                Assert.IsNull(laid.GetComponent<Collider>(), name + " is only paint");
+                Assert.Less(laid.GetComponent<MeshRenderer>().sharedMaterial.renderQueue, 2500, name + ": under the water marks and the smoke");
+                foreach (var v in laid.sharedMesh.vertices)
+                {
+                    Vector3 p = laid.transform.TransformPoint(v);
+                    Assert.IsTrue(FireHouses.DrawnGround(p, out var ground), name + ": no ground under " + p);
+                    Assert.AreEqual(0.03f, p.y - ground.y, 0.01f, name + " at " + p);
+                    Assert.IsNull(OutputAssetImporter.ProtectedZone(layout, new Vector2(p.x, p.z)), name + " on protected ground at " + p);
+                }
+            }
+        }
+        finally { EditorSceneManager.CloseScene(scene, true); }
+    }
 }

@@ -45,10 +45,10 @@ public class FireAtmosphere : LandAtmosphere
         column = new GameObject("Smoke over the row").AddComponent<SmokeColumn>();
         column.transform.SetParent(transform, false);
         column.transform.position = fire.units[0].transform.TransformPoint(fire.units[0].roofAt + Vector3.up);
-        column.radius = 4.5f;
-        column.lasts = new Vector2(10f, 14f);
-        column.colour = new Color(0.27f, 0.245f, 0.225f, 0.42f);
-        column.rate = GameplayQuality.Applied.foliageDensity < 0.3f ? 3f : 5f;
+        column.radius = 8.1f;
+        column.lasts = new Vector2(15f, 21f);
+        column.colour = new Color(0.27f, 0.245f, 0.225f, 0.46f);
+        column.rate = GameplayQuality.Applied.foliageDensity < 0.3f ? 2.5f : 4.2f;           // what is kept is 80 puffs at most
         column.picture = FireAir.Billow();
     }
 

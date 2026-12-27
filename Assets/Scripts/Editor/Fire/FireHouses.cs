@@ -182,34 +182,77 @@ public static class FireHouses
 
     // ------------------------------------------------------------------ ash
 
-    /// <summary>The grass is gone where a house burned: one mesh of soft dark patches on the ground, drawn at once.</summary>
+    /// <summary>The grass is gone where a house burned: one dark patch round all of them, nearly solid, that frays over its outer metre and a half.</summary>
     static void AshOnTheGround(Site site, Transform root, List<Vector2> under)
     {
-        const int Cells = 6, Size = 128;
-        const float Half = 5.2f;
+        if (under.Count == 0) return;
+        const float Out = 5f, Fray = 1.5f;
+        var area = MapGeometry.BoundsOf(under);
+        area = Rect.MinMaxRect(area.xMin - Out - 0.5f, area.yMin - Out - 0.5f, area.xMax + Out + 0.5f, area.yMax + Out + 0.5f);
+        Color light = new Color32(0x3A, 0x35, 0x31, 0xFF), dark = new Color32(0x2B, 0x27, 0x24, 0xFF);
+        OnTheGround(site, root, AshName, "Ash", area, 11f, p => Frayed(Color.Lerp(dark, light, Grain(p, 5)), p, (Out - under.Min(u => (u - p).magnitude)) / Fray, 0.95f));
+    }
+
+    /// <summary>Two sizes of noise over the ground, in metres.</summary>
+    internal static float Grain(Vector2 p, int seed) => FireRow.Noise(p.x / 16f + seed * 0.37f, p.y / 16f, 14) * 0.6f + FireRow.Noise(p.x / 16f, p.y / 16f + seed * 0.37f, 60) * 0.4f;
+
+    /// <summary>A colour laid on the ground as thick as said: 0 at its edge, all of it from 1 on, and torn by noise only between the two.</summary>
+    internal static Color Frayed(Color colour, Vector2 p, float inside, float most)
+    {
+        inside = Mathf.Clamp01(inside);
+        colour.a = most * Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(inside + (Grain(p, 9) - 0.5f) * 5f * inside * (1f - inside)));
+        return colour;
+    }
+
+    /// <summary>The ground that is drawn at a place, which between the points of the height field is not where the field says.</summary>
+    public static bool DrawnGround(Vector3 near, out Vector3 at)
+    {
+        foreach (var hit in Physics.RaycastAll(near + Vector3.up * 3f, Vector3.down, 6f, Physics.AllLayers, QueryTriggerInteraction.Ignore))
+            if (hit.collider.name == "Ground") { at = hit.point; return true; }
+        at = near;
+        return false;
+    }
+
+    /// <summary>
+    /// Something worn or strewn on the ground, painted into one picture over an area of the map (world x, z): a mesh of one-metre cells
+    /// 3 cm above the ground that is drawn, only where the picture shows anything. Drawn with the solid things but after the ground,
+    /// so what stands in it hides it, and water and smoke lie over it.
+    /// </summary>
+    internal static GameObject OnTheGround(Site site, Transform root, string name, string file, Rect area, float perMetre, System.Func<Vector2, Color> paint)
+    {
+        int wide = Mathf.CeilToInt(area.width), deep = Mathf.CeilToInt(area.height);
+        int w = Mathf.ClosestPowerOfTwo(Mathf.RoundToInt(area.width * perMetre)), h = Mathf.ClosestPowerOfTwo(Mathf.RoundToInt(area.height * perMetre));
+        var shown = new bool[wide, deep];
+        var tex = new Texture2D(w, h, TextureFormat.RGBA32, false);
+        for (int y = 0; y < h; y++)
+            for (int x = 0; x < w; x++)
+            {
+                float u = (x + 0.5f) / w, v = (y + 0.5f) / h;
+                var c = paint(new Vector2(area.xMin + u * area.width, area.yMin + v * area.height));
+                tex.SetPixel(x, y, c);
+                if (c.a > 0f) shown[(int)(u * wide), (int)(v * deep)] = true;
+            }
+
         List<Vector3> points = new List<Vector3>(), ups = new List<Vector3>();
         var uvs = new List<Vector2>();
         var corners = new List<int>();
-        for (int n = 0; n < under.Count; n++)
+        var known = new Dictionary<(int, int), int>();
+        int missing = 0;
+        int Corner(int x, int y)
         {
-            // Each turned another way, so the same picture does not show.
-            var turn = Quaternion.Euler(0f, 0f, n * 77f);
-            int first = points.Count;
-            for (int z = 0; z <= Cells; z++)
-                for (int x = 0; x <= Cells; x++)
-                {
-                    var uv = new Vector2(x, z) / Cells;
-                    Vector2 at = under[n] + (Vector2)(turn * ((uv - Vector2.one * 0.5f) * 2f * Half));
-                    // The overlapping ones not in one plane, or they would flicker.
-                    points.Add(site.On(at) + Vector3.up * (0.03f + n * 0.002f));
-                    ups.Add(Vector3.up);
-                    uvs.Add(uv);
-                    if (x == Cells || z == Cells) continue;
-                    int c = first + z * (Cells + 1) + x;
-                    corners.AddRange(new[] { c, c + Cells + 1, c + 1, c + 1, c + Cells + 1, c + Cells + 2 });
-                }
+            if (known.TryGetValue((x, y), out int i)) return i;
+            var uv = new Vector2((float)x / wide, (float)y / deep);
+            if (!DrawnGround(site.On(area.min + Vector2.Scale(uv, area.size)), out var at)) missing++;
+            points.Add(at + Vector3.up * 0.03f);
+            ups.Add(Vector3.up);
+            uvs.Add(uv);
+            return known[(x, y)] = points.Count - 1;
         }
-        string path = site.plan.folder + "/Ash_Ground.asset";
+        for (int y = 0; y < deep; y++)
+            for (int x = 0; x < wide; x++)
+                if (shown[x, y]) corners.AddRange(new[] { Corner(x, y), Corner(x, y + 1), Corner(x + 1, y), Corner(x + 1, y), Corner(x, y + 1), Corner(x + 1, y + 1) });
+
+        string path = site.plan.folder + "/" + file + "_Ground.asset";
         var mesh = AssetDatabase.LoadAssetAtPath<Mesh>(path);
         if (mesh == null) AssetDatabase.CreateAsset(mesh = new Mesh(), path);
         mesh.Clear();
@@ -220,24 +263,27 @@ public static class FireHouses
         mesh.RecalculateBounds();
         EditorUtility.SetDirty(mesh);
 
-        var tex = new Texture2D(Size, Size, TextureFormat.RGBA32, false);
-        for (int y = 0; y < Size; y++)
-            for (int x = 0; x < Size; x++)
-            {
-                float u = (x + 0.5f) / Size, v = (y + 0.5f) / Size, away = new Vector2(u - 0.5f, v - 0.5f).magnitude * 2f;
-                float n = FireRow.Noise(u, v, 6) * 0.6f + FireRow.Noise(u, v, 22) * 0.4f;
-                float dark = Mathf.Lerp(0.09f, 0.2f, FireRow.Noise(u, v, 30));
-                tex.SetPixel(x, y, new Color(dark * 1.08f, dark, dark * 0.92f, Mathf.Clamp01((0.92f - away + (n - 0.5f) * 0.7f) * 2.6f) * 0.9f * Mathf.Clamp01((1f - away) * 8f)));
-            }
-        var m = FireRow.Painted("AshGround", tex, "Universal Render Pipeline/Simple Lit");
-        FireRow.SeeThrough(m);
+        var m = FireRow.Painted(file + "Ground", tex, "Bayanihan/Charred");
+        m.shaderKeywords = new[] { "_SURFACE_TYPE_TRANSPARENT" };
+        m.SetOverrideTag("RenderType", "");
+        m.SetFloat("_Smoothness", 0.06f);
+        m.SetFloat("_Surface", 1f);
+        m.SetFloat("_ZWrite", 0f);
+        m.SetFloat("_SrcBlend", (float)UnityEngine.Rendering.BlendMode.SrcAlpha);
+        m.SetFloat("_DstBlend", (float)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+        m.SetFloat("_SrcBlendAlpha", (float)UnityEngine.Rendering.BlendMode.One);
+        m.SetFloat("_DstBlendAlpha", (float)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+        m.renderQueue = (int)UnityEngine.Rendering.RenderQueue.AlphaTest - 10;          // before the burnt houses, whose soot is see-through too
+        EditorUtility.SetDirty(m);
 
-        var go = new GameObject(AshName, typeof(MeshFilter), typeof(MeshRenderer));
+        var go = new GameObject(name, typeof(MeshFilter), typeof(MeshRenderer));
         go.transform.SetParent(root, false);
         go.GetComponent<MeshFilter>().sharedMesh = mesh;
         var r = go.GetComponent<MeshRenderer>();
         r.sharedMaterial = m;
         r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+        site.notes.Add((missing > 0 ? "!! " : "") + name + ": " + corners.Count / 3 + " triangles" + (missing > 0 ? ", and no drawn ground under " + missing + " corners" : ""));
+        return go;
     }
 
     /// <summary>A house's own material with ash and soot on it. One copy each, so the rows still draw together.</summary>

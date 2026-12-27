@@ -2,7 +2,7 @@
 
 The fixed views visual work is judged by: 12 on Mabuhay, 1 on Manila, the menu, loadout and HUD, the other screens (`page_*`), and the two films.
 
-- **The fire:** `Fire_views` (while the middle home burns, inside under the smoke, and after) and `Fire_screens` (its HUD on a phone).
+- **The fire:** `Fire_views` (while the middle home burns, inside under the smoke, and after) `Fire_people` (what they wear and do, close by) and `Fire_screens` (its HUD on a phone).
 - **Run:** `unity cmd run_tests --mode playmode --filter VisualCaptureTests --async_tests true`, or in batch mode with
   `-runTests -testPlatform PlayMode -testFilter VisualCaptureTests`. About a minute. It never runs with the ordinary tests.
 - **Colours:** always DEFAULT; `BAYANIHAN_COLOR=1` takes VIBRANT, `2` STORMY.

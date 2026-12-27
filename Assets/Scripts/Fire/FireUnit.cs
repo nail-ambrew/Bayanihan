@@ -114,6 +114,7 @@ public class FireUnit : WetTarget
         Threatened = false;
         Heat = Mathf.Max(Heat, heat);
         FlaresIn = flareAfter;
+        Char = Mathf.Max(Char, 0.2f);                       // soot shows over the openings as soon as flames do
     }
 
     /// <summary>Embers burn up at once.</summary>
@@ -202,7 +203,31 @@ public class FireUnit : WetTarget
         Char = 1f;
         foreach (var r in roof) r.gameObject.SetActive(false);
         foreach (var r in burntRoof) r.gameObject.SetActive(true);
+        BurnFront();
         Look();
+    }
+
+    /// <summary>The washing before it is gone; its plants, meter and sign are black. All homes of the row share one mesh for these, so this home's part of a copy is changed.</summary>
+    void BurnFront()
+    {
+        var front = transform.parent != null ? transform.parent.Find("Row front") : null;
+        if (front == null || rooms.Length == 0) return;
+        float a = rooms[0].area.min.x, b = rooms[0].area.max.x;
+        var mesh = front.GetComponent<MeshFilter>().mesh;
+        var points = mesh.vertices;
+        var uv = mesh.uv;
+        for (int i = 0; i < points.Length; i++)
+        {
+            Vector3 p = points[i];
+            if (p.x < a || p.x > b) continue;
+            if (p.y > 1.5f && p.z > 0.5f) points[i] = new Vector3((a + b) * 0.5f, 0f, 0f);        // folded up in one point
+            // FireRow's sheet has its plain colours in the seventh of eight columns; the eighth of sixteen is charcoal.
+            else if (Mathf.Abs(uv[i].x - 6.5f / 8f) < 0.01f) uv[i].y = 7.5f / 16f;
+        }
+        mesh.vertices = points;
+        mesh.uv = uv;
+        var words = transform.parent.Find("Sign");
+        if (words != null && words.localPosition.x > a && words.localPosition.x < b) words.gameObject.SetActive(false);
     }
 
     // ------------------------------------------------------------------ how it looks

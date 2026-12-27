@@ -180,25 +180,106 @@ public class FireHud : MonoBehaviour
     public static bool LineIsOut => HandLine.Instance != null && HandLine.Instance.Held != HandLine.Hands.Nobody;
 
     /// <summary>
-    /// The words of the marker over something in the way: who or what it takes, and what for ("fire truck: cool the tank"). Null = no
-    /// marker: nothing to do there now, or, for a room with a hidden child, something the crew has to find out.
+    /// The word on the marker over something in the way: what it takes ("water", "Bareta"). Null = no marker: nothing to do there
+    /// now, or, for a room with a hidden child, something the crew has to find out.
     /// </summary>
     public static string Job(Obstacle o)
     {
         if (o is HidingPlaces) return null;
-        if (o is CrowdLine crowd) return !crowd.Assigned && RescueManager.Instance != null && RescueManager.Instance.Elapsed >= crowd.driftsAfter ? "tanod: " + o.Task : null;
+        if (o is CrowdLine crowd) return !crowd.Assigned && RescueManager.Instance != null && RescueManager.Instance.Elapsed >= crowd.driftsAfter ? "tanod" : null;
         if (!o.Wanted) return null;
-        if (o is JammedDoor) return With(RescueItemId.Crowbar) + o.Task;
-        if (o is DownedLine wire) return wire.zone != null && wire.zone.CutRequested ? null : With(RescueItemId.Radio) + o.Task;
-        return (LineIsOut ? "" : LandMission.NameOf(o.ClearedBy) + ": ") + Short(o.Task);
+        if (o is JammedDoor) return With(RescueItemId.Crowbar);
+        if (o is DownedLine wire) return wire.zone != null && wire.zone.CutRequested ? null : With(RescueItemId.Radio);
+        return Word(o.Task);
     }
 
-    static string With(RescueItemId item) => (LoadoutState.Has(item) ? "" : "no ") + RescueItems.Get(item).filipino + ": ";
+    static string With(RescueItemId item) => (LoadoutState.Has(item) ? "" : "no ") + RescueItems.Get(item).filipino;
 
-    /// <summary>A task without the name of the home, which the marker stands over: with it the words are wider than the marker.</summary>
-    public static string Short(string task)
+    // What a task is called on its marker, and its icon there. The first that fits wins: "cool the tank", but the hydrant fills one too.
+    static readonly (string has, string word, PromptGlyph glyph)[] Tasks =
     {
-        int at = task.IndexOf(" in the ");
-        return at > 0 ? task.Substring(0, at) : task;
+        ("hydrant", "hydrant", PromptGlyph.Water),
+        ("fill the tank", "hydrant", PromptGlyph.Water),
+        ("tank", "tank", PromptGlyph.Water),
+        ("wall", "wall", PromptGlyph.Water),
+        ("fire", "water", PromptGlyph.Water),
+        ("door", "Bareta", PromptGlyph.Crowbar),
+        ("power", "Radyo", PromptGlyph.Radio),
+        ("lane", "tanod", PromptGlyph.Ask),
+        ("patient", "patient", PromptGlyph.Ambulance),
+    };
+
+    /// <summary>A task in one word. One it does not know ("fetch Rico") is short already.</summary>
+    public static string Word(string task)
+    {
+        foreach (var t in Tasks) if (task.Contains(t.has)) return t.word;
+        return task;
+    }
+
+    /// <summary>The icon of a task.</summary>
+    public static PromptGlyph Icon(string task)
+    {
+        foreach (var t in Tasks) if (task.Contains(t.has)) return t.glyph;
+        return PromptGlyph.Ambulance;
+    }
+
+    /// <summary>A jammed door still shuts this resident in, whatever else is in the way: the first thing may be the fire.</summary>
+    public static bool DoorHolds(string id) => Obstacle.All.Exists(o => o is JammedDoor && !o.Cleared && System.Array.IndexOf(o.holds, id) >= 0);
+
+    // ------------------------------------------------------------------ over the 3D view
+
+    /// <summary>A job's marker, before it is known whether it gets words.</summary>
+    public struct Tag
+    {
+        public string text;
+        public PromptGlyph glyph;
+        public Vector2 at;
+        public float away;
+        /// <summary>What to do next (yellow), and whether it may be left out when there is no room near its place.</summary>
+        public bool next, mayHide;
+    }
+
+    /// <summary>The nearest job but this one: the only other that is named in words. -1 if there is none.</summary>
+    public static int Nearest(List<Tag> jobs, int but)
+    {
+        int best = -1;
+        for (int i = 0; i < jobs.Count; i++)
+            if (i != but && (best < 0 || jobs[i].away < jobs[best].away)) best = i;
+        return best;
+    }
+
+    /// <summary>A job without words: its icon on a disc, and the metres under it.</summary>
+    public class Disc : MonoBehaviour
+    {
+        const float Round = 18f, Line = 10f;
+        Image back, icon, plate;
+        TMP_Text metres;
+
+        public static Disc Create(RectTransform parent)
+        {
+            var rt = UiKit.Rect("JobDisc", parent);
+            rt.pivot = new Vector2(0.5f, 0.5f);
+            rt.sizeDelta = new Vector2(26f, Round + Line);
+            var d = rt.gameObject.AddComponent<Disc>();
+            d.back = FireHud.Icon("Back", rt, UiKit.Top, Vector2.zero, Round);
+            d.back.sprite = UiKit.Circle();
+            d.icon = FireHud.Icon("Icon", d.back.transform, new Vector2(0.5f, 0.5f), Vector2.zero, 12f);
+            d.plate = UiKit.Panel("Metres", rt, UiTheme.HudPanel, UiTheme.RadiusSmall);
+            d.plate.raycastTarget = false;
+            UiKit.Place(d.plate.rectTransform, UiKit.Bottom, Vector2.zero, new Vector2(26f, Line));
+            d.metres = UiKit.Label("Text", d.plate.transform, "", UiTheme.HudSmall, UiTheme.White, TextAnchor.MiddleCenter, heading: true);
+            d.metres.textWrappingMode = TextWrappingModes.NoWrap;
+            UiKit.Stretch(d.metres.rectTransform);
+            return d;
+        }
+
+        public void Show(Sprite glyph, string away, Vector2 at, Color colour, Color ink)
+        {
+            ((RectTransform)transform).anchoredPosition = at;
+            back.color = plate.color = colour;
+            icon.sprite = glyph;
+            icon.color = metres.color = ink;
+            metres.text = away;
+        }
     }
 }

@@ -45,8 +45,9 @@ Shader "Bayanihan/Flame"
                 float3 to = _WorldSpaceCameraPos - at;
                 float3 right = normalize(float3(-to.z, 0, to.x) + float3(1e-4, 0, 0));
                 // A little towards the viewer, or the wall it comes out of cuts through it when seen from the side.
+                // Not for a viewer indoors: there it would come through the wall and into the room.
                 float away = length(to.xz);
-                at.xz += to.xz / max(away, 0.01) * min(w * 0.3, away * 0.3);
+                at.xz += to.xz / max(away, 0.01) * min(w * 0.3, away * 0.3) * step(0, dot(to.xz, _Out.xz));
                 float y = i.uv.y;
                 float3 ws = at + right * i.p.x * w + float3(0, y * h, 0) + (_Out.xyz + _BayanihanWind.xyz * _BayanihanWind.w * 1.6 * h) * y * y;
                 o.p = TransformWorldToHClip(ws);
@@ -78,7 +79,9 @@ Shader "Bayanihan/Flame"
                 float body = _Heat * 0.42 + 0.86 - y * 1.4 - side2 * (0.35 + 0.5 * side2 + 0.8 * y) + (n - 0.5) * (0.75 + 2.1 * y);
                 body -= (1 - saturate(y * 5)) * (0.25 + 0.5 * side2);
                 body *= saturate((1 - abs(x)) * 4) * saturate((1 - y) * 4);
-                half alpha = smoothstep(0.10, 0.28, body) * saturate(y * 7 + 0.1), core = smoothstep(0.50, 1.12, body);
+                // It starts at a different height all along, or its foot is a level line.
+                float foot = 0.17 * smoothstep(0.66, 0.34, n) + 0.08 * x * x;
+                half alpha = smoothstep(0.10, 0.28, body) * saturate((y - foot) * 8), core = smoothstep(0.50, 1.12, body);
                 half3 c = lerp(half3(0.42, 0.045, 0.02), half3(1.0, 0.30, 0.04), smoothstep(0.10, 0.50, body));
                 c = lerp(c, half3(1.45, 1.0, 0.42), core);
                 c *= 1.25h;
