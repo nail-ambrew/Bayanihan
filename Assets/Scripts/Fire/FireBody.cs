@@ -15,7 +15,7 @@ public class FireBody : MonoBehaviour
     }
 
     static readonly int ColourId = Shader.PropertyToID("_Color");
-    static readonly Color SmokeColour = new Color32(0x1E, 0x1B, 0x19, 0xFF);
+    static readonly Color SmokeColour = new Color32(0x38, 0x32, 0x2D, 0xFF);        // at its palest; the clouds in it go down to #1E1B19
 
     FireUnit unit;
     readonly List<(FlameCard card, bool roof)> flames = new List<(FlameCard, bool)>();
@@ -37,8 +37,9 @@ public class FireBody : MonoBehaviour
         if (sheet == null) { sheet = Sheet(); ring = Ring(); }
         if (flame != null)
         {
-            foreach (var o in of.openings) flames.Add((new FlameCard(transform, flame, o.at + Vector3.up * (o.IsDoor ? 0.05f : 0f) + o.facing * 0.08f, o.facing, o.wide * 1.2f, o.high * (o.IsDoor ? 1.35f : 1.5f)), false));
-            for (int i = 0; i < 2; i++) flames.Add((new FlameCard(transform, flame, of.roofAt + new Vector3(i == 0 ? -1f : 0.9f, 0f, i == 0 ? 0.6f : -1.6f), Vector3.zero, 3.2f, 3.4f - i * 0.7f), true));
+            foreach (var o in of.openings) flames.Add((new FlameCard(transform, flame, o.at + o.facing * 0.08f, o.facing, o.wide * 1.2f, o.high * (o.IsDoor ? 1.35f : 1.5f)), false));
+            // Rooted under the sheets, or they float over the roof.
+            for (int i = 0; i < 2; i++) flames.Add((new FlameCard(transform, flame, of.roofAt + new Vector3(i == 0 ? -1f : 0.9f, -0.6f, i == 0 ? 0.6f : -1.6f), Vector3.zero, 3.2f, 3.4f - i * 0.7f), true));
         }
         var air = FireAtmosphere.Instance;
         if (air != null && air.shimmer != null) hotAir = new FlameCard(transform, air.shimmer, of.roofAt + Vector3.up * 0.8f, Vector3.zero, 4.6f, 5f);
@@ -73,7 +74,7 @@ public class FireBody : MonoBehaviour
     /// </summary>
     static Mesh Ring()
     {
-        float[] y = { 0f, 0.4f, 1.7f }, v = { 0f, 1f, 1f };
+        float[] y = { 0f, 0.4f, 1.9f }, v = { 0f, 1f, 1f };
         var p = new Vector3[15];
         var uv = new Vector2[15];
         var t = new List<int>();
@@ -81,7 +82,7 @@ public class FireBody : MonoBehaviour
             for (int k = 0; k < 3; k++)
             {
                 p[i * 3 + k] = new Vector3(i % 4 == 0 || i == 3 ? -0.5f : 0.5f, y[k], i % 4 < 2 ? -0.5f : 0.5f);
-                uv[i * 3 + k] = new Vector2(0.5f, v[k]);
+                uv[i * 3 + k] = new Vector2(i, v[k]);
                 int a = i * 3 + k;
                 if (i < 4 && k < 2) t.AddRange(new[] { a, a + 1, a + 4, a, a + 4, a + 3 });
             }
@@ -107,7 +108,7 @@ public class FireBody : MonoBehaviour
         {
             Hang(smoke, sheet, r, new Vector3(r.area.center.x, floor + 0.08f, r.area.center.z), new Vector3(r.area.size.x - 0.1f, 1f, r.area.size.z - 0.1f));
             // In front of the curtains, which hang 0.23 m inside the room's edge.
-            Hang(veil, ring, r, new Vector3(r.area.center.x, floor - 0.15f, r.area.center.z), new Vector3(r.area.size.x - 0.52f, 1f, r.area.size.z - 0.52f));
+            Hang(veil, ring, r, new Vector3(r.area.center.x, floor - 0.35f, r.area.center.z), new Vector3(r.area.size.x - 0.52f, 1f, r.area.size.z - 0.52f));
         }
     }
 
@@ -127,6 +128,8 @@ public class FireBody : MonoBehaviour
     }
 
     static Texture2D cloud, fall;
+    /// <summary>Times <see cref="SmokeColour"/> this is #1E1B19.</summary>
+    const float Dark = 0.6f;
 
     /// <summary>Soft noise that repeats, with no holes in it.</summary>
     static Texture2D Cloud()
@@ -143,17 +146,26 @@ public class FireBody : MonoBehaviour
         }
         for (int y = 0; y < side; y++)
             for (int x = 0; x < side; x++)
-                cloud.SetPixel(x, y, new Color(1f, 1f, 1f, Mathf.Clamp01(0.74f + 0.5f * (P(x, y, 3f) * 0.65f + P(x, y, 7f) * 0.35f))));
+            {
+                float n = P(x, y, 3f) * 0.65f + P(x, y, 7f) * 0.35f, pale = Mathf.Lerp(Dark, 1f, Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.32f, 0.62f, n)));
+                cloud.SetPixel(x, y, new Color(pale, pale, pale, Mathf.Clamp01(0.74f + 0.5f * n)));
+            }
         cloud.Apply();
         return cloud;
     }
 
-    /// <summary>Thick at the top, nothing at the bottom.</summary>
+    /// <summary>Thick at the top, nothing at the bottom, where it hangs up to 0.1 m lower in some places than in others. Once along each wall.</summary>
     static Texture2D Fall()
     {
         if (fall != null) return fall;
-        fall = new Texture2D(1, 32, TextureFormat.RGBA32, false) { name = "Smoke veil", wrapMode = TextureWrapMode.Clamp, hideFlags = HideFlags.HideAndDontSave };
-        for (int y = 0; y < 32; y++) fall.SetPixel(0, y, new Color(1f, 1f, 1f, Mathf.SmoothStep(0f, 1f, y / 31f)));
+        const int wide = 64, high = 32;
+        fall = new Texture2D(wide, high, TextureFormat.RGBA32, false) { name = "Smoke veil", wrapModeU = TextureWrapMode.Repeat, wrapModeV = TextureWrapMode.Clamp, hideFlags = HideFlags.HideAndDontSave };
+        for (int x = 0; x < wide; x++)
+        {
+            float a = x / (float)wide * Mathf.PI * 2f;
+            float foot = 0.125f + 0.075f * Mathf.Sin(a * 2f + 1f) + 0.05f * Mathf.Sin(a * 5f + 2f);          // of 0.4 m
+            for (int y = 0; y < high; y++) fall.SetPixel(x, y, new Color(0.8f, 0.8f, 0.8f, Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(foot, 1f, y / (high - 1f)))));
+        }
         fall.Apply();
         return fall;
     }

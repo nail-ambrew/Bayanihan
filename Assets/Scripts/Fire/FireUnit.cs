@@ -201,6 +201,7 @@ public class FireUnit : WetTarget
     {
         Lost = true;
         Char = 1f;
+        shownChar = -1f;            // the rooms go darker still, even if it was black already
         foreach (var r in roof) r.gameObject.SetActive(false);
         foreach (var r in burntRoof) r.gameObject.SetActive(true);
         BurnFront();
@@ -241,7 +242,8 @@ public class FireUnit : WetTarget
         if (Mathf.Abs(shownChar - Char) < 0.004f && !(Char >= 1f && shownChar < 1f)) return;
         shownChar = Char;
         Tint(outside, Color.Lerp(Color.white, new Color(0.50f, 0.46f, 0.43f), Char));
-        Tint(inside, Color.Lerp(Color.white, new Color(0.15f, 0.135f, 0.125f), Mathf.Clamp01(Char * 1.3f)));
+        // As long as people may be in there the rooms can be read: black only once the roof is down.
+        Tint(inside, Color.Lerp(Color.white, Lost ? new Color(0.15f, 0.135f, 0.125f) : new Color(0.45f, 0.42f, 0.40f), Mathf.Clamp01(Char * 1.3f)));
         Tint(roof, Color.Lerp(Color.white, new Color(0.40f, 0.33f, 0.30f), Char));
         Tint(burntRoof, new Color(0.42f, 0.34f, 0.31f));
         Tint(soot, new Color(1f, 1f, 1f, Mathf.Clamp01(Char * 1.35f)));

@@ -20,7 +20,8 @@ public sealed class WaterJet
     public bool On { get => jet != null && jet.enabled; set { if (jet != null) jet.enabled = value; } }
 
     /// <param name="points">How many steps of 0.07 s the arc is followed for: 18 reach about 19 m at 16 m/s.</param>
-    public WaterJet(int points, float thin = 0.10f, float wide = 0.55f)
+    /// <param name="thickAtEnd">How solid the water still is where it lands, 0..1.</param>
+    public WaterJet(int points, float thin = 0.10f, float wide = 0.55f, float thickAtEnd = 0.25f)
     {
         arc = new Vector3[points];
         jet = new GameObject("Water jet").AddComponent<LineRenderer>();
@@ -31,7 +32,7 @@ public sealed class WaterJet
         material.renderQueue = 3007;
         jet.sharedMaterial = material;
         jet.startColor = new Color(0.86f, 0.93f, 0.97f, 0.85f);
-        jet.endColor = new Color(0.86f, 0.93f, 0.97f, 0.25f);
+        jet.endColor = new Color(0.86f, 0.93f, 0.97f, thickAtEnd);
         jet.textureMode = LineTextureMode.Stretch;
         jet.enabled = false;
     }
@@ -119,6 +120,8 @@ public sealed class WaterJet
         if (normal == Vector3.zero && Physics.Raycast(p, v, out var near, 1.2f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)) { wet = near.point; normal = near.normal; }
         WetGround.At(wet, normal, Time.deltaTime);
         WetGround.Mist(p, v);
+        // Drops that spring back towards the viewer, clear of the wall. Nothing in the earthquake; Low does without.
+        if (GameplayQuality.Applied.foliageDensity > 0.3f) WetGround.Mist(p - v.normalized * 0.25f, v);
         QuakeFx.Steam(p, target is FireUnit u && u.Heat > 0f ? 0.9f : 0.35f);           // spray where it lands
         if (target != null && (p - aim).sqrMagnitude < 1.8f * 1.8f) target.Douse(Time.deltaTime);
     }

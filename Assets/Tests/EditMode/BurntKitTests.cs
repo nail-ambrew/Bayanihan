@@ -153,4 +153,79 @@ public class BurntKitTests
         }
         finally { EditorSceneManager.CloseScene(scene, true); }
     }
+
+    static Texture2D Picture(Renderer r)
+    {
+        var t = new Texture2D(2, 2);
+        t.LoadImage(System.IO.File.ReadAllBytes(AssetDatabase.GetAssetPath(r.sharedMaterial.GetTexture("_BaseMap"))));
+        return t;
+    }
+
+    [Test]
+    public void Footpath_is_bare_and_leads_to_the_registration_table()
+    {
+        var scene = EditorSceneManager.OpenScene(FireRoute.Plan.scenePath, OpenSceneMode.Additive);
+        try
+        {
+            var all = scene.GetRootGameObjects();
+            var path = all.SelectMany(g => g.GetComponentsInChildren<MeshFilter>()).First(f => f.name == FireStreet.PathName);
+            var picture = Picture(path.GetComponent<Renderer>());
+            // Where the picture lies on the map, from two corners far apart in it.
+            Vector3[] points = path.sharedMesh.vertices;
+            Vector2[] uv = path.sharedMesh.uv;
+            int[] order = Enumerable.Range(0, uv.Length).ToArray();
+            (float from, float size) Span(System.Func<int, float> at, System.Func<int, float> on)
+            {
+                int a = order.OrderBy(at).First(), b = order.OrderBy(at).Last();
+                float size = (on(b) - on(a)) / (at(b) - at(a));
+                return (on(a) - at(a) * size, size);
+            }
+            var (x0, wide) = Span(i => uv[i].x, i => points[i].x);
+            var (z0, deep) = Span(i => uv[i].y, i => points[i].z);
+            var earth = new List<Vector2>();
+            for (int y = 0; y < picture.height; y += 2)
+                for (int x = 0; x < picture.width; x += 2)
+                    if (picture.GetPixel(x, y).a > 0.8f) earth.Add(new Vector2(x0 + (x + 0.5f) / picture.width * wide, z0 + (y + 0.5f) / picture.height * deep));
+            Assert.IsNotEmpty(earth);
+
+            var desk = all.SelectMany(g => g.GetComponentsInChildren<Transform>()).First(t => t.name == "Desk").position;
+            Assert.Less(earth.Min(p => (p - new Vector2(desk.x, desk.z)).magnitude), 1f, "from the path to the table");
+            var field = all.SelectMany(g => g.GetComponentsInChildren<GrassField>()).First(f => f.name == GreeneryBuilder.FieldName);
+            var near = new Rect(x0 - 3f, z0 - 3f, wide + 6f, deep + 6f);
+            for (int i = 0; i < field.Count; i++)
+            {
+                var at = new Vector2(field.instances[i].x, field.instances[i].y);
+                // Bare to 0.8 m from the middle; the uneven edge of the earth may lie 0.4 m further out.
+                if (near.Contains(at)) Assert.Greater(earth.Min(p => (p - at).magnitude), FireStreet.HalfWide(field, i) - 0.4f, "a plant on the path at " + at);
+            }
+        }
+        finally { EditorSceneManager.CloseScene(scene, true); }
+    }
+
+    [Test]
+    public void Soot_has_no_hard_edge_and_is_on_the_white_house_too()
+    {
+        var scene = EditorSceneManager.OpenScene(FireRoute.Plan.scenePath, OpenSceneMode.Additive);
+        try
+        {
+            var units = scene.GetRootGameObjects().SelectMany(g => g.GetComponentsInChildren<FireUnit>()).ToList();
+            Assert.AreEqual(4, units.Count);
+            var picture = Picture(units[0].soot[0]);
+            foreach (var u in units)
+            {
+                Assert.AreEqual(1, u.soot.Length, u.title);
+                Assert.AreSame(units[0].soot[0].sharedMaterial, u.soot[0].sharedMaterial, u.title);
+                var mesh = u.soot[0].GetComponent<MeshFilter>().sharedMesh;
+                Vector3[] points = mesh.vertices, facing = mesh.normals;
+                Vector2[] uv = mesh.uv;
+                foreach (var side in Enumerable.Range(0, points.Length).GroupBy(i => Vector3Int.RoundToInt(facing[i])))
+                    foreach (int i in new[] { side.OrderBy(i => points[i].x + points[i].z).First(), side.OrderBy(i => points[i].x + points[i].z).Last() })
+                        for (float y = 0f; y < 1f; y += 0.02f) Assert.Less(picture.GetPixelBilinear(uv[i].x, y).a, 0.1f, u.title + ": soot ends in a line at " + points[i]);
+            }
+            var white = units.Single(u => u.title == "white house");
+            Assert.AreEqual(8, white.soot[0].GetComponent<MeshFilter>().sharedMesh.triangles.Length / 3, "a tongue over each of its four openings");
+            foreach (var o in white.openings) Assert.Less(Mathf.Max(Mathf.Abs(o.at.x), Mathf.Abs(o.at.z)), 3.6f, "its openings are in its own walls, not in the row's");
+        }
+        finally { EditorSceneManager.CloseScene(scene, true); }
+    }
 }

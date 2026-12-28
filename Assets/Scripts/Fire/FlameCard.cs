@@ -71,7 +71,7 @@ public sealed class FlameCard
         if (r.enabled != on) r.enabled = on;
         if (!on) return;
         if (block == null) block = new MaterialPropertyBlock();
-        r.transform.localScale = new Vector3(wide * Mathf.Lerp(0.6f, 1f, heat), high * Mathf.Lerp(0.25f, 1f, heat), 1f);
+        r.transform.localScale = new Vector3(wide * Mathf.Lerp(0.6f, 1f, heat), high * Mathf.Lerp(0.16f, 1f, heat), 1f);
         r.GetPropertyBlock(block);
         block.SetFloat(HeatId, Mathf.Lerp(0.45f, 1f, heat));
         // Reduce Motion: it still moves, or it would look like a picture of a fire, but slowly.

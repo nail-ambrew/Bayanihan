@@ -168,8 +168,8 @@ public static class FireRow
         Box(u.outside, Blocks, new Vector3((a + b) * 0.5f, -0.76f, -Deep * 0.5f), new Vector3(b - a, 1.4f, Deep));
         Solid(u.solid, new Vector3((a + b) * 0.5f, -0.73f, -Deep * 0.5f), new Vector3(b - a, 1.46f, Deep));
         Roof(u, a, b);
-        Marks(u, front, 0f, 1f);
-        Marks(u, back, -Deep, -1f);
+        Marks(u, front, a, b, first, last, 0f, 1f);
+        Marks(u, back, a, b, first, last, -Deep, -1f);
     }
 
     /// <summary>A wall across the unit, <paramref name="deep"/> behind its front.</summary>
@@ -324,22 +324,41 @@ public static class FireRow
     }
 
     /// <summary>Where the smoke and later the flames come out, and the soot they leave over it.</summary>
-    static void Marks(Unit u, Hole[] holes, float z, float outward)
+    static void Marks(Unit u, Hole[] holes, float a, float b, bool first, bool last, float z, float outward)
     {
         foreach (var h in holes)
         {
             u.openings.Add(new FireOpening { at = new Vector3(h.at, h.from, z), facing = new Vector3(0f, 0f, outward), wide = h.wide, high = h.to - h.from });
-            // A tongue that starts at the head of the opening, leans the way the breeze goes (east) and climbs to the eave.
-            float l = h.at - h.wide * 0.5f - 0.22f, r = h.at + h.wide * 0.5f + 0.22f, y = h.to - 0.12f, t = Eave - 0.06f, on = z + outward * 0.012f;
-            Quad(u.soot, new[] { new Vector2(0.01f, 0f), new Vector2(0.01f, 1f), new Vector2(0.49f, 1f), new Vector2(0.49f, 0f) },
-                 new Vector3(l, y, on), new Vector3(l + 0.22f, t, on), new Vector3(r + 0.28f, t, on), new Vector3(r, y, on), Vector3.forward * outward);
+            float half = h.wide * 0.5f + Beside, room = last ? b - h.at - half : 1f;            // past the row's end there is no wall
+            Tongue(u.soot, new Vector3(h.at, h.to, z), Vector3.forward * outward, h.wide, Eave - 0.06f, Mathf.Clamp(room, 0f, 0.28f));
         }
-        // Blistered paint over all of it.
-        float a = holes.Min(h => h.at), b = holes.Max(h => h.at), m = (a + b) * 0.5f, w = Wide - 0.1f, o = z + outward * 0.008f;
-        float left = Mathf.Floor((m + Wide * 1.5f) / Wide) * Wide - Wide * 1.5f + 0.05f;
-        foreach (var (s, e) in Between(left, left + w, holes))
-            Quad(u.soot, new[] { new Vector2(0.51f, 0f), new Vector2(0.51f, 1f), new Vector2(0.51f + 0.48f * (e - s) / w, 1f), new Vector2(0.51f + 0.48f * (e - s) / w, 0f) },
-                 new Vector3(s, 0.1f, o), new Vector3(s, Eave - 0.05f, o), new Vector3(e, Eave - 0.05f, o), new Vector3(e, 0.1f, o), Vector3.forward * outward);
+        // Smoked paint between them. It fades towards both ends of each piece, so the picture is laid from either end to the middle.
+        float on = z + outward * 0.008f;
+        void Upright(float from, float fromU, float to, float toU) =>
+            Quad(u.soot, new[] { new Vector2(fromU, 0f), new Vector2(fromU, 1f), new Vector2(toU, 1f), new Vector2(toU, 0f) },
+                 new Vector3(from, 0f, on), new Vector3(from, Eave - 0.05f, on), new Vector3(to, Eave - 0.05f, on), new Vector3(to, 0f, on), Vector3.forward * outward);
+        foreach (var (s, e) in Between(a, b, holes))
+        {
+            float middle = (s + e) * 0.5f, u1 = SmokedU + (middle - s) / SmokedLong * (SpillU - 0.02f - SmokedU);
+            Upright(s, SmokedU, middle, u1);
+            Upright(e, SmokedU, middle, u1);
+        }
+        // The smoke does not stop where the neighbour's wall begins.
+        if (!first) Upright(a, SpillU + 0.02f, a - Spill, 0.99f);
+        if (!last) Upright(b, SpillU + 0.02f, b + Spill, 0.99f);
+    }
+
+    // The soot's picture, along u: a tongue up to 0.5, then smoked paint, then what spills over onto the neighbour's wall.
+    const float SmokedU = 0.502f, SpillU = 0.82f;
+    /// <summary>Metres: the smoked paint in the picture, its fade beside an opening, the spill, and how much wider a tongue is than its opening on each side.</summary>
+    const float SmokedLong = 1.2f, Fade = 0.3f, Spill = 0.4f, Beside = 0.35f;
+
+    /// <summary>A tongue of soot from the head of an opening up to <paramref name="top"/>, leaning the way the breeze goes (east).</summary>
+    internal static void Tongue(Buffers m, Vector3 head, Vector3 facing, float wide, float top, float lean)
+    {
+        Vector3 along = Abs(Vector3.Cross(Vector3.up, facing)), foot = head + facing * 0.012f + Vector3.down * 0.12f, half = along * (wide * 0.5f + Beside);
+        Vector3 up = Vector3.up * (top - foot.y) + along * lean;
+        Quad(m, new[] { new Vector2(0.01f, 0f), new Vector2(0.01f, 1f), new Vector2(0.49f, 1f), new Vector2(0.49f, 0f) }, foot - half, foot - half + up, foot + half + up, foot + half, facing);
     }
 
     static IEnumerable<(float, float)> Between(float from, float to, Hole[] holes)
@@ -569,7 +588,7 @@ public static class FireRow
         return unit;
     }
 
-    static MeshRenderer Drawn(Transform on, string name, Buffers m, Material with)
+    internal static MeshRenderer Drawn(Transform on, string name, Buffers m, Material with)
     {
         var go = new GameObject(name, typeof(MeshFilter), typeof(MeshRenderer));
         go.transform.SetParent(on, false);
@@ -678,7 +697,7 @@ public static class FireRow
 
     /// <summary>
     /// The one charred material of the mission: on the left half a tongue of soot, black at the opening it came out of and ragged
-    /// above; on the right, paint that blistered. Laid over a wall and faded in as it burns.
+    /// above; on the right, smoked paint, and the smoke's edge on the wall next door. Laid over a wall and faded in as it burns.
     /// </summary>
     internal static Material Soot()
     {
@@ -693,15 +712,22 @@ public static class FireRow
                 {
                     float across = Mathf.Abs(x * 4f - 1f), fingers = Noise(x * 1.2f, y * 0.25f, 40);
                     float reach = 1.05f - 0.35f * across + (fingers - 0.5f) * 0.9f;
-                    a = Mathf.Clamp01((reach - y) * 2.6f) * Mathf.Clamp01((1.02f - across + (n - 0.5f) * 0.5f) * 3.4f) * Mathf.Lerp(0.96f, 0.72f, y);
+                    a = Mathf.Clamp01((reach - y) * 2.6f) * Mathf.Clamp01((1.02f - across + (n - 0.5f) * 0.5f) * 2f) * Mathf.Clamp01((1f - across) * 6f) * Mathf.Clamp01(y * 7f) * Mathf.Lerp(0.96f, 0.72f, y);
+                }
+                else if (x < SpillU)
+                {
+                    // Smoked darker towards the eave, in streaks: patches would show that the picture is mirrored.
+                    float metres = Mathf.Max(0f, x - SmokedU) / (SpillU - 0.02f - SmokedU) * SmokedLong, w = metres / Wide, inside = Mathf.Clamp01(metres / Fade);
+                    float blister = Mathf.Clamp01((Noise(w, y * 0.06f, 40) * 0.6f + Noise(w, y * 0.12f, 90) * 0.4f - 0.5f + y * 0.15f) * 2.5f);
+                    a = Mathf.Clamp01(blister * 0.34f + y * y * 0.62f + 0.06f) * Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(inside + (n - 0.5f) * 2f * inside * (1f - inside)));
                 }
                 else
                 {
-                    // Smoked darker towards the eave, with patches where the paint came off.
-                    float blister = Mathf.Clamp01((Noise(x * 2f, y, 14) * 0.55f + Noise(x * 2f, y, 40) * 0.45f - 0.52f + y * 0.1f) * 3f);
-                    a = Mathf.Clamp01(blister * 0.34f + y * y * 0.62f + 0.06f);
+                    // As dark at the boundary as the burnt wall is tinted there, so that no line shows between the two.
+                    float away = Mathf.Clamp01((x - SpillU - 0.02f) / (0.97f - SpillU));
+                    a = 0.45f * (1f - Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(away / Mathf.Lerp(0.6f, 1f, Noise(0.3f, y, 9)) + (n - 0.5f) * away * (1f - away))));
                 }
-                a *= Mathf.Clamp01(x < 0.5f ? (0.5f - x) * 80f : (x - 0.5f) * 80f) * Mathf.Clamp01(x * 80f) * Mathf.Clamp01((1f - x) * 80f);
+                a *= Mathf.Clamp01(x * 80f) * Mathf.Clamp01((1f - x) * 80f);
                 float dark = Mathf.Lerp(0.05f, 0.13f, n);
                 tex.SetPixel(px, py, new Color(dark * 1.12f, dark, dark * 0.92f, a));
             }

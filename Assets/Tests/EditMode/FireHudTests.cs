@@ -173,7 +173,8 @@ public class FireHudTests
         Assert.AreEqual("hydrant", FireHud.Word("fill the tank"));
         Assert.AreEqual("fetch Rico", FireHud.Word("fetch Rico"));
         foreach (var o in new Obstacle[] { Make<JammedDoor>(), Make<DownedLine>(), Make<HotTank>(), Make<CrowdLine>(), home })
-            Assert.IsNotNull(GameHud.GlyphSprite(FireHud.Icon(o.Task)), o.Task + " has an icon for when it has no words");
+            Assert.IsNotNull(FireHud.Icon(o.Task), o.Task + " has an icon for when it has no words");
+        Assert.AreNotEqual(FireHud.Icon(home.Task), FireHud.Icon("cool the tank"), "the gas tank is not one more fire");
     }
 
     [Test]
@@ -184,6 +185,45 @@ public class FireHudTests
         Assert.AreEqual(1, FireHud.Nearest(jobs, -1), "no next job: the nearest of all");
         Assert.AreEqual(-1, FireHud.Nearest(jobs.GetRange(1, 1), 0), "nothing else to do");
         Assert.AreEqual(-1, FireHud.Nearest(new List<FireHud.Tag>(), -1));
+    }
+
+    [Test]
+    public void Two_markers_in_words_never_crowd_each_other_or_the_same_people()
+    {
+        Rect first = new Rect(0f, 0f, 60f, 15f), near = new Rect(60f + FireHud.Crowd - 1f, 0f, 60f, 15f), away = new Rect(60f + FireHud.Crowd + 1f, 0f, 60f, 15f);
+        var nobody = new List<Rect>();
+        Assert.AreEqual(140f, FireHud.Crowd * UiTheme.HudZoom, 0.01f, "in pixels of the reference");
+        Assert.IsTrue(FireHud.Crowds(near, first, nobody));
+        Assert.IsFalse(FireHud.Crowds(away, first, nobody));
+        var between = new Rect(80f, 20f, 80f, 28f);
+        Assert.IsTrue(FireHud.Crowds(away, first, new List<Rect> { between }), "both beside one card");
+        Assert.IsFalse(FireHud.Crowds(away, first, new List<Rect> { new Rect(-90f, 0f, 80f, 28f) }), "only the first is beside a card");
+    }
+
+    [Test]
+    public void A_disc_keeps_its_distance_and_does_not_cover_what_it_is_about()
+    {
+        var room = new Rect(-200f, -150f, 400f, 300f);
+        var size = new Vector2(26f, 28f);
+        var card = new Rect(-40f, 0f, 80f, 28f);
+        Assert.AreEqual(12f, FireHud.Gap * UiTheme.HudZoom, 0.01f, "in pixels of the reference");
+
+        Assert.IsTrue(FireHud.Place(new Vector2(100f, 50f), size, room, new List<Rect> { card }, FireHud.Far, out var r));
+        Assert.AreEqual(new Vector2(100f, 50f), r.center, "nothing there: it stays");
+
+        Assert.IsTrue(FireHud.Place(new Vector2(0f, 10f), size, room, new List<Rect> { card }, FireHud.Far, out r));
+        Assert.GreaterOrEqual(r.yMin, card.yMax + FireHud.Gap, "over the card, though under it is as near");
+
+        Assert.IsTrue(FireHud.Place(new Vector2(30f, 10f), size, room, new List<Rect> { card, new Rect(-200f, 60f, 400f, 90f) }, FireHud.Far, out r));
+        Assert.GreaterOrEqual(r.xMin, card.xMax + FireHud.Gap, "no room above: beside it");
+
+        Assert.IsTrue(FireHud.Place(new Vector2(0f, -5f), size, room, new List<Rect> { new Rect(-200f, 0f, 400f, 150f) }, FireHud.Far, out r));
+        Assert.LessOrEqual(r.yMax, -FireHud.Gap, "neither: under it");
+
+        Assert.IsFalse(FireHud.Place(new Vector2(0f, 100f), size, room, new List<Rect> { new Rect(-200f, -50f, 400f, 200f) }, FireHud.Far, out _), "too far from its place");
+        Assert.IsTrue(FireHud.Place(new Vector2(0f, 100f), size, room, new List<Rect> { new Rect(-200f, -50f, 400f, 200f) }, float.MaxValue, out _), "the next job is always pointed at");
+        Assert.IsTrue(FireHud.Place(new Vector2(-300f, 0f), size, room, new List<Rect>(), float.MaxValue, out r));
+        Assert.AreEqual(room.xMin, r.xMin, 0.01f, "never in the minimap's column");
     }
 
     [Test]

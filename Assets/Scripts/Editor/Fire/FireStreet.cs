@@ -30,7 +30,7 @@ public static class FireStreet
         ("Stall",           M(431f, -2.7f, -6f),    t => QuakeProps.Stall(t, QuakeProps.Red)),
     };
 
-    /// <summary>Nobody in orange, no resident and nobody of the crowd twice: the library has three such people left.</summary>
+    /// <summary>Nobody in orange, no resident and nobody of the crowd twice.</summary>
     static readonly (Spot at, string who, bool sits, bool onRoof)[] People =
     {
         (M(358.6f, 2.85f, -15f), "C28", true, false), (M(359.7f, 2.8f, 40f), "C29", false, false),      // with what they saved
@@ -43,8 +43,13 @@ public static class FireStreet
     const int MostTriangles = 500;
 
     public const string PathName = "Footpath to the hall";
-    /// <summary>Where feet have worn the grass away: from under the sidewalk through the marked footpath to the hall's staff.</summary>
-    static readonly Spot[] Worn = { M(275.4f, 2.6f), M(275.4f, 5f), M(275.2f, 11f), M(272.4f, 17.5f), B(116f, -14f), B(115.6f, -7.5f) };
+    /// <summary>Where feet have worn the grass away: from under the sidewalk through the marked footpath, between the hall's two staff to the front of the registration table.</summary>
+    static readonly Spot[] Worn =
+    {
+        M(275.4f, 2.6f), M(275.4f, 5f), M(275.2f, 11f), M(272.4f, 17.5f), B(116f, -14f), B(115.2f, -9.5f), B(113.9f, -6.3f), B(112.3f, -4.7f), B(109.6f, -5.1f)
+    };
+    /// <summary>Metres from the path's middle that no plant reaches into.</summary>
+    const float Bare = 0.8f;
 
     static EarthquakeSceneBuilder.Site site;
 
@@ -119,20 +124,36 @@ public static class FireStreet
         Settle(QuakeProps.Jugs(t, On(-4.6f, -3.6f), 90f));
     }
 
-    /// <summary>A strip of bare earth 1.5 m wide, a little crooked, its edges lost in the grass.</summary>
+    /// <summary>A strip of bare earth 1.5 m wide, its edges uneven, and no plant left on it.</summary>
     static void Footpath(Transform root)
     {
-        const float Half = 0.75f, Soft = 0.4f;
+        const float Half = 0.75f, Soft = 0.2f;
         List<Vector2> line = Worn.Select(site.Flat).ToList();
         var area = MapGeometry.BoundsOf(line);
         area = Rect.MinMaxRect(area.xMin - 1.5f, area.yMin - 1.5f, area.xMax + 1.5f, area.yMax + 1.5f);
-        Color earth = new Color32(0x7E, 0x6D, 0x50, 0xFF);
+        // Seen as #7E6D50: the fire's light is orange and turns that very colour into brick, so it is painted greener and paler.
+        Color earth = new Color32(0x82, 0x78, 0x5B, 0xFF);
         Settle(FireHouses.OnTheGround(site, root, PathName, "Path", area, 16f, p =>
         {
-            float aside = MapGeometry.DistanceToPolyline(line, p + new Vector2(FireRow.Noise(p.x / 24f, p.y / 24f, 6) - 0.5f, FireRow.Noise(p.y / 24f, p.x / 24f, 6) - 0.5f) * 0.7f, out _);
-            return FireHouses.Frayed(earth * Mathf.Lerp(0.92f, 1.06f, FireHouses.Grain(p, 3)), p, (Half - aside) / Soft, 0.92f);
+            float aside = MapGeometry.DistanceToPolyline(line, p + new Vector2(FireRow.Noise(p.x / 24f, p.y / 24f, 6) - 0.5f, FireRow.Noise(p.y / 24f, p.x / 24f, 6) - 0.5f) * 0.6f, out _);
+            return FireHouses.Frayed(earth * Mathf.Lerp(0.78f, 1.2f, FireHouses.Grain(p, 3)), p, (Half - aside + (FireHouses.Grain(p, 7) - 0.5f) * 0.6f) / Soft, 0.97f);
         }));
+
+        var field = site.map.Find(FoliageBuilder.GroupName + "/" + GreeneryBuilder.FieldName).GetComponent<GrassField>();
+        int before = field.Count;
+        for (int i = before - 1; i >= 0; i--)
+        {
+            if (MapGeometry.DistanceToPolyline(line, new Vector2(field.instances[i].x, field.instances[i].y), out _) > Bare + HalfWide(field, i)) continue;
+            field.instances.RemoveAt(i);
+            field.heights.RemoveAt(i);
+            field.sizes.RemoveAt(i);
+        }
+        UnityEditor.EditorUtility.SetDirty(field);
+        site.notes.Add(before - field.Count + " plants taken off the footpath.");
     }
+
+    /// <summary>How far one plant of the field reaches from its own middle.</summary>
+    public static float HalfWide(GrassField field, int i) => GreeneryPlants.All[(int)field.instances[i].w / field.materials.Length].width * 0.5f * field.sizes[i];
 
     /// <summary>What is underfoot at a place beside this one, in its own frame. As it was if there is nothing.</summary>
     static Vector3 Under(Transform t, Vector3 local, float from = 0.8f)

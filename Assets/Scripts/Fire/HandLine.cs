@@ -54,7 +54,7 @@ public class HandLine : MonoBehaviour
     {
         truck = GetComponent<RescueVehicle>();
         hose = GetComponent<FireHose>();
-        jet = new WaterJet(20, 0.05f, 0.42f);
+        jet = new WaterJet(20, 0.10f, 0.42f, 0.5f);
         sound = QuakeSounds.Loop(QuakeSound.Hose, transform);
 
         line = new GameObject("Hose on the ground").AddComponent<LineRenderer>();
@@ -207,7 +207,7 @@ public class HandLine : MonoBehaviour
         bool wants = InputHelper.ThrowHeld() && !InputHelper.GameplayLocked && !Me.IsStumbling;
         Me.Aims = wants;
         Hold(null, Me.transform, wants ? Vector3.ProjectOnPlane(look, Vector3.up).normalized : Me.transform.forward, Me.Crouches);
-        Me.Hands = (nozzle.position + nozzle.forward * 0.16f, nozzle.position - nozzle.forward * 0.1f);
+        Me.Hands = (nozzle.position + nozzle.forward * 0.04f, nozzle.position - nozzle.forward * 0.1f);
         if (!wants || hose.Water01 <= 0f) return;
         Spray(look, Target);
         if (!jet.Shocks) return;
@@ -250,10 +250,10 @@ public class HandLine : MonoBehaviour
         jet.Spray(nozzle.position + nozzle.forward * 0.25f, look, at, Speed, AimHelp, null);
     }
 
-    /// <summary>The nozzle at the hip, both hands on it.</summary>
+    /// <summary>The nozzle at the hip, both hands on it. The player's is further out: straight behind them their own back hides the water.</summary>
     void Hold(CharacterAnimator who, Transform body, Vector3 way, bool low)
     {
-        Vector3 at = body.position + Vector3.up * (low ? 0.72f : 1.08f) + way * 0.34f + Vector3.Cross(Vector3.up, way) * 0.12f;
+        Vector3 at = body.position + Vector3.up * (low ? 0.72f : 1.08f) + way * 0.34f + Vector3.Cross(Vector3.up, way) * (who == null ? 0.32f : 0.12f);
         nozzle.SetPositionAndRotation(at, Quaternion.LookRotation(way + Vector3.up * 0.12f));
         if (who == null) return;
         who.LeftHandPoint = at + nozzle.forward * 0.16f;

@@ -200,7 +200,7 @@ public class FireHud : MonoBehaviour
     {
         ("hydrant", "hydrant", PromptGlyph.Water),
         ("fill the tank", "hydrant", PromptGlyph.Water),
-        ("tank", "tank", PromptGlyph.Water),
+        ("tank", "tank", PromptGlyph.Water),            // its icon is the cylinder itself: see Icon
         ("wall", "wall", PromptGlyph.Water),
         ("fire", "water", PromptGlyph.Water),
         ("door", "Bareta", PromptGlyph.Crowbar),
@@ -216,12 +216,21 @@ public class FireHud : MonoBehaviour
         return task;
     }
 
-    /// <summary>The icon of a task.</summary>
-    public static PromptGlyph Icon(string task)
+    /// <summary>The icon of a task. The gas tank has its own: a drop there reads as one more fire to put out.</summary>
+    public static Sprite Icon(string task)
     {
-        foreach (var t in Tasks) if (task.Contains(t.has)) return t.glyph;
-        return PromptGlyph.Ambulance;
+        foreach (var t in Tasks) if (task.Contains(t.has)) return t.word == "tank" ? Cylinder : GameHud.GlyphSprite(t.glyph);
+        return GameHud.GlyphSprite(PromptGlyph.Ambulance);
     }
+
+    /// <summary>An LPG cylinder: a round-shouldered body on a foot, with the guard round its valve.</summary>
+    static Sprite Cylinder => TouchControls.Glyph("gas cylinder", new[]
+    {
+        V(0.32f, 0.02f), V(0.68f, 0.02f), V(0.68f, 0.09f), V(0.76f, 0.12f), V(0.82f, 0.20f), V(0.82f, 0.56f), V(0.76f, 0.66f), V(0.64f, 0.72f), V(0.64f, 0.78f), V(0.72f, 0.78f), V(0.72f, 0.98f), V(0.28f, 0.98f),
+        V(0.28f, 0.78f), V(0.40f, 0.78f), V(0.40f, 0.88f), V(0.60f, 0.88f), V(0.60f, 0.78f), V(0.36f, 0.78f), V(0.36f, 0.72f), V(0.24f, 0.66f), V(0.18f, 0.56f), V(0.18f, 0.20f), V(0.24f, 0.12f), V(0.32f, 0.09f)
+    });
+
+    static Vector2 V(float x, float y) => new Vector2(x, y);
 
     /// <summary>A jammed door still shuts this resident in, whatever else is in the way: the first thing may be the fire.</summary>
     public static bool DoorHolds(string id) => Obstacle.All.Exists(o => o is JammedDoor && !o.Cleared && System.Array.IndexOf(o.holds, id) >= 0);
@@ -232,11 +241,64 @@ public class FireHud : MonoBehaviour
     public struct Tag
     {
         public string text;
-        public PromptGlyph glyph;
+        public Sprite icon;
         public Vector2 at;
         public float away;
         /// <summary>What to do next (yellow), and whether it may be left out when there is no room near its place.</summary>
         public bool next, mayHide;
+        public string Metres => away.ToString("0") + " m";
+    }
+
+    // Asked for in pixels of the 852 x 393 reference; the HUD's own units are HudZoom larger.
+    /// <summary>Two markers in words, or one and somebody's card, are a crowd this near to each other: 140 reference pixels.</summary>
+    public const float Crowd = 140f / UiTheme.HudZoom;
+    /// <summary>What a disc keeps clear of everything else: 12 reference pixels.</summary>
+    public const float Gap = 12f / UiTheme.HudZoom;
+    /// <summary>Pushed further than this from its place (HUD units), a marker would seem to name something else.</summary>
+    public const float Far = 70f;
+
+    /// <summary>One of <paramref name="others"/> is nearer to <paramref name="r"/> than this. In a loop: it is asked many times a frame.</summary>
+    static bool Near(Rect r, float gap, List<Rect> others, out Rect other)
+    {
+        var round = new Rect(r.x - gap, r.y - gap, r.width + 2f * gap, r.height + 2f * gap);
+        foreach (var o in others) if (round.Overlaps(o)) { other = o; return true; }
+        other = default;
+        return false;
+    }
+
+    static readonly Vector2[] Ways = { Vector2.up, Vector2.left, Vector2.right, Vector2.down };
+
+    /// <summary>A second marker in words here would crowd the first: beside it, or both of them beside people's cards.</summary>
+    public static bool Crowds(Rect second, Rect first, List<Rect> people) =>
+        Near(second, Crowd, new List<Rect> { first }, out _) || (Near(second, Crowd, people, out _) && Near(first, Crowd, people, out _));
+
+    /// <summary>
+    /// The place for a disc nearest to where it belongs, clear of all that is <paramref name="taken"/>: up or to a side, and down only
+    /// if there is none, since what it is about is under it. False if all are further than <paramref name="reach"/>.
+    /// </summary>
+    public static bool Place(Vector2 at, Vector2 size, Rect room, List<Rect> taken, float reach, out Rect best)
+    {
+        var start = new Rect(Mathf.Clamp(at.x - size.x * 0.5f, room.xMin, room.xMax - size.x), Mathf.Clamp(at.y - size.y * 0.5f, room.yMin, room.yMax - size.y), size.x, size.y);
+        best = start;
+        float nearest = reach;
+        bool found = false;
+        foreach (var way in Ways)
+        {
+            if (found && nearest < Far && way.y < 0f) break;
+            var r = start;
+            // A little over the gap each time, so that rounding never leaves it touching what it was moved off.
+            for (int tries = 0; tries < taken.Count && Near(r, Gap, taken, out var t); tries++)
+            {
+                if (way.x == 0f) r.y = way.y > 0f ? t.yMax + Gap + 0.1f : t.yMin - Gap - 0.1f - r.height;
+                else r.x = way.x > 0f ? t.xMax + Gap + 0.1f : t.xMin - Gap - 0.1f - r.width;
+            }
+            float off = Vector2.Distance(r.center, at);
+            if (off >= nearest || r.xMin < room.xMin || r.xMax > room.xMax || r.yMin < room.yMin || r.yMax > room.yMax || Near(r, Gap, taken, out _)) continue;
+            best = r;
+            nearest = off;
+            found = true;
+        }
+        return found;
     }
 
     /// <summary>The nearest job but this one: the only other that is named in words. -1 if there is none.</summary>

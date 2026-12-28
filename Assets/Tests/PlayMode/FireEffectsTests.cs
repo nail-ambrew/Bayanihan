@@ -81,6 +81,48 @@ public class FireEffectsTests
     }
 
     [UnityTest]
+    public IEnumerator Rooms_can_be_read_while_people_may_be_in_them()
+    {
+        GameSettings.Quality = 0;
+        GameplayQuality.Apply();
+        yield return FireMissionTests.LoadFire();
+        var middle = FireGround.Instance.units[0];
+        var me = FootRescuer.Instance;
+        Vector3 street = me.transform.position;
+        middle.Douse(20f);
+        var eyes = GameObject.Find("Eyes used to the dark").GetComponent<UnityEngine.Rendering.Volume>();
+        Assert.Zero(eyes.weight);
+        me.Teleport(middle.transform.TransformPoint(new Vector3(-0.7f, 0f, -1.2f)), 0f);
+        yield return WaitSeconds(2f);
+        Assert.IsNotNull(FireGround.Instance.Room);
+        Assert.AreEqual(1f, eyes.weight, 0.01f, "on Low too");
+        me.Teleport(street, 0f);
+        yield return WaitSeconds(2f);
+        Assert.Zero(eyes.weight, "daylight again in the street");
+
+        float Lit()
+        {
+            var block = new MaterialPropertyBlock();
+            middle.inside[0].GetPropertyBlock(block);
+            return block.GetColor("_BaseColor").r;
+        }
+        float before = Lit();
+        middle.FallIn();
+        Assert.Less(Lit(), before * 0.5f, "black only once the roof is down");
+    }
+
+    [Test]
+    public void The_trucks_jet_is_as_it_was()
+    {
+        var jet = new WaterJet(18);
+        var line = GameObject.Find("Water jet").GetComponent<LineRenderer>();
+        Assert.AreEqual(0.10f, line.widthCurve.Evaluate(0f), 1e-4f);
+        Assert.AreEqual(0.55f, line.widthCurve.Evaluate(1f), 1e-4f);
+        Assert.AreEqual(0.25f, line.endColor.a, 0.01f);
+        jet.Destroy();
+    }
+
+    [UnityTest]
     public IEnumerator The_ring_round_the_live_wire_lies_on_the_ground()
     {
         yield return FireMissionTests.LoadFire();

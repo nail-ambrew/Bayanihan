@@ -53,7 +53,7 @@ public class FireAir : MonoBehaviour
         Drift(haze, wind * 2.2f, 0.3f, 0.05f);
         Life(haze, 0.4f, Color.white, Color.white);
 
-        smoke = StormEffects.Make("Smoke", transform, billow, Mathf.RoundToInt(Mathf.Lerp(20f, 200f, share)), Color.white, 3f, 5f, 1f, 2f);
+        smoke = StormEffects.Make("Smoke", transform, billow, share < 0.3f ? 56 : Mathf.RoundToInt(Mathf.Lerp(150f, 320f, share)), Color.white, 3f, 5f, 1f, 2f);
         Box(smoke, Vector3.zero);
         // Dark where it comes out, paler as it thins.
         Life(smoke, 0.12f, new Color(0.45f, 0.43f, 0.41f), Color.white);
@@ -111,17 +111,23 @@ public class FireAir : MonoBehaviour
     /// <summary>A lumpy puff of smoke, where a soft dot would look like fog. A new one each time: whoever asks destroys it.</summary>
     public static Texture2D Billow()
     {
-        const int side = 64;
+        const int side = 64, Lumps = 30;
         var tex = new Texture2D(side, side, TextureFormat.RGBA32, true) { name = "Billow", wrapMode = TextureWrapMode.Clamp, hideFlags = HideFlags.HideAndDontSave };
         var pixels = new Color[side * side];
         for (int y = 0; y < side; y++)
             for (int x = 0; x < side; x++)
             {
                 float u = (x + 0.5f) / side * 2f - 1f, v = (y + 0.5f) / side * 2f - 1f;
-                float lumps = Mathf.PerlinNoise(u * 1.9f + 7.3f, v * 1.9f + 3.1f) * 0.6f + Mathf.PerlinNoise(u * 4.3f + 1.7f, v * 4.3f + 9.2f) * 0.4f;
-                float body = Mathf.Clamp01(1.12f - Mathf.Sqrt(u * u + v * v) - (0.55f - lumps) * 0.9f) * Mathf.Clamp01((1f - Mathf.Max(Mathf.Abs(u), Mathf.Abs(v))) * 6f);
-                float light = Mathf.Lerp(0.72f, 1f, Mathf.Clamp01(lumps * 1.6f - 0.3f));       // creases between the lumps
-                pixels[y * side + x] = new Color(light, light, light, Mathf.SmoothStep(0f, 1f, body));
+                // Round lumps in a spiral. Perlin's noise lies on a square grid, which showed as a weave over the sky.
+                float clear = 1f;
+                for (int i = 0; i < Lumps; i++)
+                {
+                    float r = 0.66f * Mathf.Sqrt((i + 0.5f) / Lumps), turn = i * 2.39996f, size = 0.13f + 0.17f * Mathf.Repeat(i * 0.618f, 1f);
+                    float dx = u - r * Mathf.Cos(turn), dy = v - r * Mathf.Sin(turn);
+                    clear *= 1f - 0.42f * Mathf.Exp(-(dx * dx + dy * dy) / (size * size));
+                }
+                float body = 1f - clear, light = Mathf.Lerp(0.72f, 1f, body);
+                pixels[y * side + x] = new Color(light, light, light, Mathf.SmoothStep(0f, 1f, body * 1.08f - 0.04f) * Mathf.SmoothStep(0f, 1f, (1f - Mathf.Sqrt(u * u + v * v)) * 2.2f));
             }
         tex.SetPixels(pixels);
         tex.Apply();
@@ -187,6 +193,8 @@ public class FireAir : MonoBehaviour
     /// <summary>One more puff now and then: <paramref name="rate"/> a second. Further off it takes the fog's colour, which its material knows nothing of.</summary>
     void Puff(Vector3 at, float size, float rate, float rise, float thick, Vector3 eye)
     {
+        // A small plume shows its single puffs, so it gets twice as many, thinner. Not on Low, which counts them.
+        if (size < 2f && GameplayQuality.Applied.foliageDensity > 0.3f) { rate *= 2f; thick *= 0.6f; }
         if (Random.value > rate * Time.deltaTime) return;
         float d = (at - eye).magnitude * RenderSettings.fogDensity;
         Color c = Color.Lerp(new Color(0.36f, 0.335f, 0.315f), RenderSettings.fogColor, 0.8f * (1f - Mathf.Exp(-d * d)));
