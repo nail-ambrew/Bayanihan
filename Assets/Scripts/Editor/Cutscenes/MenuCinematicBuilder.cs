@@ -127,7 +127,7 @@ public static class MenuCinematicBuilder
             var b = Object.Instantiate(boat.gameObject, boatRig);
             b.name = "Boat";
             b.transform.localPosition = Vector3.zero;
-            b.transform.localRotation = Quaternion.identity;
+            b.transform.localRotation = Quaternion.Inverse(Quaternion.LookRotation(boat.LocalBow));      // the bow along the rig's +Z, whichever way the model is made
             Strip(b);
         }
         boatRig.gameObject.AddComponent<FloatOnWater>().offset = (boat != null ? boatStart.y : 0.05f) - 0.25f;      // a hull with its crew sits in the water, not on it
@@ -178,8 +178,7 @@ public static class MenuCinematicBuilder
         director.playableAsset = timeline;
 
         // ---------------- the boat's run and the crew
-        var fwd = boat != null ? boat.transform.forward : Vector3.forward;
-        var heading = -new Vector3(fwd.x, 0f, fwd.z).normalized;          // up the open street, away from the boat's start view
+        var heading = boat != null ? boat.HeadingForward : Vector3.back;  // up the open street, the way the mission starts
         var right = Vector3.Cross(Vector3.up, heading);
         var p1 = boatStart - heading * 2f;
         var p2 = boatStart + heading * 14f;
@@ -204,28 +203,70 @@ public static class MenuCinematicBuilder
             s.id = id; s.pose = pose; s.overlays = o;
             return s;
         }
-        // in the boat: a pilot at the tiller, a rescuer reaching over the side with a flashlight
-        var pilot = Spot("Pilot_C21", boatRig, new Vector3(0f, 0.15f, -1.3f), Vector3.forward, "C21", CharacterPose.Idle, PoseOverlay.Seated | PoseOverlay.HoldTiller);
-        var tiller = new GameObject("Tiller").transform; tiller.SetParent(boatRig, false); tiller.localPosition = new Vector3(0.25f, 0.55f, -1.75f);
-        pilot.tillerHand = tiller;
-        var reacher = Spot("Rescuer_C24", boatRig, new Vector3(-0.35f, 0.15f, 0.3f), Vector3.left, "C24", CharacterPose.Idle, PoseOverlay.HoldOn);
-        var child = Spot("Child_C03", root, p2 - right * 1.9f + Vector3.up * 0f, right, "C03", CharacterPose.Float, PoseOverlay.WaveForHelp, world: true);
-        child.floatOnWater = true;
-        child.floatOffset = -0.35f;
-        var hands = new GameObject("ReachTo").transform; hands.SetParent(child.transform, false); hands.localPosition = new Vector3(0f, 1.25f, 0.3f);
-        reacher.leftHand = hands; reacher.rightHand = hands;
-        reacher.lookAt = hands;
-        // flashlight from the rescuer's hands onto the child
+        Transform Mark(string name, Vector3 local)
+        {
+            var t = new GameObject(name).transform;
+            t.SetParent(boatRig, false);
+            t.localPosition = local;
+            return t;
+        }
+        // On the Timeline from one time to another only.
+        void Between(string name, GameObject go, double from, double to)
+        {
+            var track = timeline.CreateTrack<ActivationTrack>(null, name);
+            track.postPlaybackState = ActivationTrack.PostPlaybackState.Inactive;
+            director.SetGenericBinding(track, go);
+            var clip = track.CreateDefaultClip(); clip.start = from; clip.duration = to - from;
+        }
+
+        // The boat's own measures, bow to +Z (from the model): the deck is at 0.30, the tubes are 0.66 high, 0.76 from the middle on the
+        // inside and 1.27 on the outside; the bench is at z -0.30 to 0.04, the lifebuoy in front of it, and the tiller ends at (-0.40, 0.665, -1.19).
+        // The pilot sits low on a box beside the tiller: from up on the tube an arm does not reach it.
+        CutsceneKit.Part(boatRig, PrimitiveType.Cube, new Vector3(-0.57f, 0.41f, -1.46f), new Vector3(0.24f, 0.22f, 0.3f), CutsceneKit.Lit("Mat_GearCrate", new Color(0.3f, 0.33f, 0.28f)));
+        var pilot = Spot("Pilot_C21", boatRig, new Vector3(-0.62f, 0.52f, -1.46f), Vector3.forward, "C21", CharacterPose.Idle, PoseOverlay.Seated | PoseOverlay.HoldTiller);
+        pilot.thighBend = 112f; pilot.shinBend = 108f;
+        pilot.tillerHand = Mark("Tiller", new Vector3(-0.4f, 0.68f, -1.2f));
+
+        // A rescuer on her knees at the tube, behind the bench: under way with both hands on it, then leaning out to the child.
+        const float at = -0.66f;                                                  // how far along the boat the two meet
+        const double arrives = 8.0;                                               // the cut to the rescue
+        var face = Mark("ChildFace", new Vector3(-1.5f, 0.68f, at));
+        CharacterSpot Kneels(string name, Transform left, Transform right2, Transform look)
+        {
+            var s = Spot(name, boatRig, new Vector3(-0.66f, 0.3f, at), Vector3.left, "C24", CharacterPose.Idle, PoseOverlay.HoldOn);
+            s.onKnees = true; s.lean = 26f;
+            s.leftHand = left; s.rightHand = right2; s.lookAt = look;
+            return s;
+        }
+        var rides = Kneels("Rescuer_C24_UnderWay", Mark("TubeL", new Vector3(-1.06f, 0.74f, at - 0.17f)), Mark("TubeR", new Vector3(-1.06f, 0.74f, at + 0.17f)),
+                           Mark("Ahead", new Vector3(-3f, 1f, 3f)));
+        var reaches = Kneels("Rescuer_C24", Mark("ReachL", new Vector3(-1.33f, 0.84f, at - 0.13f)), Mark("ReachR", new Vector3(-1.33f, 0.84f, at + 0.13f)), face);
+        Between("Rescuer under way", rides.gameObject, 0, arrives);
+        Between("Rescuer reaches", reaches.gameObject, arrives, Length);
+
+        // The child waves until the boat is there, then has hold of both her hands: wrists a hand apart, so that the hands meet. Then he moves
+        // with the boat, or the waves would pull the two apart.
+        var waves = Spot("Child_C03_Waving", root, p2 - right * 1.9f, right, "C03", CharacterPose.Float, PoseOverlay.WaveForHelp, world: true);
+        waves.floatOnWater = true;
+        waves.floatOffset = -0.6f;
+        var child = Spot("Child_C03", boatRig, new Vector3(-1.52f, -0.285f, at), Vector3.right, "C03", CharacterPose.Float, PoseOverlay.HoldOn);
+        child.leftHand = Mark("ChildHandL", new Vector3(-1.41f, 0.755f, at + 0.13f));
+        child.rightHand = Mark("ChildHandR", new Vector3(-1.41f, 0.755f, at - 0.13f));
+        child.lookAt = Mark("RescuerFace", new Vector3(-1.07f, 1.4f, at));
+        Between("Child waves", waves.gameObject, 0, arrives);
+        Between("Child is held", child.gameObject, arrives, Length);
+
+        // the lamp on her helmet, on the child
         var torch = new GameObject("Flashlight").AddComponent<Light>();
         torch.transform.SetParent(boatRig, false);
-        torch.transform.localPosition = new Vector3(-0.6f, 1.4f, 0.4f);
-        torch.transform.rotation = Quaternion.LookRotation((p2 - right * 1.9f + Vector3.up * 0.8f) - (p2 + Vector3.up * 1.4f));
-        torch.type = LightType.Spot; torch.color = new Color(1f, 0.93f, 0.78f); torch.intensity = 12f; torch.range = 14f; torch.spotAngle = 28f;
+        torch.transform.localPosition = new Vector3(-0.95f, 1.6f, at);
+        torch.transform.localRotation = Quaternion.LookRotation(face.localPosition - torch.transform.localPosition);
+        torch.type = LightType.Spot; torch.color = new Color(1f, 0.93f, 0.78f); torch.intensity = 6f; torch.range = 14f; torch.spotAngle = 40f;      // half as bright as from arm's length: it is nearer
         torch.shadows = LightShadows.None;
 
         // at the wire: a rescuer in the water, arm up, warning the boat off
         var warnAt = wire + new Vector3(-6f, 0f, -4.5f);
-        var warn = Spot("Warning_C22", root, new Vector3(warnAt.x, -1f, warnAt.z), Flat(boatStart - warnAt), "C22", CharacterPose.Idle, PoseOverlay.WaveForHelp, world: true);
+        var warn = Spot("Warning_C22", root, Street(warnAt), Flat(boatStart - warnAt), "C22", CharacterPose.Idle, PoseOverlay.WaveForHelp, world: true);
         var fx = new GameObject("Effects").transform; fx.SetParent(root, false);
         var add = CutsceneKit.ParticleMaterial("Mat_ParticleAdd", additive: true);
         var soft = CutsceneKit.ParticleMaterial("Mat_ParticleSoft");
@@ -252,11 +293,9 @@ public static class MenuCinematicBuilder
         sparkLight.type = LightType.Point; sparkLight.color = new Color(0.75f, 0.85f, 1f); sparkLight.range = 9f; sparkLight.shadows = LightShadows.None;
         sparkLight.gameObject.AddComponent<LightFlicker>().baseIntensity = 2.5f;
         // Gone before the team's shot, where the wire would hang across the logo and the menu.
-        sparks.transform.SetParent(cable, true); sparkLight.transform.SetParent(cable, true);
-        var wireTrack = timeline.CreateTrack<ActivationTrack>(null, "Downed Wire");
-        wireTrack.postPlaybackState = ActivationTrack.PostPlaybackState.Inactive;
-        director.SetGenericBinding(wireTrack, cable.gameObject);
-        var wireClip = wireTrack.CreateDefaultClip(); wireClip.start = 0; wireClip.duration = 16;
+        // So is the man who warns of it: he stands in the team, too.
+        sparks.transform.SetParent(cable, true); sparkLight.transform.SetParent(cable, true); warn.transform.SetParent(cable, true);
+        Between("Downed Wire", cable.gameObject, 0, 16);
         var wake = CutsceneKit.Particles("FX_BoatWake", boatRig, Vector3.zero, soft, new Color(0.9f, 0.88f, 0.82f, 0.7f), 0,
                                          new Vector2(0.8f, 1.6f), new Vector2(0.5f, 1.5f), new Vector2(0.3f, 0.9f), new Vector3(1.4f, 0.1f, 0.3f), 0.2f, 300);
         wake.transform.localPosition = new Vector3(0f, 0.15f, -2f);
@@ -268,16 +307,15 @@ public static class MenuCinematicBuilder
         CutsceneKit.Particles("FX_Mist", fx, Centre + new Vector3(0f, 1.5f, 0f), soft, new Color(0.75f, 0.78f, 0.8f, 0.14f), 6,
                               new Vector2(6f, 9f), new Vector2(0.2f, 0.6f), new Vector2(8f, 14f), new Vector3(110f, 2f, 90f), 0f, 70);
 
-        // the team on a roof, against the sky
+        // the team in the street, waist deep, against the sky
         var roof = new Vector3(p2.x, -1f, p2.z) + heading * 12f;
         var team = new GameObject("Team").transform; team.SetParent(root, false);
         var faceCam = -heading;
         string[] ids = { "C21", "C23", "C24", "C22" };
         for (int i = 0; i < ids.Length; i++)
         {
-            var at = roof + Quaternion.LookRotation(faceCam) * new Vector3((i - 1.5f) * 0.95f, 0f, (i % 2) * 0.35f);
-            at.y = -0.5f;                                       // on a submerged kerb: waist deep
-            Spot("Team_" + ids[i], team, at, faceCam, ids[i], CharacterPose.Idle, i == 2 ? PoseOverlay.WaveForHelp : PoseOverlay.None, world: true);
+            var stands = Street(roof + Quaternion.LookRotation(faceCam) * new Vector3((i - 1.5f) * 0.95f, 0f, (i % 2) * 0.35f));
+            Spot("Team_" + ids[i], team, stands, faceCam, ids[i], CharacterPose.Idle, i == 2 ? PoseOverlay.WaveForHelp : PoseOverlay.None, world: true);
         }
 
         // ---------------- shots
@@ -294,13 +332,14 @@ public static class MenuCinematicBuilder
         boatLook.SetParent(boatRig, false); boatLook.localPosition = new Vector3(0f, 0.8f, 0.5f);
         // From the open water, with the houses behind the boat: on the other side the camera ran through them.
         Add("Shot_02_BoatInFloodedStreet", 4, 8, p1 - right * 5.5f + heading * 3f + Vector3.up * 1.2f, p2 - right * 5f - heading * 1f + Vector3.up * 1.0f, boatLook, 45f);
-        var rescueLook = CutsceneKit.Focus(focus, "F_Rescue", p2 - right * 1.2f + Vector3.up * 0.9f);
-        Add("Shot_03_FlashlightRescue", 8, 12, p2 - right * 3.4f + heading * 2.6f + Vector3.up * 1.3f, p2 - right * 3.0f + heading * 1.9f + Vector3.up * 1.15f, rescueLook, 38f);
+        // From over the water and a little astern: the two hands between them, with the pilot clear of both.
+        var rescueLook = CutsceneKit.Focus(focus, "F_Rescue", p2 - right * 1.05f - heading * 0.75f + Vector3.up * 0.75f);
+        Add("Shot_03_FlashlightRescue", 8, 12, p2 - right * 3.6f - heading * 2.4f + Vector3.up * 1.3f, p2 - right * 3.3f - heading * 2.1f + Vector3.up * 1.15f, rescueLook, 38f);
         var wireLook = CutsceneKit.Focus(focus, "F_Warning", warnAt + Vector3.up * 0.9f);
         var wireCam = wire + toCam * 3.2f + Vector3.up * 0.9f;
         var side = Vector3.Cross(Vector3.up, toCam);
         Add("Shot_04_LiveWireStop", 12, 16, wireCam - side * 1.2f, wireCam - side * 0.4f, wireLook, 45f);
-        var teamLook = CutsceneKit.Focus(focus, "F_Team", roof + Vector3.up * 2.6f);
+        var teamLook = CutsceneKit.Focus(focus, "F_Team", roof + Vector3.up * 2.2f);
         var teamCam = roof + faceCam * 6.5f + Vector3.up * 1.25f;
         Add("Shot_05_TeamCloudBreak", 16, 20, teamCam, teamCam + faceCam * -1.5f + Vector3.up * 0.6f, teamLook, 48f, false);
         Add("Shot_01_LoopIn", 19.2, 20, roofsFrom, roofsFrom, roofsLook, 50f, false);
@@ -484,12 +523,13 @@ public static class MenuCinematicBuilder
         return false;
     }
 
-    static Vector3 RoofNear(Vector3 at)
+    /// <summary>The street's own surface under (x, z), past anything that hangs over it: where feet go in the flood.</summary>
+    static Vector3 Street(Vector3 at)
     {
-        var hits = Physics.RaycastAll(at + Vector3.up * 30f, Vector3.down, 60f, ~0, QueryTriggerInteraction.Ignore)
-                          .Where(h => h.collider.GetComponentInParent<WaterSurface>() == null && h.collider.GetComponentInParent<Survivor>() == null)
+        var hits = Physics.RaycastAll(new Vector3(at.x, 30f, at.z), Vector3.down, 60f, ~0, QueryTriggerInteraction.Ignore)
+                          .Where(h => h.point.y < -0.4f && h.collider.GetComponentInParent<WaterSurface>() == null && h.collider.attachedRigidbody == null)
                           .OrderBy(h => h.distance).ToArray();
-        return hits.Length > 0 ? hits[0].point : at;
+        return hits.Length > 0 ? hits[0].point : new Vector3(at.x, -1f, at.z);
     }
 
     static Vector3 Flat(Vector3 v) { v.y = 0f; return v.sqrMagnitude > 1e-6f ? v.normalized : Vector3.forward; }

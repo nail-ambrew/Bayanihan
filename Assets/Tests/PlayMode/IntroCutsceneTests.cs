@@ -121,6 +121,12 @@ public class IntroCutsceneTests
         foreach (var track in timeline.GetOutputTracks())
             if (track is CinemachineTrack || track is StormTrack)
                 Assert.IsNotNull(Intro.manager.Director.GetGenericBinding(track), track.name + " is bound to the map");
+
+        // A jump in time, over the cue that brings them on, still finds the family at home.
+        Intro.manager.Director.time = 5.0;
+        yield return null;
+        yield return null;
+        Assert.IsTrue(Intro.CastShown("HomeAll"), "the family is missing after a jump in time");
     }
 
     [UnityTest]
@@ -194,6 +200,7 @@ public class IntroCutsceneTests
                               .OrderBy(h => h.distance).ToArray();
             Assert.IsNotEmpty(hits, spot.name + " has nothing under it");
             Assert.AreEqual(hits[0].point.y, at.y, 0.35f, spot.name + " is floating or sunk (" + at.y.ToString("0.00") + " against ground at " + hits[0].point.y.ToString("0.00") + ")");
+            if (spot.transform.parent.name == "Hall") Assert.Greater(at.y, 0.5f, spot.name + " stands in the flood");
         }
     }
 

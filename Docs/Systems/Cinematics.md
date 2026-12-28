@@ -12,7 +12,8 @@ and placeholders: `Assets/Cutscenes/REPORT.md`.
   English under it (`SubtitleClip` has `speaker`, `line`, `translation`).
 - **The cast** is a set of `CharacterSpot` groups under `IntroCutscene.castRoot` (HomeAll, RoofNena, RoofBen, RoofJoy,
   WaterJoy, PostBen, Hall, Beacon), shown and hidden by `Cast_Show_<group>` / `Cast_Hide_<group>` cues, so people can be
-  in a new place after each cut. The mission's own residents are hidden for the whole film and appear at the hand-over
+  in a new place after each cut; who is on follows the film's time, so a jump works too. The Captain is the barangay tanod (C40), a
+  man like his voice; he and the crew stand on the hall's upper floor, above the flood. The mission's own residents are hidden for the whole film and appear at the hand-over
   where the cast ended. New poses (`PoseOverlay.Clutch`, `Hug`, `ShoutCall`) are built on the existing IK; there are no
   new clips. Props that move on a cue (photo, shanty, tricycle) are `IntroPropMotion`.
 - **The intro plays over the real mission.** LAUNCH arms `IntroFlow`; `CutsceneHold` freezes the clock, condition,

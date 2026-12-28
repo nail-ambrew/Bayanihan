@@ -47,6 +47,7 @@ public static class IntroCutsceneBuilder
     {
         public Vector3 boat; public Quaternion boatRot; public Vector3 fwd;       // the start pose, and the way the bow points
         public Vector3 hall, siren; public Vector3 landing;
+        public Vector3 balcony, hallOut, hallSide;                                  // the hall's upper floor, dry in the flood: behind its rail; out over the street; and to the right along the front
         public Vector3 tessaRoof, nenaRoof, benPost, joyWater;
         public float storm;
         public Vector3 home, toStreet;                                              // the street in front of the Dela Cruz house, and the way from the house to it
@@ -176,8 +177,8 @@ public static class IntroCutsceneBuilder
         Spot(homeAll, "Nena_Home", "C26", nenaHomeAt, map.toStreet, PoseOverlay.Clutch, nenaLook);
         var benHomeAt = Ground(map.home + side * 1.15f + up * 2f, 4f);
         Spot(homeAll, "Ben_Home", "C16", benHomeAt, nenaHomeAt - benHomeAt, PoseOverlay.None, Look("Look_BenHome", nenaHomeAt + up * 1.55f));
-        var joyHomeAt = Ground(map.home - side * 0.95f + up * 2f, 4f);
-        Spot(homeAll, "Joy_Home", "C01", joyHomeAt, nenaHomeAt - joyHomeAt, PoseOverlay.Hug, Look("Look_JoyHome", nenaHomeAt + up * 1.1f));
+        var joyHomeAt = Ground(map.home - side * 0.36f + up * 2f, 4f);         // at Nena's side: a child's arms are 30 cm long
+        Spot(homeAll, "Joy_Home", "C01", joyHomeAt, nenaHomeAt - joyHomeAt, PoseOverlay.Hug, Look("Look_JoyHome", nenaHomeAt + up * 0.95f));
         Place<Transform>(photoPrefab, homeAll, nenaHomeAt + map.toStreet * 0.3f + up * 0.98f, Quaternion.LookRotation(-map.toStreet) * Quaternion.Euler(-20f, 0f, 0f));
 
         // The roof: Nena where the mission finds her, Joy and Ben in each other's arms beside her.
@@ -205,18 +206,24 @@ public static class IntroCutsceneBuilder
         var waterJoy = Group("WaterJoy");
         Spot(waterJoy, "Joy_Water", "C01", map.joyWater, map.benPost - map.joyWater, PoseOverlay.WaveForHelp, null, CharacterPose.Float, true, -0.6f);      // the flood is still 0.25 m short of the mission's level in this shot
         var postBen = Group("PostBen");
-        Spot(postBen, "Ben_Post", "C16", map.benPost, map.joyWater - map.benPost, PoseOverlay.ShoutCall, null, CharacterPose.Idle, true, -1.1f);
+        Spot(postBen, "Ben_Post", "C16", map.benPost, map.joyWater - map.benPost, PoseOverlay.ShoutCall, null, CharacterPose.Idle, true, -0.8f);           // on the street under it, by the same
 
-        // The Barangay Hall: the Captain at the radio and three of the crew with the gear.
+        // The Barangay Hall: the Captain at the radio and three of the crew with the gear, on the upper floor. The flood is a metre deep
+        // at the door by now.
         var hallGroup = Group("Hall");
-        var toBoat = Flat(map.boat - map.landing);
-        var landSide = Vector3.Cross(up, toBoat);
-        Vector3 Land(Vector3 at) => Ground(new Vector3(at.x, map.landing.y + 0.6f, at.z), 0f);      // the porch step if there is one under this spot, else the street
-        Spot(hallGroup, "Captain_C28", "C28", Land(map.landing), toBoat, PoseOverlay.None, Look("Look_Captain", map.landing + toBoat * 4f + up * 1.5f));
-        Spot(hallGroup, "Crew_C21", "C21", Land(map.landing + landSide * 1.7f + toBoat * 0.8f), toBoat, PoseOverlay.None, Look("Look_Crew21", map.landing + toBoat * 6f + up * 1.2f));
-        Spot(hallGroup, "Crew_C22", "C22", Land(map.landing - landSide * 1.6f + toBoat * 1.2f), toBoat, PoseOverlay.None, Look("Look_Crew22", map.landing + toBoat * 6f + up * 1.2f));
-        Spot(hallGroup, "Crew_C23", "C23", Land(map.landing + landSide * 3.2f + toBoat * 0.2f), toBoat, PoseOverlay.None, Look("Look_Crew23", map.landing + toBoat * 6f + up * 1.2f));
-        Place<Transform>(gearPrefab, hallGroup, Land(map.landing + landSide * 2.2f + toBoat * 2.4f), Quaternion.LookRotation(landSide));
+        var toBoat = Flat(map.boat - map.balcony);
+        var hallFace = HallFace(map);
+        Vector3 Floor(float across, float forward)
+        {
+            var at = map.balcony + map.hallSide * across + map.hallOut * forward;
+            return Ground(at, 1.2f);
+        }
+        var lookOut = Look("Look_Crew", map.balcony + toBoat * 8f + map.hallOut * 4f + up * 0.8f);
+        Spot(hallGroup, "Captain_C40", "C40", Floor(0f, 0f), hallFace, PoseOverlay.None, Look("Look_Captain", map.balcony + hallFace * 4f + up * 1.5f));
+        Spot(hallGroup, "Crew_C21", "C21", Floor(1.0f, -0.3f), hallFace, PoseOverlay.None, lookOut);
+        Spot(hallGroup, "Crew_C22", "C22", Floor(-1.15f, -0.3f), hallFace, PoseOverlay.None, lookOut);
+        Spot(hallGroup, "Crew_C23", "C23", Floor(2.65f, -0.6f), hallFace, PoseOverlay.None, lookOut);
+        Place<Transform>(gearPrefab, hallGroup, Floor(3.1f, 0.1f), Quaternion.LookRotation(map.hallOut));
 
         // The light Lola Nena sees: the rescue boat's torch, far off.
         var beacon = Group("Beacon");
@@ -342,6 +349,9 @@ public static class IntroCutsceneBuilder
         m.siren = Ground(m.hall + new Vector3(Mathf.Min(6f, half.x * 0.35f), 0f, -Mathf.Min(8f, half.z * 0.35f)), 100f);
         var landing = GameObject.Find("EvaCen Landing");
         m.landing = landing != null ? landing.transform.position : m.hall + new Vector3(-2.4f, -m.hall.y - 0.25f, 6f);
+        m.hallOut = landing != null ? Flat(landing.transform.forward) : Vector3.forward;
+        m.hallSide = Vector3.Cross(Vector3.up, m.hallOut);
+        if (!Balcony(m, out m.balcony)) notes.Add("no upper floor found at the hall: its people stand in the flood");
         var weather = Object.FindFirstObjectByType<TyphoonWeather>();
         m.storm = weather != null ? weather.intensity : 0.7f;
 
@@ -376,8 +386,10 @@ public static class IntroCutsceneBuilder
         m.photoLaunch = PhotoLaunch(m);
 
         // The dog: on Nena's roof, a little along from her.
-        m.dog = m.nenaRoof + new Vector3(1.2f, 0f, 0f);
-        foreach (var off in new[] { new Vector3(1.2f, 0, 0), new Vector3(-1.2f, 0, 0), new Vector3(0, 0, 1.2f), new Vector3(0, 0, -1.2f), new Vector3(0.8f, 0, 0.8f) })
+        // Not on her other side: Joy and Ben stand there.
+        var family = roofSideOf(m);
+        m.dog = m.nenaRoof - family * 1.1f;
+        foreach (var off in new[] { -family * 1.1f - m.roofOut * 0.3f, -family * 0.9f - m.roofOut * 0.8f, -m.roofOut * 1.3f, -m.roofOut * 1.3f + family * 0.8f })
         {
             var g = Ground(m.nenaRoof + off, 20f);
             if (Mathf.Abs(g.y - m.nenaRoof.y) < 0.6f) { m.dog = g; break; }
@@ -415,6 +427,26 @@ public static class IntroCutsceneBuilder
         }
         return m.roofOut * 3f + Vector3.up * 6f;
     }
+
+    /// <summary>The upper floor over the hall's front: the first place behind the landing that is well above the flood, 0.65 m in from its edge,
+    /// which is behind the rail.</summary>
+    static bool Balcony(Map m, out Vector3 at)
+    {
+        var above = new List<Vector3>();
+        for (float back = 1f; back <= 4.5f; back += 0.1f)
+        {
+            var g = Ground(m.landing - m.hallOut * back, 4.4f);                // under the eaves, over the rail
+            if (g.y > 0.6f) above.Add(g);
+        }
+        at = m.landing;
+        if (above.Count == 0) return false;
+        float floor = above.Min(g => g.y);                                     // the rail and the wall behind are higher
+        at = above.First(g => g.y < floor + 0.1f) - m.hallOut * 0.65f;
+        return true;
+    }
+
+    /// <summary>The way the people at the hall face: out over the street, turned a little to the boat.</summary>
+    static Vector3 HallFace(Map m) => Flat(m.hallOut + Flat(m.boat - m.balcony) * 0.6f);
 
     static bool IsWaterOrBoat(Collider c) =>
         c.GetComponentInParent<WaterSurface>() != null || c.GetComponentInParent<SimpleBoat>() != null ||
@@ -558,7 +590,7 @@ public static class IntroCutsceneBuilder
 
         var street = m.toStreet;
         var streetSide = Vector3.Cross(up, street);
-        var familyMid = nenaHome + street * 0.2f + up * 1.25f;
+        var familyMid = nenaHome + street * 0.2f + up * 1.1f;
 
         // ---- 1 Before the storm
         // High over the roofs towards the hall at dusk, then in on the family, then on Lola Nena and her photo.
@@ -567,7 +599,7 @@ public static class IntroCutsceneBuilder
         Add("Shot_01b_Family", 3.5, 7.5, nenaHome + street * 4.2f + streetSide * 0.5f + up * 1.55f, nenaHome + street * 3.0f + streetSide * 0.3f + up * 1.5f,
             CutsceneKit.Focus(focus, "F_Family", familyMid), 38f, false);
         Add("Shot_01c_NenaAndThePhoto", 7.5, 12.0, nenaHome + street * 1.9f + streetSide * 0.35f + up * 1.5f, nenaHome + street * 1.35f + streetSide * 0.2f + up * 1.45f,
-            CutsceneKit.Focus(focus, "F_NenaChest", nenaHome + street * 0.2f + up * 1.3f), 32f, false);
+            CutsceneKit.Focus(focus, "F_NenaChest", nenaHome + street * 0.2f + up * 1.15f), 32f, false);
 
         // ---- 2 The storm hits: rain on tin, the river, the tricycle going over, the dog
         Add("Shot_02a_RainOnRoof", 12.0, 14.5, m.tessaRoof + new Vector3(-4f, 1.4f, -3f), m.tessaRoof + new Vector3(-3.2f, 1.2f, -2.3f),
@@ -587,8 +619,8 @@ public static class IntroCutsceneBuilder
         var onWater = m.nenaRoof + m.roofOut * 8f + up * 1.6f;     // out over the street, a little above the roof, looking back at the family
         Add("Shot_03b_OnTheRoof", 24.5, 28.5, onWater, onWater - m.roofOut * 1.4f,
             CutsceneKit.Focus(focus, "F_RoofFamily", m.nenaRoof + roofSideOf(m) * 0.9f + up * 0.9f), 42f);
-        Add("Shot_03c_ThePhotoSlips", 28.5, 30.5, m.nenaRoof + roofSideOf(m) * 2.8f + up * 1.9f, m.nenaRoof + roofSideOf(m) * 2.4f + up * 1.7f, photo, 40f);
-        Add("Shot_03d_TheShantyGoes", 30.5, 32.5, m.nenaRoof + roofSideOf(m) * 1.4f + up * 2.2f, m.nenaRoof + roofSideOf(m) * 1.9f + up * 2.2f,
+        Add("Shot_03c_ThePhotoSlips", 28.5, 30.5, m.nenaRoof + roofSideOf(m) * 2.8f + m.roofOut * 1.4f + up * 1.9f, m.nenaRoof + roofSideOf(m) * 2.4f + m.roofOut * 1.4f + up * 1.7f, photo, 40f);      // past Ben and Joy, not through them
+        Add("Shot_03d_TheShantyGoes", 30.5, 32.5, m.nenaRoof + roofSideOf(m) * 1.4f + m.roofOut * 0.9f + up * 2.2f, m.nenaRoof + roofSideOf(m) * 1.9f + m.roofOut * 0.9f + up * 2.2f,
             CutsceneKit.Focus(focus, "F_Shanty", m.shanty + up * 1.0f), 50f);
         Add("Shot_03e_NenaSeesIt", 32.5, 34.0, m.nenaRoof + m.roofOut * 2.0f + roofSideOf(m) * 0.4f + up * 1.3f, m.nenaRoof + m.roofOut * 1.6f + roofSideOf(m) * 0.3f + up * 1.3f,
             CutsceneKit.Focus(focus, "F_NenaFace", m.nenaRoof + up * 1.28f), 32f);
@@ -601,12 +633,13 @@ public static class IntroCutsceneBuilder
             CutsceneKit.Focus(focus, "F_NenaFaceLit", m.nenaRoof + up * 1.28f), 30f, false);
 
         // ---- 4 Hope: the Captain at the radio, the crew with the gear, the light in the dark
-        var toBoat = Flat(m.boat - m.landing);
-        var landSide = Vector3.Cross(up, toBoat);
-        Add("Shot_04a_TheCaptain", 40.0, 43.5, m.landing + toBoat * 3.6f + landSide * 0.7f + up * 1.55f, m.landing + toBoat * 2.7f + landSide * 0.5f + up * 1.5f,
-            CutsceneKit.Focus(focus, "F_Captain", m.landing + up * 1.5f), 36f);
-        Add("Shot_04b_TheCrew", 43.5, 46.0, m.landing + toBoat * 7.0f + landSide * 2.0f + up * 1.7f, m.landing + toBoat * 5.6f + landSide * 1.2f + up * 1.6f,
-            CutsceneKit.Focus(focus, "F_Crew", m.landing + landSide * 1.0f + toBoat * 0.9f + up * 1.1f), 42f);
+        // Seen from over the street, above the rail: the Captain's head is 1.55 m over the floor.
+        var hallFace = HallFace(m);
+        var hallMid = m.balcony + m.hallSide * 1.0f - m.hallOut * 0.3f;
+        Add("Shot_04a_TheCaptain", 40.0, 43.5, m.balcony + hallFace * 3.4f + m.hallSide * 0.35f + up * 1.62f, m.balcony + hallFace * 2.5f + m.hallSide * 0.2f + up * 1.56f,
+            CutsceneKit.Focus(focus, "F_Captain", m.balcony + up * 1.42f), 32f);
+        Add("Shot_04b_TheCrew", 43.5, 46.0, hallMid + m.hallOut * 6.2f + m.hallSide * 1.2f + up * 1.7f, hallMid + m.hallOut * 5.0f + m.hallSide * 0.4f + up * 1.6f,
+            CutsceneKit.Focus(focus, "F_Crew", hallMid + up * 1.0f), 42f);
         var beaconAt = m.boat + up * 2.4f;
         Add("Shot_04c_ALightFarOff", 46.0, 49.0, m.nenaRoof - m.roofOut * 0.2f + up * 1.9f, m.nenaRoof - m.roofOut * 0.2f + up * 1.9f,
             CutsceneKit.Focus(focus, "F_Beacon", beaconAt), 28f);

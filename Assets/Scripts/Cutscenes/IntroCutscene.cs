@@ -36,7 +36,7 @@ public class IntroCutscene : MonoBehaviour
     [Tooltip("The cutscene's own look: depth of field, film grain, chromatic aberration, a stronger vignette.")]
     public Volume look;
     [Tooltip("The story's cast: one child object per place a character stands in the story (HomeAll, RoofBen, WaterJoy, Hall...), " +
-             "each holding CharacterSpots. Cast_Show_<name> / Cast_Hide_<name> cues show and hide them, so the actors can be in " +
+             "each holding CharacterSpots. Cast_Show_<name> / Cast_Hide_<name> cues on the Timeline say when each is there, so the actors can be in " +
              "different places from one shot to the next without anybody walking across the map.")]
     public Transform castRoot;
     [Tooltip("The photo that slips out of Lola Nena's hands (Cue_PhotoDrop).")]
@@ -221,6 +221,9 @@ public class IntroCutscene : MonoBehaviour
         }
     }
 
+    // The Timeline's Cast_ cues, in order: who is where, from when.
+    readonly List<(double at, string group, bool show)> places = new List<(double, string, bool)>();
+
     /// <summary>
     /// Every actor is made while the screen is still black (so no shot has a hitch when somebody first appears), then each
     /// group is hidden until its Cast_Show cue.
@@ -234,14 +237,31 @@ public class IntroCutscene : MonoBehaviour
             foreach (var spot in group.GetComponentsInChildren<CharacterSpot>(true)) spot.Spawn();
             group.gameObject.SetActive(false);
         }
+        if (!(director.playableAsset is TimelineAsset timeline) || timeline.markerTrack == null) return;
+        const string shows = "Cast_Show_", hides = "Cast_Hide_";
+        foreach (var marker in timeline.markerTrack.GetMarkers())
+        {
+            if (!(marker is SignalEmitter e) || e.asset == null) continue;
+            string cue = e.asset.name;
+            if (cue.StartsWith(shows)) places.Add((e.time, cue.Substring(shows.Length), true));
+            else if (cue.StartsWith(hides)) places.Add((e.time, cue.Substring(hides.Length), false));
+        }
+        places.Sort((a, b) => a.at.CompareTo(b.at));
     }
 
-    /// <summary>Shows or hides one of the cast's places (by the child object's name).</summary>
-    public void SetCast(string group, bool show)
+    /// <summary>
+    /// Everybody where the story has them at this time. Read off the Timeline and not acted on as the cues go by, so the right people are
+    /// there after a jump in time as well.
+    /// </summary>
+    void PlaceCast(double t)
     {
         if (castRoot == null) return;
-        var g = castRoot.Find(group);
-        if (g != null) g.gameObject.SetActive(show);
+        foreach (Transform group in castRoot)
+        {
+            bool here = false;
+            foreach (var p in places) if (p.at <= t && p.group == group.name) here = p.show;
+            if (group.gameObject.activeSelf != here) group.gameObject.SetActive(here);
+        }
     }
 
     /// <summary>Is this cast group on screen now (for tests)?</summary>
@@ -278,8 +298,6 @@ public class IntroCutscene : MonoBehaviour
     {
         if (cue.StartsWith("Beat_") && int.TryParse(cue.Substring(5), out int b)) { Beat = b; BeatsSeen.Add(b); }
         var a = CutsceneAssets.Current;
-        if (cue.StartsWith("Cast_Show_")) { SetCast(cue.Substring("Cast_Show_".Length), true); return; }
-        if (cue.StartsWith("Cast_Hide_")) { SetCast(cue.Substring("Cast_Hide_".Length), false); return; }
         switch (cue)
         {
             case "Cue_Debris": if (debris != null) debris.Release(); break;
@@ -326,6 +344,7 @@ public class IntroCutscene : MonoBehaviour
         // The mission's own residents wait out the film, unseen: the story's cast stand in for them, and they appear at the
         // hand-over exactly where the cast ended (Nena on her roof, Ben at his post, Joy adrift).
         ShowResidents(false);
+        PlaceCast(t);
         if (powerOutAt >= 0f)
         {
             float k = Mathf.Clamp01((Time.unscaledTime - powerOutAt) / 0.7f);
