@@ -71,7 +71,7 @@ public static class QuakeRoute
         { "ella",   L(557f, -7.5f) },
         { "ben",    L(206.3f, -7.7f) },         // J. M. Loyola, near Espiritu
         { "kiko",   L(206.7f, -8.6f) },
-        { "mila",   L(299f, 4.1f) },            // Espiritu
+        { "mila",   L(300.4f, 5.5f) },          // Espiritu, in her yard beside the gate post
         { "dodong", L(446f, -6.2f) },           // the corner past the San Jose bridge
         { "tonyo",  C(33f, 2.7f) },           // R. Capanayan
     };
@@ -106,7 +106,7 @@ public static class QuakeRoute
         { "Wall",       L(446f, -6.6f) },
         { "Wall_Aside", L(449.6f, -7f, 8f) },
         // Between Mila's gate and the street.
-        { "Rubble",       L(299f, 3.2f) },
+        { "Rubble",       L(300.4f, 4.1f) },
         { "Rubble_Aside", L(296.4f, 3.9f) },
         // Laid along the sidewalk, clear of the carriageway.
         { "Tree_Aside", C(20.3f, -3.9f, 86f) },

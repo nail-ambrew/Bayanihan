@@ -12,7 +12,7 @@ public static class FireStaging
     public static void Stage(EarthquakeSceneBuilder.Site site)
     {
         QuakeStreet.Use(site);
-        QuakeStaging.Crew(site, "Ambulance", "FireTruck");
+        QuakeStaging.Crew(site, "Ambulance", "FireTruck").partner.characterId = "C23";      // the black helmet: told from the player's yellow at a glance
         var air = new GameObject("Fire Atmosphere").AddComponent<FireAtmosphere>();
         air.look = LightLook.Load("Fire");
         air.centre = QuakeStaging.Place("Row");
@@ -103,11 +103,24 @@ public static class FireStaging
         foreach (var f in house.GetComponentsInChildren<MeshFilter>())
             foreach (var v in f.sharedMesh.vertices) box.Encapsulate(u.transform.InverseTransformPoint(f.transform.TransformPoint(v)));
         Physics.SyncTransforms();
-        // On the wall itself, which stands back under the eaves.
+        // On the house itself: the row stands so near that a ray from outside may begin behind the row's wall.
+        bool Hits(Vector3 at, Vector3 way, out RaycastHit hit)
+        {
+            hit = Physics.RaycastAll(u.transform.TransformPoint(at), u.transform.TransformDirection(way), 9f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)
+                .Where(h => h.transform.IsChildOf(house.transform)).OrderBy(h => h.distance).FirstOrDefault();
+            return hit.collider != null;
+        }
+        var soot = new MapGeometry.MeshBuffers();
         FireOpening On(Vector3 at, Vector3 facing, float wide, float high)
         {
-            Vector3 middle = u.transform.TransformPoint(at + Vector3.up * high * 0.5f), way = u.transform.TransformDirection(facing);
-            if (Physics.Raycast(middle + way * 6f, -way, out var wall, 9f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)) at += facing * Vector3.Dot(wall.point - middle, way);
+            // The soot lies on the wall over the opening, which stands out from the glass, and climbs to the awning or the roof's edge.
+            Vector3 head = at + Vector3.up * high, over = head + Vector3.up * 0.15f;
+            if (Hits(over + facing * 6f, -facing, out var wall)) head += facing * (6f - wall.distance);
+            float top = head.y;
+            while (top < box.max.y && Hits(new Vector3(head.x, top + 0.05f, head.z) + facing * 0.2f, -facing, out wall) && wall.distance < 0.25f) top += 0.05f;
+            if (Hits(head + facing * 0.05f, Vector3.up, out var awning)) top = Mathf.Min(top, head.y + awning.distance - 0.02f);
+            FireRow.Tongue(soot, head, facing, wide, top, facing.z * 0.28f);
+            if (Hits(at + Vector3.up * high * 0.5f + facing * 6f, -facing, out wall)) at += facing * (6f - wall.distance);
             return new FireOpening { at = at, facing = facing, wide = wide, high = high };
         }
         u.openings = new[]
@@ -115,6 +128,8 @@ public static class FireStaging
             On(new Vector3(1.2f, 1f, 0f), Vector3.forward, 1f, 1.25f), On(new Vector3(-1.75f, 0.1f, 0f), Vector3.forward, 0.95f, 1.95f),
             On(new Vector3(0f, 1f, 0.18f), Vector3.right, 1f, 1.25f), On(new Vector3(0f, 1f, -2.05f), Vector3.right, 0.7f, 1.2f),
         };
+        u.soot = new Renderer[] { FireRow.Drawn(u.transform, "White house soot", soot, fire.units[0].soot[0].sharedMaterial) };
+        u.soot[0].shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
         u.roofAt = new Vector3(0f, box.max.y - 0.3f, 0f);
         fire.units = fire.units.Append(u).ToArray();
     }
@@ -159,8 +174,8 @@ public static class FireStaging
             return t;
         }
         var line = EarthquakeSceneBuilder.New("Crowd", root).gameObject.AddComponent<CrowdLine>();
-        line.tanod = Stand(FireRoute.Tanod, "C15", "Tanod");
-        var who = new[] { "C16", "C30", "C29", "C08", "C03" };
+        line.tanod = Stand(FireRoute.Tanod, "C40", "Tanod");
+        var who = new[] { "C16", "C47", "C30", "C08", "C03" };
         line.crowd = FireRoute.Crowd.Select((c, i) => Stand(c.stand, who[i], "Neighbour")).ToArray();
         line.back = FireRoute.Crowd.Select(c => Spot(line.transform, "Behind the rope", c.back)).ToArray();
         // Left alone they edge towards the fire, into the carriageway.
@@ -178,7 +193,7 @@ public static class FireStaging
         }
 
         var helper = EarthquakeSceneBuilder.New("Volunteer", root).gameObject.AddComponent<Helpers>();
-        helper.first = Stand(FireRoute.VolunteerFrom, "C22", "Volunteer");
+        helper.first = Stand(FireRoute.VolunteerFrom, "C43", "Volunteer");
         helper.arrivesAt = 100f;
         helper.standsAt = Spot(helper.transform, "Stands at", FireRoute.VolunteerAt);
     }
@@ -225,6 +240,6 @@ public static class FireStaging
         h.inside = EarthquakeSceneBuilder.New("Mats", h.transform);
         h.inside.localPosition = new Vector3(-1.6f, 0f, -4.6f);
         // The first beside the board, not before its words.
-        h.staff = new[] { QuakeStaging.Staff(h.transform, "C21", new Vector3(-1.3f, 0f, -0.6f)), QuakeStaging.Staff(h.transform, "C23", new Vector3(2.2f, 0f, -0.8f)) };
+        h.staff = new[] { QuakeStaging.Staff(h.transform, "C21", new Vector3(-1.3f, 0f, -0.6f)), QuakeStaging.Staff(h.transform, "C41", new Vector3(2.2f, 0f, -0.8f)) };
     }
 }

@@ -61,8 +61,14 @@ public class EarthquakeMissionTests
         Assert.IsEmpty(Object.FindObjectsByType<Renderer>(FindObjectsSortMode.None).Where(r => r.enabled && r.sharedMaterial != null && r.sharedMaterial.shader.name == "Bayanihan/FloodWater").Select(r => r.name).ToArray());
         Assert.AreEqual(10, RescueManager.Instance.TotalSurvivors);
         Assert.AreEqual(3, RescueVehicle.All.Count);
+        EverythingHasAShape();
         yield break;
     }
+
+    /// <summary>A prop whose mesh file was written over is in the scene and cannot be seen.</summary>
+    public static void EverythingHasAShape() => Assert.IsEmpty(Object.FindObjectsByType<MeshRenderer>(FindObjectsSortMode.None)
+        .Where(r => r.enabled && r.TryGetComponent<MeshFilter>(out var f) && f.sharedMesh == null && r.GetComponent<TMPro.TMP_Text>() == null)
+        .Select(r => r.transform.parent + "/" + r.name).ToArray(), "drawn, but without a shape");
 
     [UnityTest]
     public IEnumerator Every_resident_the_station_the_school_and_the_exit_are_joined_on_foot()
@@ -857,7 +863,7 @@ public class EarthquakeMissionTests
         Vector3 at = c.Middle + Vector3.right * 1.2f;
         Me.Teleport(at, 270f);
         yield return bot.Do("check on", () => Land.Check != null);
-        Assert.IsTrue(Me.Kneeling);
+        Assert.IsFalse(Me.Kneeling, "she is on her feet, and so is who checks on her");
         StringAssert.Contains("to treat", Land.Action.text, "they can be treated before the tag");
         TouchInput.Stick = Vector2.down;
         yield return WaitUntil(() => Land.Check == null, 2f, "the check to be left");

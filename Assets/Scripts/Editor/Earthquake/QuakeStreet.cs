@@ -115,7 +115,7 @@ public static class QuakeStreet
     }
 
     /// <summary>Who the neighbours are: nobody in orange, which is kept for residents and rescuers, and no resident twice.</summary>
-    internal static readonly string[] Folk = { "C16", "C26", "C09", "C27", "C30", "C08", "C03", "C07" };
+    internal static readonly string[] Folk = { "C16", "C26", "C09", "C47", "C27", "C30", "C08", "C48", "C03", "C50", "C07" };
     static int folk;
 
     internal static void Seated(Transform on, string id, Vector3 at, float yaw)
@@ -232,15 +232,15 @@ public static class QuakeStreet
         Stand(L(60f, -4.3f, 60f));
         Stand(C(5f, 2.4f, -60f));
         // Three pairs who can be asked to lend a hand. Nobody more than stood here before: the budget has no room for it.
-        // They carry people, so they are grown-ups, and the library has three who are no resident here: each stands in two far apart pairs.
-        var adults = new[] { "C13", "C16", "C19" };
+        // They carry people, so they are grown-ups, none of them a resident here.
+        var adults = new[] { "C13", "C19", "C42", "C43", "C49", "C44" };
         int next = 0;
         foreach (var (street, one, other) in QuakeRoute.Helpers)
         {
             var h = EarthquakeSceneBuilder.New("Helpers of " + street, root).gameObject.AddComponent<Helpers>();
             h.street = street;
-            h.first = Stand(one, who: adults[next++ % 3]);
-            h.second = Stand(other, who: adults[next++ % 3]);
+            h.first = Stand(one, who: adults[next++ % adults.Length]);
+            h.second = Stand(other, who: adults[next++ % adults.Length]);
         }
     }
 

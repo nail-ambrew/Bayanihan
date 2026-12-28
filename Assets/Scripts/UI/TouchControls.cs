@@ -234,8 +234,9 @@ public class TouchControls : MonoBehaviour
     /// <summary>The big button says what a press would do now. Pale = nothing.</summary>
     void Name(string action)
     {
-        main.Say(HudShortPrompt.Button(action, out var glyph), GameHud.GlyphSprite(glyph));
-        main.SetIdle(glyph == PromptGlyph.Hand);
+        string word = HudShortPrompt.Button(action, out var glyph);
+        main.Say(word, GameHud.GlyphSprite(glyph));
+        main.SetIdle(word == HudShortPrompt.NoAction);
     }
 
     static void SetShown(CanvasGroup g, bool shown)

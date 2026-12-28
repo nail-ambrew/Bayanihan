@@ -87,12 +87,20 @@ public sealed class QuakeProps
         return this;
     }
 
+    static readonly HashSet<string> saved = new HashSet<string>();
+
+    /// <summary>A new scene is started: its files may take the names of the last build's.</summary>
+    public static void Begin() => saved.Clear();
+
     /// <summary>Saves it as a mesh and sets one down.</summary>
     public GameObject Make(string name, Transform on, Vector3 at, float yaw, bool solid)
     {
-        string path = Generated + "/Prop_" + name + ".asset";
+        // A file of its own for each: replacing the first one's would leave that one in the scene without a shape.
+        string file = name;
+        for (int i = 2; !saved.Add(file); i++) file = name + " no " + i;
+        string path = Generated + "/Prop_" + file + ".asset";
         AssetDatabase.DeleteAsset(path);
-        var m = mesh.ToMesh(name);
+        var m = mesh.ToMesh(file);
         AssetDatabase.CreateAsset(m, path);
         var go = new GameObject(name, typeof(MeshFilter), typeof(MeshRenderer));
         go.transform.SetParent(on, false);

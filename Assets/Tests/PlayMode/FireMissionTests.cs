@@ -50,6 +50,7 @@ public class FireMissionTests
         Assert.IsEmpty(Object.FindObjectsByType<Buoyancy>(FindObjectsSortMode.None));
         Assert.AreEqual(10, RescueManager.Instance.TotalSurvivors);
         CollectionAssert.AreEquivalent(new[] { VehicleKind.FireTruck, VehicleKind.Ambulance }, RescueVehicle.All.Select(v => v.kind), "no tractor here");
+        EarthquakeMissionTests.EverythingHasAShape();
         yield return WaitSeconds(0.5f);
         Assert.IsFalse(Aftershock.CoverTime);
         Assert.IsFalse(Aftershock.Shaking);
@@ -126,7 +127,7 @@ public class FireMissionTests
                 Vector3 eye = cam.transform.position;
                 if (Fire.Room != null) seen++;
                 // Their own body does not count: it is not drawn while the camera is squeezed up to it.
-                if (where == null && Physics.OverlapSphere(eye, 0.05f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore).FirstOrDefault(c => !c.transform.IsChildOf(Me.transform)) is Collider c) where = c.name + " at " + Fire.transform.InverseTransformPoint(eye) + ", " + Fire.units[0].transform.InverseTransformPoint(eye) + " in the row, while they stand at " + Fire.units[0].transform.InverseTransformPoint(Me.transform.position);
+                if (where == null && Physics.OverlapSphere(eye, 0.05f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore).FirstOrDefault(c => !c.transform.IsChildOf(Me.transform)) is Collider c) where = c.name + " under " + c.transform.parent?.name + " (" + c.GetType().Name + ", layer " + c.gameObject.layer + ", " + c.bounds + ") looking " + cam.transform.forward + " at " + Fire.transform.InverseTransformPoint(eye) + ", " + Fire.units[0].transform.InverseTransformPoint(eye) + " in the row, while they stand at " + Fire.units[0].transform.InverseTransformPoint(Me.transform.position);
             }
         }
         Me.StartCoroutine(Watch());

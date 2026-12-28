@@ -142,6 +142,7 @@ public static class EarthquakeSceneBuilder
         if (!EditorSceneManager.SaveScene(scene, plan.scenePath) || scene.path != plan.scenePath) { why = "Cannot build: could not save " + plan.scenePath + "."; return null; }
         Folder = plan.folder;
         PlaceholderBaker.EnsureFolder(Folder);
+        QuakeProps.Begin();
         var site = Survey(scene, plan);
         if (site == null) why = "Cannot build: the map or its streets are missing from " + MabuhayGameplayBuilder.ScenePath + ".";
         return site;

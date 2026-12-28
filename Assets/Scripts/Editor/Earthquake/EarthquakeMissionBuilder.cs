@@ -117,7 +117,7 @@ public static class EarthquakeMissionBuilder
             Spec("ella",   "Ella Mendoza",   "Mendoza",  CharacterCategory.Kid,   "",    Situation.Fire,         Need.None,     truck,     0.90f, "A baby, with Lorna"),
             Spec("ben",    "Ben Ramos",      "Ramos",    CharacterCategory.Elder, "C29", Situation.BehindDebris, Need.None,     tractor,   1.00f, "Door jammed by debris"),
             Spec("kiko",   "Kiko Ramos",     "Ramos",    CharacterCategory.Teen,  "C11", Situation.BehindDebris, Need.FirstAid, tractor | ambulance, 0.85f, "Broken arm"),
-            Spec("mila",   "Mila Castillo",  "Castillo", CharacterCategory.Adult, "C18", Situation.AtHome,       Need.FirstAid, ambulance, 0.85f, "Pregnant, slightly hurt"),
+            Spec("mila",   "Mila Castillo",  "Castillo", CharacterCategory.Adult, "C39", Situation.AtHome,       Need.FirstAid, ambulance, 0.85f, "Pregnant, slightly hurt"),
             Spec("dodong", "Dodong Castillo","Castillo", CharacterCategory.Adult, "C15", Situation.Pinned,       Need.Wedge | Need.Stretcher, tractor | ambulance, 0.35f, "Leg pinned under a wall"),
             Spec("tonyo",  "Tonyo Flores",   "Flores",   CharacterCategory.Adult, "C17", Situation.Pinned,       Need.Radio | Need.Stretcher | Need.FirstAid, tractor | ambulance, 0.50f, "Head wound, road blocked"),
         };

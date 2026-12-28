@@ -72,19 +72,19 @@ public static class QuakeStaging
         medical.inside = EarthquakeSceneBuilder.New("Mats", medical.transform);
         medical.inside.localPosition = new Vector3(0f, 0f, -4.6f);
         medical.vehicleRange = 10f;
-        medical.staff = new[] { Staff(medical.transform, "C21", new Vector3(-2.6f, 0f, -0.6f)), Staff(medical.transform, "C23", new Vector3(2.6f, 0f, -0.6f)) };
+        medical.staff = new[] { Staff(medical.transform, "C21", new Vector3(-2.6f, 0f, -0.6f)), Staff(medical.transform, "C41", new Vector3(2.6f, 0f, -0.6f)) };
 
         var field = Point(place("Place_Field"), Triage.Green, "the evacuation area", "FIELD", 6);
         field.staysInSight = true;
         field.vehicleRange = 13f;                 // it lies back from the street
         field.inside = EarthquakeSceneBuilder.New("Mats", field.transform);
         field.inside.localPosition = new Vector3(0f, 0f, -4.5f);
-        field.staff = new[] { Staff(field.transform, "C21", new Vector3(-2.2f, 0f, 0.4f)), Staff(field.transform, "", new Vector3(2.4f, 0f, -0.4f)) };
+        field.staff = new[] { Staff(field.transform, "C40", new Vector3(-2.2f, 0f, 0.4f)), Staff(field.transform, "C45", new Vector3(2.4f, 0f, -0.4f)) };
 
         var exit = Point(place("Place_Exit"), Triage.Red, "the hospital crew", "HOSPITAL", 3);
         exit.unconfirmedWait = 8f;
         // Beside their ambulance: in the middle of the street they stood where the crew's has to turn round.
-        exit.staff = new[] { Staff(exit.transform, "C23", new Vector3(-2.6f, 0f, -4f)), Staff(exit.transform, "C21", new Vector3(2.6f, 0f, -4f)) };
+        exit.staff = new[] { Staff(exit.transform, "C46", new Vector3(-2.6f, 0f, -4f)), Staff(exit.transform, "C23", new Vector3(2.6f, 0f, -4f)) };
         // The hospital's own ambulance waits with its back to the street. It is only looked at, so it keeps nothing but its shape.
         var other = (GameObject)PrefabUtility.InstantiatePrefab(VehicleImporter.Prefab("Ambulance"), exit.transform);
         PrefabUtility.UnpackPrefabInstance(other, PrefabUnpackMode.Completely, InteractionMode.AutomatedAction);
@@ -174,17 +174,18 @@ public static class QuakeStaging
         var rubble = Make<HandRubble>(site, root, "Rubble at the gate", QuakeRoute.Set["Rubble"]);
         rubble.holds = new[] { "mila" };
         rubble.shutsThemIn = false;
+        site.StepUp(rubble.transform);
         rubble.aside = Out(site, rubble.transform, QuakeRoute.Set["Rubble_Aside"]);
         rubble.pieces = new (string prefab, Vector3 at, float yaw, float scale)[]
         {
-            ("Debris_Wood_Planks", new Vector3(0.1f, 0.22f, 0f), 12f, 0.6f), ("Debris_Cinder_Block", new Vector3(-0.7f, 0f, 0.1f), 30f, 1f), ("Debris_Slab_Small", new Vector3(0.75f, 0f, 0f), 70f, 0.6f),
-            ("Debris_Cinder_Block", new Vector3(0.2f, 0f, -0.1f), -20f, 1f), ("Debris_Bricks", new Vector3(-0.15f, 0f, 0.1f), 0f, 0.7f)
+            ("Debris_Wood_Planks", new Vector3(0.1f, 0.3f, 0.1f), 78f, 0.9f), ("Debris_Slab_Small", new Vector3(0.7f, 0f, 0f), 70f, 1f), ("Debris_Slab_Small", new Vector3(-0.55f, 0f, -0.1f), -25f, 0.9f),
+            ("Debris_Cinder_Block", new Vector3(0.1f, 0f, 0.35f), -20f, 1.3f), ("Debris_Bricks", new Vector3(-0.9f, 0f, 0.4f), 0f, 1.1f)
         }.Select(p =>
         {
             var piece = EarthquakeSceneBuilder.New(p.prefab, rubble.transform);
             piece.localPosition = p.at;
             piece.gameObject.AddComponent<NavMeshModifier>().ignoreFromBuild = true;
-            Piece(p.prefab, piece, Vector3.zero, new Vector3(0f, p.yaw, 0f), p.scale);
+            Rest(Piece(p.prefab, piece, Vector3.zero, new Vector3(0f, p.yaw, 0f), p.scale), rubble.transform.position.y + p.at.y);
             return piece;
         }).ToArray();
 
