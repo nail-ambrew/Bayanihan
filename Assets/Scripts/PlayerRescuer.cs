@@ -231,7 +231,8 @@ public class PlayerRescuer : MonoBehaviour
         }
         else
         {
-            var body = skin != null ? skin : CharacterSkin.Load();
+            // Only the old model needs it: the new one brings her as she is.
+            var body = library.HasOutfits ? null : skin != null ? skin : CharacterSkin.Load();
             if (body != null && !body.ApplyTo(anim))
                 Debug.LogWarning("PlayerRescuer: the water rescuer's body would not go on " + playerCharacterId + ".", this);
         }
@@ -327,7 +328,7 @@ public class PlayerRescuer : MonoBehaviour
             : new Vector3(0f, 0f, -(shownDistance > 0f ? shownDistance : Mathf.Clamp(cameraDistance, minCameraDistance, maxCameraDistance)));
 
     /// <summary>
-    /// Finds the swimmer's head in their mesh: the vertices the head bone moves, where their middle is and how far the furthest
+    /// Finds the swimmer's head in their mesh, at every level of detail: the vertices the head bone moves, where their middle is and how far the furthest
     /// is from it. First person puts the eye just outside that sphere, in the direction of the look, so the head stays on (its
     /// shadow, its reflection, the view from the boat) and yet nothing of it can come between the eye and the world.
     /// </summary>
@@ -336,23 +337,25 @@ public class PlayerRescuer : MonoBehaviour
         headRadius = 0f;
         if (anim == null) return;
         var head = anim.Bone("Head");
-        var skin = anim.GetComponentInChildren<SkinnedMeshRenderer>();
-        if (head == null || skin == null || skin.sharedMesh == null || !skin.sharedMesh.isReadable) return;
-        int index = System.Array.IndexOf(skin.bones, head);
-        var weights = skin.sharedMesh.boneWeights;
-        if (index < 0 || weights.Length == 0) return;
-
+        if (head == null) return;
         anim.SetHeadHidden(false);
-        var baked = new Mesh();
-        skin.BakeMesh(baked, true);
-        var vertices = baked.vertices;
         var points = new List<Vector3>();
-        for (int i = 0; i < vertices.Length && i < weights.Length; i++)
+        var baked = new Mesh();
+        foreach (var skin in anim.GetComponentsInChildren<SkinnedMeshRenderer>())
         {
-            var w = weights[i];
-            float onHead = (w.boneIndex0 == index ? w.weight0 : 0f) + (w.boneIndex1 == index ? w.weight1 : 0f) +
-                           (w.boneIndex2 == index ? w.weight2 : 0f) + (w.boneIndex3 == index ? w.weight3 : 0f);
-            if (onHead > 0.2f) points.Add(skin.transform.TransformPoint(vertices[i]));
+            if (skin.sharedMesh == null || !skin.sharedMesh.isReadable) continue;
+            int index = System.Array.IndexOf(skin.bones, head);
+            var weights = skin.sharedMesh.boneWeights;
+            if (index < 0) continue;
+            skin.BakeMesh(baked, true);
+            var vertices = baked.vertices;
+            for (int i = 0; i < vertices.Length && i < weights.Length; i++)
+            {
+                var w = weights[i];
+                float onHead = (w.boneIndex0 == index ? w.weight0 : 0f) + (w.boneIndex1 == index ? w.weight1 : 0f) +
+                               (w.boneIndex2 == index ? w.weight2 : 0f) + (w.boneIndex3 == index ? w.weight3 : 0f);
+                if (onHead > 0.2f) points.Add(skin.transform.TransformPoint(vertices[i]));
+            }
         }
         Destroy(baked);
         if (points.Count == 0) return;

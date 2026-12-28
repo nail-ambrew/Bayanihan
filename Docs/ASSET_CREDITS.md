@@ -27,7 +27,8 @@ Source and licence of everything in the game the team did not make by hand. Add 
 | Figma art, logo, icons | `Assets/UI/Figma`, `menu_background.png` | The team's "Bayanihan UI" file |
 | 13 landmarks, 180 houses, foliage, building kit | `Assets/3D Models` | Team models from Blender; sources in `../Source Assets` |
 | 155 street models and other output | `Assets/3D Models/From Output` | Blender scripts in the 3D Asset Creator. **Modelled from Google Street View screenshots**, which the project no longer allows (`DECISIONS.md`, 5) |
-| Characters, rescuer, jeepneys, school, hall, market, Manila map, boat, RoadKit | `Assets/3D Models/*.glb`, `RoadKit` | Written by three.js's exporter, so generated from code; **who made each is not recorded** |
+| The 50 residents and rescuers | `Assets/3D Models/People` | Own work, made by the scripts in `../Source Assets/Characters` with Blender; nothing downloaded |
+| Older characters, rescuer, jeepneys, school, hall, market, Manila map, boat, RoadKit | `Assets/3D Models/*.glb`, `RoadKit` | Written by three.js's exporter, so generated from code; **who made each is not recorded** |
 | Roof sheets, buckets, blocks, vegetation (`.obj`) | `Assets/3D Models` | **Unrecorded** |
 | Cutscene sounds, loadout models | `Assets/Cutscenes` | Scripts in `../Source Assets`; placeholders, see `Assets/Cutscenes/REPORT.md` |
 

@@ -55,3 +55,9 @@ Before anything was changed, all 507 EditMode tests passed.
 ## 7. Burnt houses, street, effects, people: done
 
 24 burnt prefabs (6 burnt out, 5 half burnt, 13 scorched) from `Bayanihan > Fire > Build Burnt Kit`, stood by `FireHouses`, with ash on the ground and soot on all within 60 m; the street, station and hall (`FireStreet`); air, smoke, flames, wet ground (`FireAir`, `FireFilter`, `WetGround`); sounds; masks, cane, cloths, coughs (`FireWear`); the white house as the fourth home the fire can take. Seen in `Fire_views`. EditMode: `BurntKitTests`, `FirePoseTests`. Fixed on the way: a kerb held back whoever walked slowly.
+
+## 8. HUD, sound and review: done
+
+Two rounds of art review, by an agent that built none of it. Fixed: rooms too dark on a phone, flames that hung in the air, a jet nobody saw, hard soot edges, plants on the
+footpath, job markers over people, the mask in front of the camera, the camera inside a burnt shack. The crew wears turnout gear, and the partner a black helmet
+([[People]]: the new cast came in at the same time, at the owner's request).

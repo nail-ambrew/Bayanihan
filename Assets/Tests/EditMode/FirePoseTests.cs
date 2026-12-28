@@ -4,7 +4,7 @@ using UnityEngine;
 
 /// <summary>
 /// The poses and the things people wear in the fire missions, on the real skeletons: a hand over the mouth, a cough, going low
-/// under smoke, a hand that is held, and the Maskara on both sizes of head.
+/// under smoke, a hand that is held, and the Maskara on every head.
 /// </summary>
 public class FirePoseTests
 {
@@ -49,7 +49,7 @@ public class FirePoseTests
     }
 
     static Vector3 At(CharacterAnimator a, string bone) => a.Bone(bone).position;
-    static Vector3 Mouth(CharacterAnimator a) => a.Bone("Head").TransformPoint(CharacterPoses.MouthAt);
+    static Vector3 Mouth(CharacterAnimator a) => a.Bone("Head").TransformPoint(a.Entry.Mouth);
 
     static float LowestPoint(CharacterAnimator a)
     {
@@ -58,16 +58,18 @@ public class FirePoseTests
         return low;
     }
 
-    /// <summary>Every point of their skin as they stand now, in the world.</summary>
+    /// <summary>Every point of their skin as they stand now, in the world, at every level of detail.</summary>
     static Vector3[] Skin(CharacterAnimator a)
     {
-        var r = a.Character.GetComponentInChildren<SkinnedMeshRenderer>(true);
+        var points = new List<Vector3>();
         var baked = new Mesh();
-        r.BakeMesh(baked);
-        var points = baked.vertices;
-        for (int i = 0; i < points.Length; i++) points[i] = r.transform.TransformPoint(points[i]);
+        foreach (var r in a.Character.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+        {
+            r.BakeMesh(baked);
+            foreach (var v in baked.vertices) points.Add(r.transform.TransformPoint(v));
+        }
         Object.DestroyImmediate(baked);
-        return points;
+        return points.ToArray();
     }
 
     [TestCaseSource(nameof(Some))]
@@ -82,7 +84,7 @@ public class FirePoseTests
         float arm = CharacterPoses.ArmLength(a.Bone("UpperArmL"), a.Bone("ForearmL"), a.Bone("HandL"));
         Vector3 wrist = At(a, "HandL"), palm = wrist + (wrist - At(a, "ForearmL")).normalized * (arm * 0.13f);
         Assert.Less(Vector3.Distance(palm, Mouth(a)), 0.09f, "the palm is not at the mouth");
-        Assert.Greater(a.Bone("Head").InverseTransformPoint(wrist).z * a.ForwardSign(), CharacterPoses.MouthAt.z, "the hand is inside the face");
+        Assert.Greater(a.Bone("Head").InverseTransformPoint(wrist).z * a.ForwardSign(), a.Entry.Mouth.z, "the hand is inside the face");
 
         Assert.Less(Vector3.Distance(footL, At(a, "FootL")), 0.001f);
         Assert.Less(Vector3.Distance(footR, At(a, "FootR")), 0.001f);
@@ -155,20 +157,11 @@ public class FirePoseTests
         {
             var a = Person(entry.id);
             var head = a.Bone("Head");
-            Covers(System.Array.ConvertAll(Skin(a), v => head.InverseTransformPoint(v) - CharacterPoses.MouthAt), entry.nodeName);
+            Covers(System.Array.ConvertAll(Skin(a), v => (head.InverseTransformPoint(v) - entry.Mouth) / entry.HeadSize), entry.nodeName);
         }
     }
 
-    [Test]
-    public void The_Maskara_covers_nose_and_mouth_of_the_players_own_rescuer()
-    {
-        var skin = CharacterSkin.Load();
-        int head = System.Array.IndexOf(skin.boneNames, "Head");
-        var toHead = skin.mesh.bindposes[head];
-        Covers(System.Array.ConvertAll(skin.mesh.vertices, v => (toHead.MultiplyPoint3x4(v) - FireWear.RescuerMouth) / FireWear.RescuerSize), "the rescuer");
-    }
-
-    /// <summary>Points in the mask's own frame. Its middle stands 6 to 8 cm out: the face has to end just behind that, and must not be far from it.</summary>
+    /// <summary>Points in the mask's own frame and size. Its middle stands 6 to 8 cm out: the face has to end just behind that, and must not be far from it.</summary>
     static void Covers(Vector3[] face, string who)
     {
         float front = float.MinValue;

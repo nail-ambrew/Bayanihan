@@ -51,22 +51,24 @@ public class SwimViewTests
 
     Transform Head() => player.GetComponentInChildren<CharacterAnimator>().Bone("Head");
 
-    /// <summary>The head's vertices where they are drawn now.</summary>
+    /// <summary>The head's vertices where they are drawn now, at every level of detail.</summary>
     List<Vector3> HeadPoints()
     {
-        var skin = player.GetComponentInChildren<SkinnedMeshRenderer>();
-        int index = System.Array.IndexOf(skin.bones, Head());
-        var baked = new Mesh();
-        skin.BakeMesh(baked, true);
-        var vertices = baked.vertices;
-        var weights = skin.sharedMesh.boneWeights;
         var points = new List<Vector3>();
-        for (int i = 0; i < vertices.Length; i++)
+        var baked = new Mesh();
+        foreach (var skin in player.GetComponentsInChildren<SkinnedMeshRenderer>())
         {
-            var w = weights[i];
-            float onHead = (w.boneIndex0 == index ? w.weight0 : 0f) + (w.boneIndex1 == index ? w.weight1 : 0f) +
-                           (w.boneIndex2 == index ? w.weight2 : 0f) + (w.boneIndex3 == index ? w.weight3 : 0f);
-            if (onHead > 0.05f) points.Add(skin.transform.TransformPoint(vertices[i]));
+            int index = System.Array.IndexOf(skin.bones, Head());
+            skin.BakeMesh(baked, true);
+            var vertices = baked.vertices;
+            var weights = skin.sharedMesh.boneWeights;
+            for (int i = 0; i < vertices.Length; i++)
+            {
+                var w = weights[i];
+                float onHead = (w.boneIndex0 == index ? w.weight0 : 0f) + (w.boneIndex1 == index ? w.weight1 : 0f) +
+                               (w.boneIndex2 == index ? w.weight2 : 0f) + (w.boneIndex3 == index ? w.weight3 : 0f);
+                if (onHead > 0.05f) points.Add(skin.transform.TransformPoint(vertices[i]));
+            }
         }
         Object.Destroy(baked);
         return points;

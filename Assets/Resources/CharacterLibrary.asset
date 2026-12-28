@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f30fc32153f2dcd4198c4cd893d609a9, type: 3}
   m_Name: CharacterLibrary
   m_EditorClassIdentifier: Assembly-CSharp::CharacterLibrary
-  sourceModel: {fileID: -8148156210950934553, guid: cf45cc096525bc8478ef282421dee26a, type: 3}
+  sourceModel: {fileID: 5340724377286485394, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
   stripNodeNames:
   - StudioGround
   forwardSign: 1
@@ -20,240 +20,750 @@ MonoBehaviour:
   - id: C01
     nodeName: C01_Kid_SchoolBlouseSkirt
     category: 0
-    hipsBindingPath: FilipinoCharacters_30/Row_Kids/C01_Kid_SchoolBlouseSkirt/C01_Hips
-    idle: {fileID: 7328642266018959414, guid: cf45cc096525bc8478ef282421dee26a, type: 3}
-    walk: {fileID: 2399307761598305396, guid: cf45cc096525bc8478ef282421dee26a, type: 3}
-    floating: {fileID: -2472467327686269673, guid: cf45cc096525bc8478ef282421dee26a, type: 3}
-    swim: {fileID: -1889076857363265355, guid: cf45cc096525bc8478ef282421dee26a, type: 3}
+    hipsBindingPath: BayanihanPeople/Row_Kids/C01_Kid_SchoolBlouseSkirt/C01_Hips
+    idle: {fileID: 7328642266018959414, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    walk: {fileID: 2399307761598305396, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    floating: {fileID: -2472467327686269673, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    swim: {fileID: -1889076857363265355, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    run: {fileID: 2441261236965138142, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    idleB: {fileID: -2842319584155648218, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    talk: {fileID: 472553735943144357, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    stride: 0.7403
+    runStride: 1.2874
+    height: 1.045
+    mouth: {x: -0, y: -0.0015, z: 0.0925}
   - id: C02
     nodeName: C02_Kid_OrangeBluePE
     category: 0
-    hipsBindingPath: FilipinoCharacters_30/Row_Kids/C02_Kid_OrangeBluePE/C02_Hips
-    idle: {fileID: 799551469453350441, guid: cf45cc096525bc8478ef282421dee26a, type: 3}
-    walk: {fileID: 6132233949299865988, guid: cf45cc096525bc8478ef282421dee26a, type: 3}
-    floating: {fileID: -3417821185486469269, guid: cf45cc096525bc8478ef282421dee26a, type: 3}
-    swim: {fileID: -1821509497804802254, guid: cf45cc096525bc8478ef282421dee26a, type: 3}
+    hipsBindingPath: BayanihanPeople/Row_Kids/C02_Kid_OrangeBluePE/C02_Hips
+    idle: {fileID: 799551469453350441, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    walk: {fileID: 6132233949299865988, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    floating: {fileID: -3417821185486469269, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    swim: {fileID: -1821509497804802254, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    run: {fileID: -4601911422496286815, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    idleB: {fileID: 5504200766894635053, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    talk: {fileID: -2192908641662268774, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    stride: 0.8378
+    runStride: 1.4217
+    height: 1.154
+    mouth: {x: -0, y: -0.0016, z: 0.0981}
   - id: C03
     nodeName: C03_Kid_BlueTowel
     category: 0
-    hipsBindingPath: FilipinoCharacters_30/Row_Kids/C03_Kid_BlueTowel/C03_Hips
-    idle: {fileID: 3862519656162131021, guid: cf45cc096525bc8478ef282421dee26a, type: 3}
-    walk: {fileID: -3957927490664802815, guid: cf45cc096525bc8478ef282421dee26a, type: 3}
-    floating: {fileID: 3427740403360193882, guid: cf45cc096525bc8478ef282421dee26a, type: 3}
-    swim: {fileID: -4084728768262661519, guid: cf45cc096525bc8478ef282421dee26a, type: 3}
+    hipsBindingPath: BayanihanPeople/Row_Kids/C03_Kid_BlueTowel/C03_Hips
+    idle: {fileID: 3862519656162131021, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    walk: {fileID: -3957927490664802815, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    floating: {fileID: 3427740403360193882, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    swim: {fileID: -4084728768262661519, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    run: {fileID: -2368319200954233581, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    idleB: {fileID: -6186381459515538772, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    talk: {fileID: -5407373412209681583, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    stride: 0.7173
+    runStride: 1.2172
+    height: 0.988
+    mouth: {x: -0, y: -0.0015, z: 0.0907}
   - id: C04
     nodeName: C04_Kid_CasualTee
     category: 0
-    hipsBindingPath: FilipinoCharacters_30/Row_Kids/C04_Kid_CasualTee/C04_Hips
-    idle: {fileID: -8887605242816716932, guid: cf45cc096525bc8478ef282421dee26a, type: 3}
-    walk: {fileID: -9139895833053841212, guid: cf45cc096525bc8478ef282421dee26a, type: 3}
-    floating: {fileID: 8843983543993306492, guid: cf45cc096525bc8478ef282421dee26a, type: 3}
-    swim: {fileID: -7635564624220228701, guid: cf45cc096525bc8478ef282421dee26a, type: 3}
+    hipsBindingPath: BayanihanPeople/Row_Kids/C04_Kid_CasualTee/C04_Hips
+    idle: {fileID: -8887605242816716932, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    walk: {fileID: -9139895833053841212, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    floating: {fileID: 8843983543993306492, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    swim: {fileID: -7635564624220228701, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    run: {fileID: 6685834085212548545, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    idleB: {fileID: 6419686781684008327, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    talk: {fileID: -3638313570230859142, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    stride: 0.9572
+    runStride: 1.6243
+    height: 1.275
+    mouth: {x: -0, y: -0.0016, z: 0.1027}
   - id: C05
     nodeName: C05_Kid_CreamOrangeUniform
     category: 0
-    hipsBindingPath: FilipinoCharacters_30/Row_Kids/C05_Kid_CreamOrangeUniform/C05_Hips
-    idle: {fileID: -8030608030973966631, guid: cf45cc096525bc8478ef282421dee26a, type: 3}
-    walk: {fileID: 7145950616005458965, guid: cf45cc096525bc8478ef282421dee26a, type: 3}
-    floating: {fileID: -1368944570397857705, guid: cf45cc096525bc8478ef282421dee26a, type: 3}
-    swim: {fileID: -5291593826702184077, guid: cf45cc096525bc8478ef282421dee26a, type: 3}
+    hipsBindingPath: BayanihanPeople/Row_Kids/C05_Kid_CreamOrangeUniform/C05_Hips
+    idle: {fileID: -8030608030973966631, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    walk: {fileID: 7145950616005458965, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    floating: {fileID: -1368944570397857705, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    swim: {fileID: -5291593826702184077, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    run: {fileID: 1289209030098702240, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    idleB: {fileID: 7486889222118640862, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    talk: {fileID: 7942474858987194392, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    stride: 0.9985
+    runStride: 1.6944
+    height: 1.33
+    mouth: {x: -0, y: -0.0017, z: 0.1055}
   - id: C06
     nodeName: C06_Kid_StripedTee
     category: 0
-    hipsBindingPath: FilipinoCharacters_30/Row_Kids/C06_Kid_StripedTee/C06_Hips
-    idle: {fileID: 7458282396548191972, guid: cf45cc096525bc8478ef282421dee26a, type: 3}
-    walk: {fileID: -5799351296850906927, guid: cf45cc096525bc8478ef282421dee26a, type: 3}
-    floating: {fileID: -7440643457651066037, guid: cf45cc096525bc8478ef282421dee26a, type: 3}
-    swim: {fileID: 3401221526951343802, guid: cf45cc096525bc8478ef282421dee26a, type: 3}
+    hipsBindingPath: BayanihanPeople/Row_Kids/C06_Kid_StripedTee/C06_Hips
+    idle: {fileID: 7458282396548191972, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    walk: {fileID: -5799351296850906927, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    floating: {fileID: -7440643457651066037, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    swim: {fileID: 3401221526951343802, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    run: {fileID: 5490068855657279993, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    idleB: {fileID: 6821976703142404442, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    talk: {fileID: 601746952177311481, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    stride: 0.8095
+    runStride: 1.3737
+    height: 1.115
+    mouth: {x: -0, y: -0.0015, z: 0.0959}
   - id: C07
     nodeName: C07_Teen_NavyHoodie
     category: 1
-    hipsBindingPath: FilipinoCharacters_30/Row_Teens/C07_Teen_NavyHoodie/C07_Hips
-    idle: {fileID: -6941429599276225774, guid: cf45cc096525bc8478ef282421dee26a, type: 3}
-    walk: {fileID: -1995386347865557543, guid: cf45cc096525bc8478ef282421dee26a, type: 3}
-    floating: {fileID: -1833874827472103795, guid: cf45cc096525bc8478ef282421dee26a, type: 3}
-    swim: {fileID: -2420488686903666961, guid: cf45cc096525bc8478ef282421dee26a, type: 3}
+    hipsBindingPath: BayanihanPeople/Row_Teens/C07_Teen_NavyHoodie/C07_Hips
+    idle: {fileID: -6941429599276225774, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    walk: {fileID: -1995386347865557543, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    floating: {fileID: -1833874827472103795, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    swim: {fileID: -2420488686903666961, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    run: {fileID: 4442307378291895600, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    idleB: {fileID: -7675099114387403618, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    talk: {fileID: 2586855081648746374, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    stride: 1.2338
+    runStride: 2.2362
+    height: 1.62
+    mouth: {x: -0, y: 0.0025, z: 0.1113}
   - id: C08
     nodeName: C08_Teen_HSUniformGirl
     category: 1
-    hipsBindingPath: FilipinoCharacters_30/Row_Teens/C08_Teen_HSUniformGirl/C08_Hips
-    idle: {fileID: 6214569486410544002, guid: cf45cc096525bc8478ef282421dee26a, type: 3}
-    walk: {fileID: -4025988017642430243, guid: cf45cc096525bc8478ef282421dee26a, type: 3}
-    floating: {fileID: -4109972811277607295, guid: cf45cc096525bc8478ef282421dee26a, type: 3}
-    swim: {fileID: -4632513040737523752, guid: cf45cc096525bc8478ef282421dee26a, type: 3}
+    hipsBindingPath: BayanihanPeople/Row_Teens/C08_Teen_HSUniformGirl/C08_Hips
+    idle: {fileID: 6214569486410544002, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    walk: {fileID: -4025988017642430243, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    floating: {fileID: -4109972811277607295, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    swim: {fileID: -4632513040737523752, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    run: {fileID: 5881200024181956026, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    idleB: {fileID: 4393421262273017644, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    talk: {fileID: -22974504164684260, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    stride: 1.125
+    runStride: 2.0913
+    height: 1.515
+    mouth: {x: -0, y: 0.0023, z: 0.1044}
   - id: C09
     nodeName: C09_Teen_HSUniformBoy
     category: 1
-    hipsBindingPath: FilipinoCharacters_30/Row_Teens/C09_Teen_HSUniformBoy/C09_Hips
-    idle: {fileID: 4620501550790551641, guid: cf45cc096525bc8478ef282421dee26a, type: 3}
-    walk: {fileID: -6150175676573396676, guid: cf45cc096525bc8478ef282421dee26a, type: 3}
-    floating: {fileID: 5343095345378445367, guid: cf45cc096525bc8478ef282421dee26a, type: 3}
-    swim: {fileID: -113628436216199569, guid: cf45cc096525bc8478ef282421dee26a, type: 3}
+    hipsBindingPath: BayanihanPeople/Row_Teens/C09_Teen_HSUniformBoy/C09_Hips
+    idle: {fileID: 4620501550790551641, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    walk: {fileID: -6150175676573396676, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    floating: {fileID: 5343095345378445367, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    swim: {fileID: -113628436216199569, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    run: {fileID: -5710586801029920249, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    idleB: {fileID: -3353982960259361854, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    talk: {fileID: -2134989530149533836, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    stride: 1.2452
+    runStride: 2.257
+    height: 1.635
+    mouth: {x: -0, y: 0.0025, z: 0.1132}
   - id: C10
     nodeName: C10_Teen_GraphicTeeGirl
     category: 1
-    hipsBindingPath: FilipinoCharacters_30/Row_Teens/C10_Teen_GraphicTeeGirl/C10_Hips
-    idle: {fileID: 8007016776394810974, guid: cf45cc096525bc8478ef282421dee26a, type: 3}
-    walk: {fileID: -1294281452370858876, guid: cf45cc096525bc8478ef282421dee26a, type: 3}
-    floating: {fileID: 9182342995898579031, guid: cf45cc096525bc8478ef282421dee26a, type: 3}
-    swim: {fileID: 7521182504719010213, guid: cf45cc096525bc8478ef282421dee26a, type: 3}
+    hipsBindingPath: BayanihanPeople/Row_Teens/C10_Teen_GraphicTeeGirl/C10_Hips
+    idle: {fileID: 8007016776394810974, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    walk: {fileID: -1294281452370858876, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    floating: {fileID: 9182342995898579031, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    swim: {fileID: 7521182504719010213, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    run: {fileID: 3641727436521764626, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    idleB: {fileID: -3652590907638637403, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    talk: {fileID: -1818504887057121122, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    stride: 1.1473
+    runStride: 2.1327
+    height: 1.545
+    mouth: {x: -0, y: 0.0023, z: 0.1065}
   - id: C11
     nodeName: C11_Teen_BackwardsCap
     category: 1
-    hipsBindingPath: FilipinoCharacters_30/Row_Teens/C11_Teen_BackwardsCap/C11_Hips
-    idle: {fileID: -593258331691570513, guid: cf45cc096525bc8478ef282421dee26a, type: 3}
-    walk: {fileID: -4621240671877653665, guid: cf45cc096525bc8478ef282421dee26a, type: 3}
-    floating: {fileID: -7008232016878503282, guid: cf45cc096525bc8478ef282421dee26a, type: 3}
-    swim: {fileID: 7839686592183987478, guid: cf45cc096525bc8478ef282421dee26a, type: 3}
+    hipsBindingPath: BayanihanPeople/Row_Teens/C11_Teen_BackwardsCap/C11_Hips
+    idle: {fileID: -593258331691570513, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    walk: {fileID: -4621240671877653665, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    floating: {fileID: -7008232016878503282, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    swim: {fileID: 7839686592183987478, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    run: {fileID: 4269443664984351033, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    idleB: {fileID: -5148577008767337719, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    talk: {fileID: 6464359611171248609, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    stride: 1.1157
+    runStride: 2.0223
+    height: 1.465
+    mouth: {x: -0, y: 0.0022, z: 0.1012}
   - id: C12
     nodeName: C12_Teen_OrangeHoodie
     category: 1
-    hipsBindingPath: FilipinoCharacters_30/Row_Teens/C12_Teen_OrangeHoodie/C12_Hips
-    idle: {fileID: 7817736831915438098, guid: cf45cc096525bc8478ef282421dee26a, type: 3}
-    walk: {fileID: -6446429403000916543, guid: cf45cc096525bc8478ef282421dee26a, type: 3}
-    floating: {fileID: -646866967397792767, guid: cf45cc096525bc8478ef282421dee26a, type: 3}
-    swim: {fileID: -8606432344859470470, guid: cf45cc096525bc8478ef282421dee26a, type: 3}
+    hipsBindingPath: BayanihanPeople/Row_Teens/C12_Teen_OrangeHoodie/C12_Hips
+    idle: {fileID: 7817736831915438098, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    walk: {fileID: -6446429403000916543, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    floating: {fileID: -646866967397792767, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    swim: {fileID: -8606432344859470470, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    run: {fileID: -914629670870394543, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    idleB: {fileID: 7392442536022424103, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    talk: {fileID: 6075620007469675261, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    stride: 1.1919
+    runStride: 2.1603
+    height: 1.565
+    mouth: {x: -0, y: 0.0024, z: 0.1074}
   - id: C13
     nodeName: C13_Adult_MuscleSando
     category: 2
-    hipsBindingPath: FilipinoCharacters_30/Row_Adults/C13_Adult_MuscleSando/C13_Hips
-    idle: {fileID: -8655049385371890890, guid: cf45cc096525bc8478ef282421dee26a, type: 3}
-    walk: {fileID: -6038549803890132102, guid: cf45cc096525bc8478ef282421dee26a, type: 3}
-    floating: {fileID: -7936682195171925818, guid: cf45cc096525bc8478ef282421dee26a, type: 3}
-    swim: {fileID: 2242456105313808795, guid: cf45cc096525bc8478ef282421dee26a, type: 3}
+    hipsBindingPath: BayanihanPeople/Row_Adults/C13_Adult_MuscleSando/C13_Hips
+    idle: {fileID: -8655049385371890890, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    walk: {fileID: -6038549803890132102, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    floating: {fileID: -7936682195171925818, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    swim: {fileID: 2242456105313808795, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    run: {fileID: 5495818609580865864, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    idleB: {fileID: -1669924005052572206, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    talk: {fileID: -2115749817873539238, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    stride: 1.2287
+    runStride: 2.1871
+    height: 1.68
+    mouth: {x: -0, y: 0.0025, z: 0.112}
   - id: C14
     nodeName: C14_Adult_MarketVendor
     category: 2
-    hipsBindingPath: FilipinoCharacters_30/Row_Adults/C14_Adult_MarketVendor/C14_Hips
-    idle: {fileID: -4376061148161736493, guid: cf45cc096525bc8478ef282421dee26a, type: 3}
-    walk: {fileID: -683446021392144800, guid: cf45cc096525bc8478ef282421dee26a, type: 3}
-    floating: {fileID: 3811739704336891198, guid: cf45cc096525bc8478ef282421dee26a, type: 3}
-    swim: {fileID: -3016693579980910258, guid: cf45cc096525bc8478ef282421dee26a, type: 3}
+    hipsBindingPath: BayanihanPeople/Row_Adults/C14_Adult_MarketVendor/C14_Hips
+    idle: {fileID: -4376061148161736493, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    walk: {fileID: -683446021392144800, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    floating: {fileID: 3811739704336891198, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    swim: {fileID: -3016693579980910258, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    run: {fileID: 5175026841994215706, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    idleB: {fileID: 7577942812687978267, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    talk: {fileID: -8709076043955950134, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    stride: 1.0803
+    runStride: 1.963
+    height: 1.525
+    mouth: {x: -0, y: 0.0022, z: 0.1017}
   - id: C15
     nodeName: C15_Adult_WhiteSandoHeavy
     category: 2
-    hipsBindingPath: FilipinoCharacters_30/Row_Adults/C15_Adult_WhiteSandoHeavy/C15_Hips
-    idle: {fileID: 7951527866334126306, guid: cf45cc096525bc8478ef282421dee26a, type: 3}
-    walk: {fileID: 4073248115517734943, guid: cf45cc096525bc8478ef282421dee26a, type: 3}
-    floating: {fileID: -866836250556400335, guid: cf45cc096525bc8478ef282421dee26a, type: 3}
-    swim: {fileID: -7605509073483950992, guid: cf45cc096525bc8478ef282421dee26a, type: 3}
+    hipsBindingPath: BayanihanPeople/Row_Adults/C15_Adult_WhiteSandoHeavy/C15_Hips
+    idle: {fileID: 7951527866334126306, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    walk: {fileID: 4073248115517734943, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    floating: {fileID: -866836250556400335, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    swim: {fileID: -7605509073483950992, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    run: {fileID: -2791547260794086605, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    idleB: {fileID: -3268993390176284859, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    talk: {fileID: 5972308844042625675, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    stride: 1.1594
+    runStride: 1.967
+    height: 1.65
+    mouth: {x: -0, y: 0.0024, z: 0.1099}
   - id: C16
     nodeName: C16_Adult_BluePolo
     category: 2
-    hipsBindingPath: FilipinoCharacters_30/Row_Adults/C16_Adult_BluePolo/C16_Hips
-    idle: {fileID: -7634752572309028373, guid: cf45cc096525bc8478ef282421dee26a, type: 3}
-    walk: {fileID: -6347882738586570438, guid: cf45cc096525bc8478ef282421dee26a, type: 3}
-    floating: {fileID: -2179038781602903279, guid: cf45cc096525bc8478ef282421dee26a, type: 3}
-    swim: {fileID: 3113827870167020028, guid: cf45cc096525bc8478ef282421dee26a, type: 3}
+    hipsBindingPath: BayanihanPeople/Row_Adults/C16_Adult_BluePolo/C16_Hips
+    idle: {fileID: -7634752572309028373, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    walk: {fileID: -6347882738586570438, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    floating: {fileID: -2179038781602903279, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    swim: {fileID: 3113827870167020028, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    run: {fileID: 5384743414882411777, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    idleB: {fileID: 8239395280988822254, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    talk: {fileID: -2880577957632889690, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    stride: 1.2706
+    runStride: 2.2954
+    height: 1.715
+    mouth: {x: -0, y: 0.0025, z: 0.1139}
   - id: C17
     nodeName: C17_Adult_OrangePolo
     category: 2
-    hipsBindingPath: FilipinoCharacters_30/Row_Adults/C17_Adult_OrangePolo/C17_Hips
-    idle: {fileID: -7027592525204904667, guid: cf45cc096525bc8478ef282421dee26a, type: 3}
-    walk: {fileID: 1141964545156825772, guid: cf45cc096525bc8478ef282421dee26a, type: 3}
-    floating: {fileID: -5333395468477123999, guid: cf45cc096525bc8478ef282421dee26a, type: 3}
-    swim: {fileID: -6719977158309162501, guid: cf45cc096525bc8478ef282421dee26a, type: 3}
+    hipsBindingPath: BayanihanPeople/Row_Adults/C17_Adult_OrangePolo/C17_Hips
+    idle: {fileID: -7027592525204904667, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    walk: {fileID: 1141964545156825772, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    floating: {fileID: -5333395468477123999, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    swim: {fileID: -6719977158309162501, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    run: {fileID: 6254680941942363065, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    idleB: {fileID: 1314671757604742702, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    talk: {fileID: -8298912677706935097, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    stride: 1.1572
+    runStride: 2.0783
+    height: 1.57
+    mouth: {x: -0, y: 0.0023, z: 0.1051}
   - id: C18
     nodeName: C18_Adult_YellowSando
     category: 2
-    hipsBindingPath: FilipinoCharacters_30/Row_Adults/C18_Adult_YellowSando/C18_Hips
-    idle: {fileID: -7853178181844374181, guid: cf45cc096525bc8478ef282421dee26a, type: 3}
-    walk: {fileID: 2424085043682212771, guid: cf45cc096525bc8478ef282421dee26a, type: 3}
-    floating: {fileID: -8393319586954225391, guid: cf45cc096525bc8478ef282421dee26a, type: 3}
-    swim: {fileID: 1486030467068892384, guid: cf45cc096525bc8478ef282421dee26a, type: 3}
+    hipsBindingPath: BayanihanPeople/Row_Adults/C18_Adult_YellowSando/C18_Hips
+    idle: {fileID: -7853178181844374181, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    walk: {fileID: 2424085043682212771, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    floating: {fileID: -8393319586954225391, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    swim: {fileID: 1486030467068892384, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    run: {fileID: -8311595652698382197, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    idleB: {fileID: -2927047669535345989, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    talk: {fileID: -5125086268532276123, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    stride: 1.2018
+    runStride: 2.2284
+    height: 1.665
+    mouth: {x: -0, y: 0.0024, z: 0.1112}
   - id: C19
     nodeName: C19_Adult_MarketCap
     category: 2
-    hipsBindingPath: FilipinoCharacters_30/Row_Adults/C19_Adult_MarketCap/C19_Hips
-    idle: {fileID: -113526226874637581, guid: cf45cc096525bc8478ef282421dee26a, type: 3}
-    walk: {fileID: 9107122845558767826, guid: cf45cc096525bc8478ef282421dee26a, type: 3}
-    floating: {fileID: -4798437528265015373, guid: cf45cc096525bc8478ef282421dee26a, type: 3}
-    swim: {fileID: -1780745468228671651, guid: cf45cc096525bc8478ef282421dee26a, type: 3}
+    hipsBindingPath: BayanihanPeople/Row_Adults/C19_Adult_MarketCap/C19_Hips
+    idle: {fileID: -113526226874637581, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    walk: {fileID: 9107122845558767826, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    floating: {fileID: -4798437528265015373, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    swim: {fileID: -1780745468228671651, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    run: {fileID: -6007833209228075227, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    idleB: {fileID: 8957266620885895229, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    talk: {fileID: -5328608454585861940, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    stride: 1.1836
+    runStride: 2.1195
+    height: 1.61
+    mouth: {x: -0, y: 0.0024, z: 0.1071}
   - id: C20
     nodeName: C20_Adult_MaroonBlouse
     category: 2
-    hipsBindingPath: FilipinoCharacters_30/Row_Adults/C20_Adult_MaroonBlouse/C20_Hips
-    idle: {fileID: -472260390851216661, guid: cf45cc096525bc8478ef282421dee26a, type: 3}
-    walk: {fileID: 5480088839280819512, guid: cf45cc096525bc8478ef282421dee26a, type: 3}
-    floating: {fileID: 8419497125973543024, guid: cf45cc096525bc8478ef282421dee26a, type: 3}
-    swim: {fileID: 7426727627621473973, guid: cf45cc096525bc8478ef282421dee26a, type: 3}
+    hipsBindingPath: BayanihanPeople/Row_Adults/C20_Adult_MaroonBlouse/C20_Hips
+    idle: {fileID: -472260390851216661, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    walk: {fileID: 5480088839280819512, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    floating: {fileID: 8419497125973543024, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    swim: {fileID: 7426727627621473973, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    run: {fileID: -1555858703313908512, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    idleB: {fileID: -4154123488812614089, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    talk: {fileID: -1531486517912037754, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    stride: 1.1188
+    runStride: 2.0745
+    height: 1.55
+    mouth: {x: -0, y: 0.0023, z: 0.1034}
   - id: C21
     nodeName: C21_Rescuer_Muscular_OrangeHelmet
     category: 3
-    hipsBindingPath: FilipinoCharacters_30/Row_Rescuers/C21_Rescuer_Muscular_OrangeHelmet/C21_Hips
-    idle: {fileID: -1388319385086620362, guid: cf45cc096525bc8478ef282421dee26a, type: 3}
-    walk: {fileID: -1980790191655856137, guid: cf45cc096525bc8478ef282421dee26a, type: 3}
-    floating: {fileID: 5987527483180983043, guid: cf45cc096525bc8478ef282421dee26a, type: 3}
-    swim: {fileID: -8680560080066716190, guid: cf45cc096525bc8478ef282421dee26a, type: 3}
+    hipsBindingPath: BayanihanPeople/Row_Rescuers/C21_Rescuer_Muscular_OrangeHelmet/C21_Hips
+    idle: {fileID: -1388319385086620362, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    walk: {fileID: -1980790191655856137, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    floating: {fileID: 5987527483180983043, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    swim: {fileID: -8680560080066716190, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    run: {fileID: -4025549058728890694, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    idleB: {fileID: -7099087060109642690, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    talk: {fileID: -7747215181268485229, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    stride: 1.3242
+    runStride: 2.332
+    height: 1.725
+    mouth: {x: -0, y: 0.0025, z: 0.1149}
   - id: C22
     nodeName: C22_Rescuer_Average_OrangeHelmet
     category: 3
-    hipsBindingPath: FilipinoCharacters_30/Row_Rescuers/C22_Rescuer_Average_OrangeHelmet/C22_Hips
-    idle: {fileID: -3014085336199940706, guid: cf45cc096525bc8478ef282421dee26a, type: 3}
-    walk: {fileID: 657368510949865879, guid: cf45cc096525bc8478ef282421dee26a, type: 3}
-    floating: {fileID: 329464987338314545, guid: cf45cc096525bc8478ef282421dee26a, type: 3}
-    swim: {fileID: 4328341820848444857, guid: cf45cc096525bc8478ef282421dee26a, type: 3}
+    hipsBindingPath: BayanihanPeople/Row_Rescuers/C22_Rescuer_Average_OrangeHelmet/C22_Hips
+    idle: {fileID: -3014085336199940706, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    walk: {fileID: 657368510949865879, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    floating: {fileID: 329464987338314545, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    swim: {fileID: 4328341820848444857, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    run: {fileID: -7656518920277459528, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    idleB: {fileID: -2973442290312526736, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    talk: {fileID: 6370416715316127469, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    stride: 1.2973
+    runStride: 2.3239
+    height: 1.665
+    mouth: {x: -0, y: 0.0024, z: 0.1108}
   - id: C23
     nodeName: C23_Rescuer_Heavy_DarkHelmet
     category: 3
-    hipsBindingPath: FilipinoCharacters_30/Row_Rescuers/C23_Rescuer_Heavy_DarkHelmet/C23_Hips
-    idle: {fileID: -618486512048383953, guid: cf45cc096525bc8478ef282421dee26a, type: 3}
-    walk: {fileID: -4654675627962939827, guid: cf45cc096525bc8478ef282421dee26a, type: 3}
-    floating: {fileID: -8915310433738197613, guid: cf45cc096525bc8478ef282421dee26a, type: 3}
-    swim: {fileID: 6117036054200340149, guid: cf45cc096525bc8478ef282421dee26a, type: 3}
+    hipsBindingPath: BayanihanPeople/Row_Rescuers/C23_Rescuer_Heavy_DarkHelmet/C23_Hips
+    idle: {fileID: -618486512048383953, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    walk: {fileID: -4654675627962939827, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    floating: {fileID: -8915310433738197613, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    swim: {fileID: 6117036054200340149, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    run: {fileID: -1766211715183654201, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    idleB: {fileID: -1322674938867449621, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    talk: {fileID: -4124039778932818403, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    stride: 1.2683
+    runStride: 2.1734
+    height: 1.69
+    mouth: {x: -0, y: 0.0025, z: 0.113}
   - id: C24
     nodeName: C24_Rescuer_Lean_DarkHelmet
     category: 3
-    hipsBindingPath: FilipinoCharacters_30/Row_Rescuers/C24_Rescuer_Lean_DarkHelmet/C24_Hips
-    idle: {fileID: -6616478500819206835, guid: cf45cc096525bc8478ef282421dee26a, type: 3}
-    walk: {fileID: 8997891523608609129, guid: cf45cc096525bc8478ef282421dee26a, type: 3}
-    floating: {fileID: 3054348079146572212, guid: cf45cc096525bc8478ef282421dee26a, type: 3}
-    swim: {fileID: 815564600586868118, guid: cf45cc096525bc8478ef282421dee26a, type: 3}
+    hipsBindingPath: BayanihanPeople/Row_Rescuers/C24_Rescuer_Lean_DarkHelmet/C24_Hips
+    idle: {fileID: -6616478500819206835, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    walk: {fileID: 8997891523608609129, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    floating: {fileID: 3054348079146572212, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    swim: {fileID: 815564600586868118, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    run: {fileID: 739642090931938965, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    idleB: {fileID: 2385555048454285314, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    talk: {fileID: -2718645908670760280, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    stride: 1.292
+    runStride: 2.3728
+    height: 1.7
+    mouth: {x: -0, y: 0.0025, z: 0.1133}
   - id: C25
     nodeName: C25_Elder_OrangeSando
     category: 4
-    hipsBindingPath: FilipinoCharacters_30/Row_Elders/C25_Elder_OrangeSando/C25_Hips
-    idle: {fileID: 8108183949203880496, guid: cf45cc096525bc8478ef282421dee26a, type: 3}
-    walk: {fileID: 6823822657040321778, guid: cf45cc096525bc8478ef282421dee26a, type: 3}
-    floating: {fileID: -6738775977279857710, guid: cf45cc096525bc8478ef282421dee26a, type: 3}
-    swim: {fileID: -2628864609355447284, guid: cf45cc096525bc8478ef282421dee26a, type: 3}
+    hipsBindingPath: BayanihanPeople/Row_Elders/C25_Elder_OrangeSando/C25_Hips
+    idle: {fileID: 8108183949203880496, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    walk: {fileID: 6823822657040321778, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    floating: {fileID: -6738775977279857710, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    swim: {fileID: -2628864609355447284, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    run: {fileID: -6884220722360487844, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    idleB: {fileID: 5448272982893271223, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    talk: {fileID: 6829846035565111301, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    stride: 0.8989
+    runStride: 1.363
+    height: 1.555
+    mouth: {x: -0, y: 0.0024, z: 0.1068}
   - id: C26
     nodeName: C26_Elder_BlouseSkirt
     category: 4
-    hipsBindingPath: FilipinoCharacters_30/Row_Elders/C26_Elder_BlouseSkirt/C26_Hips
-    idle: {fileID: -4688970607285943377, guid: cf45cc096525bc8478ef282421dee26a, type: 3}
-    walk: {fileID: -5610827572692329675, guid: cf45cc096525bc8478ef282421dee26a, type: 3}
-    floating: {fileID: -3206746667283720353, guid: cf45cc096525bc8478ef282421dee26a, type: 3}
-    swim: {fileID: 5851253589053838109, guid: cf45cc096525bc8478ef282421dee26a, type: 3}
+    hipsBindingPath: BayanihanPeople/Row_Elders/C26_Elder_BlouseSkirt/C26_Hips
+    idle: {fileID: -4688970607285943377, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    walk: {fileID: -5610827572692329675, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    floating: {fileID: -3206746667283720353, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    swim: {fileID: 5851253589053838109, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    run: {fileID: 2602233875471529024, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    idleB: {fileID: 2701418862881962711, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    talk: {fileID: -4375186418061936262, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    stride: 0.7917
+    runStride: 1.2226
+    height: 1.43
+    mouth: {x: -0, y: 0.0022, z: 0.0983}
   - id: C27
     nodeName: C27_Elder_Barong
     category: 4
-    hipsBindingPath: FilipinoCharacters_30/Row_Elders/C27_Elder_Barong/C27_Hips
-    idle: {fileID: 1293765838765233369, guid: cf45cc096525bc8478ef282421dee26a, type: 3}
-    walk: {fileID: -7753556410881148081, guid: cf45cc096525bc8478ef282421dee26a, type: 3}
-    floating: {fileID: 3332376706548764206, guid: cf45cc096525bc8478ef282421dee26a, type: 3}
-    swim: {fileID: -5503172729963599641, guid: cf45cc096525bc8478ef282421dee26a, type: 3}
+    hipsBindingPath: BayanihanPeople/Row_Elders/C27_Elder_Barong/C27_Hips
+    idle: {fileID: 1293765838765233369, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    walk: {fileID: -7753556410881148081, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    floating: {fileID: 3332376706548764206, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    swim: {fileID: -5503172729963599641, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    run: {fileID: 3776651405431096756, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    idleB: {fileID: -4042342473266291001, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    talk: {fileID: 5266488165150162692, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    stride: 0.9105
+    runStride: 1.3806
+    height: 1.575
+    mouth: {x: -0, y: 0.0024, z: 0.1082}
   - id: C28
     nodeName: C28_Elder_TealBlouse
     category: 4
-    hipsBindingPath: FilipinoCharacters_30/Row_Elders/C28_Elder_TealBlouse/C28_Hips
-    idle: {fileID: 2689553637146543988, guid: cf45cc096525bc8478ef282421dee26a, type: 3}
-    walk: {fileID: 1867211537206648546, guid: cf45cc096525bc8478ef282421dee26a, type: 3}
-    floating: {fileID: 4263431791645971464, guid: cf45cc096525bc8478ef282421dee26a, type: 3}
-    swim: {fileID: -1127640190025928816, guid: cf45cc096525bc8478ef282421dee26a, type: 3}
+    hipsBindingPath: BayanihanPeople/Row_Elders/C28_Elder_TealBlouse/C28_Hips
+    idle: {fileID: 2689553637146543988, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    walk: {fileID: 1867211537206648546, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    floating: {fileID: 4263431791645971464, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    swim: {fileID: -1127640190025928816, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    run: {fileID: 385370468289734285, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    idleB: {fileID: -7651834318122122720, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    talk: {fileID: -812345657226094358, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    stride: 0.8138
+    runStride: 1.2754
+    height: 1.455
+    mouth: {x: -0, y: 0.0022, z: 0.0996}
   - id: C29
     nodeName: C29_Elder_WhiteTeeCap
     category: 4
-    hipsBindingPath: FilipinoCharacters_30/Row_Elders/C29_Elder_WhiteTeeCap/C29_Hips
-    idle: {fileID: -599124893725094489, guid: cf45cc096525bc8478ef282421dee26a, type: 3}
-    walk: {fileID: -6739392446202471826, guid: cf45cc096525bc8478ef282421dee26a, type: 3}
-    floating: {fileID: 6647368865235800026, guid: cf45cc096525bc8478ef282421dee26a, type: 3}
-    swim: {fileID: -6661368791266582804, guid: cf45cc096525bc8478ef282421dee26a, type: 3}
+    hipsBindingPath: BayanihanPeople/Row_Elders/C29_Elder_WhiteTeeCap/C29_Hips
+    idle: {fileID: -599124893725094489, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    walk: {fileID: -6739392446202471826, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    floating: {fileID: 6647368865235800026, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    swim: {fileID: -6661368791266582804, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    run: {fileID: -3118064694526373939, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    idleB: {fileID: -8637540513970573309, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    talk: {fileID: -4551231232976866376, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    stride: 0.8754
+    runStride: 1.2665
+    height: 1.56
+    mouth: {x: -0, y: 0.0024, z: 0.1072}
   - id: C30
     nodeName: C30_Elder_SalakotLongHair
     category: 4
-    hipsBindingPath: FilipinoCharacters_30/Row_Elders/C30_Elder_SalakotLongHair/C30_Hips
-    idle: {fileID: -5508843814346352818, guid: cf45cc096525bc8478ef282421dee26a, type: 3}
-    walk: {fileID: -8276706626232090999, guid: cf45cc096525bc8478ef282421dee26a, type: 3}
-    floating: {fileID: 4433525503978463808, guid: cf45cc096525bc8478ef282421dee26a, type: 3}
-    swim: {fileID: -2449678064975387801, guid: cf45cc096525bc8478ef282421dee26a, type: 3}
+    hipsBindingPath: BayanihanPeople/Row_Elders/C30_Elder_SalakotLongHair/C30_Hips
+    idle: {fileID: -5508843814346352818, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    walk: {fileID: -8276706626232090999, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    floating: {fileID: 4433525503978463808, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    swim: {fileID: -2449678064975387801, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    run: {fileID: 2911551990465918593, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    idleB: {fileID: -6620466590817525692, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    talk: {fileID: -5031855634528286718, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    stride: 0.8278
+    runStride: 1.2973
+    height: 1.48
+    mouth: {x: -0, y: 0.0022, z: 0.1018}
+  - id: C31
+    nodeName: C31_Rescuer_Quake_Muscular
+    category: 3
+    hipsBindingPath: BayanihanPeople/Row_RescuersQuake/C31_Rescuer_Quake_Muscular/C31_Hips
+    idle: {fileID: 962189397229446361, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    walk: {fileID: -6842419809998014840, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    floating: {fileID: 7022434911898045291, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    swim: {fileID: -5442107259477494354, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    run: {fileID: -6398415630652852334, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    idleB: {fileID: -684662088471486457, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    talk: {fileID: 1063610373194147230, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    stride: 1.3242
+    runStride: 2.332
+    height: 1.725
+    mouth: {x: -0, y: 0.0025, z: 0.1149}
+  - id: C32
+    nodeName: C32_Rescuer_Quake_Average
+    category: 3
+    hipsBindingPath: BayanihanPeople/Row_RescuersQuake/C32_Rescuer_Quake_Average/C32_Hips
+    idle: {fileID: -2289060047085684701, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    walk: {fileID: 4206102047654075692, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    floating: {fileID: 3446699136403176548, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    swim: {fileID: 594239459140477449, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    run: {fileID: -1108393681065139609, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    idleB: {fileID: 3971262268087197786, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    talk: {fileID: -2417118213252395751, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    stride: 1.2973
+    runStride: 2.3239
+    height: 1.665
+    mouth: {x: -0, y: 0.0024, z: 0.1108}
+  - id: C33
+    nodeName: C33_Rescuer_Quake_Heavy
+    category: 3
+    hipsBindingPath: BayanihanPeople/Row_RescuersQuake/C33_Rescuer_Quake_Heavy/C33_Hips
+    idle: {fileID: 5756360099033109531, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    walk: {fileID: -4448324662039987486, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    floating: {fileID: -1541547756426122046, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    swim: {fileID: 2680786679935529116, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    run: {fileID: -8205160572513062163, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    idleB: {fileID: 1216343011548985861, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    talk: {fileID: 7019371200785849581, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    stride: 1.2683
+    runStride: 2.1734
+    height: 1.69
+    mouth: {x: -0, y: 0.0025, z: 0.113}
+  - id: C34
+    nodeName: C34_Rescuer_Quake_Lean
+    category: 3
+    hipsBindingPath: BayanihanPeople/Row_RescuersQuake/C34_Rescuer_Quake_Lean/C34_Hips
+    idle: {fileID: 2456986018719295287, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    walk: {fileID: 1951073099719331836, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    floating: {fileID: 519493953871344512, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    swim: {fileID: 911893358594083693, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    run: {fileID: -8139557351265034975, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    idleB: {fileID: 6594859371585614897, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    talk: {fileID: 4132576371101797249, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    stride: 1.292
+    runStride: 2.3728
+    height: 1.7
+    mouth: {x: -0, y: 0.0025, z: 0.1133}
+  - id: C35
+    nodeName: C35_Rescuer_Fire_Muscular
+    category: 3
+    hipsBindingPath: BayanihanPeople/Row_RescuersFire/C35_Rescuer_Fire_Muscular/C35_Hips
+    idle: {fileID: -6086462431536927024, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    walk: {fileID: 7121090398830494643, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    floating: {fileID: 4014902909262801573, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    swim: {fileID: 4967870635967483980, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    run: {fileID: -8262517106654153105, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    idleB: {fileID: 239081040588200700, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    talk: {fileID: 8726451608527011598, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    stride: 1.3242
+    runStride: 2.332
+    height: 1.725
+    mouth: {x: -0, y: 0.0025, z: 0.1149}
+  - id: C36
+    nodeName: C36_Rescuer_Fire_Average
+    category: 3
+    hipsBindingPath: BayanihanPeople/Row_RescuersFire/C36_Rescuer_Fire_Average/C36_Hips
+    idle: {fileID: -1285549549166010645, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    walk: {fileID: 1781062010416222534, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    floating: {fileID: 1846655987514053878, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    swim: {fileID: -6263605775209024627, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    run: {fileID: -774697300360729617, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    idleB: {fileID: -1301851938544943721, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    talk: {fileID: -7701721124894146346, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    stride: 1.2973
+    runStride: 2.3239
+    height: 1.665
+    mouth: {x: -0, y: 0.0024, z: 0.1108}
+  - id: C37
+    nodeName: C37_Rescuer_Fire_Heavy
+    category: 3
+    hipsBindingPath: BayanihanPeople/Row_RescuersFire/C37_Rescuer_Fire_Heavy/C37_Hips
+    idle: {fileID: 3939566260801463924, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    walk: {fileID: -6814126053636620342, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    floating: {fileID: 1652826206708508904, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    swim: {fileID: 5503938119204763119, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    run: {fileID: -3307733065638079422, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    idleB: {fileID: -7151489100901331874, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    talk: {fileID: -5156755973286191734, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    stride: 1.2683
+    runStride: 2.1734
+    height: 1.69
+    mouth: {x: -0, y: 0.0025, z: 0.113}
+  - id: C38
+    nodeName: C38_Rescuer_Fire_Lean
+    category: 3
+    hipsBindingPath: BayanihanPeople/Row_RescuersFire/C38_Rescuer_Fire_Lean/C38_Hips
+    idle: {fileID: -5752795794766972062, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    walk: {fileID: 5339064027797658387, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    floating: {fileID: -6976320692078527804, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    swim: {fileID: -2793475989849942463, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    run: {fileID: -6674456916662958311, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    idleB: {fileID: 3291661285355387721, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    talk: {fileID: 5242996591572028068, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    stride: 1.292
+    runStride: 2.3728
+    height: 1.7
+    mouth: {x: -0, y: 0.0025, z: 0.1133}
+  - id: C39
+    nodeName: C39_Adult_PregnantMother
+    category: 2
+    hipsBindingPath: BayanihanPeople/Row_Residents/C39_Adult_PregnantMother/C39_Hips
+    idle: {fileID: 2191238342281471873, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    walk: {fileID: -3069428252028098385, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    floating: {fileID: 6541378240718840912, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    swim: {fileID: 3089333751315642044, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    run: {fileID: -435734818165012009, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    idleB: {fileID: 8290494650917411342, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    talk: {fileID: 2619129192235354883, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    stride: 0.9586
+    runStride: 1.469
+    height: 1.545
+    mouth: {x: -0, y: 0.0023, z: 0.1033}
+  - id: C40
+    nodeName: C40_Adult_BarangayTanod
+    category: 2
+    hipsBindingPath: BayanihanPeople/Row_Residents/C40_Adult_BarangayTanod/C40_Hips
+    idle: {fileID: 6537373819350377263, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    walk: {fileID: 9009424687169330193, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    floating: {fileID: -6828503784315755944, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    swim: {fileID: -8425741572786445823, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    run: {fileID: -8191885675393002650, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    idleB: {fileID: 1475979455953066436, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    talk: {fileID: -6526325182180095492, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    stride: 1.2072
+    runStride: 2.1424
+    height: 1.655
+    mouth: {x: -0, y: 0.0024, z: 0.1101}
+  - id: C41
+    nodeName: C41_Adult_HealthWorker
+    category: 2
+    hipsBindingPath: BayanihanPeople/Row_Residents/C41_Adult_HealthWorker/C41_Hips
+    idle: {fileID: 7135795288417904801, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    walk: {fileID: 6389369929522329037, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    floating: {fileID: 4408097023432118497, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    swim: {fileID: -6004603889615715403, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    run: {fileID: -7509015178916042344, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    idleB: {fileID: -1764661113931793290, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    talk: {fileID: -8737084636539374985, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    stride: 1.0955
+    runStride: 2.0142
+    height: 1.53
+    mouth: {x: -0, y: 0.0022, z: 0.1019}
+  - id: C42
+    nodeName: C42_Adult_ConstructionWorker
+    category: 2
+    hipsBindingPath: BayanihanPeople/Row_Residents/C42_Adult_ConstructionWorker/C42_Hips
+    idle: {fileID: 5062836379761106706, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    walk: {fileID: -4756496539184608037, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    floating: {fileID: 9130346708234724344, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    swim: {fileID: -4594556429994511570, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    run: {fileID: 6505571759074463461, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    idleB: {fileID: 3068637292378461943, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    talk: {fileID: 9071463187409991607, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    stride: 1.2119
+    runStride: 2.183
+    height: 1.64
+    mouth: {x: -0, y: 0.0024, z: 0.1097}
+  - id: C43
+    nodeName: C43_Adult_TricycleDriver
+    category: 2
+    hipsBindingPath: BayanihanPeople/Row_Residents/C43_Adult_TricycleDriver/C43_Hips
+    idle: {fileID: 8453710671091546024, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    walk: {fileID: 5851645083816333916, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    floating: {fileID: -4400299462574068664, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    swim: {fileID: -8722638245055822538, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    run: {fileID: 4717436812724455083, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    idleB: {fileID: 6127202219249228160, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    talk: {fileID: 7604903589937240481, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    stride: 1.204
+    runStride: 2.1749
+    height: 1.625
+    mouth: {x: -0, y: 0.0024, z: 0.1083}
+  - id: C44
+    nodeName: C44_Adult_OfficeWorker
+    category: 2
+    hipsBindingPath: BayanihanPeople/Row_Residents/C44_Adult_OfficeWorker/C44_Hips
+    idle: {fileID: -4577534910657430593, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    walk: {fileID: -1760038983921937062, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    floating: {fileID: 3891107064859190895, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    swim: {fileID: 8098971899720126929, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    run: {fileID: -6671320602432982044, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    idleB: {fileID: 893167291879717074, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    talk: {fileID: -7750681362792291226, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    stride: 1.1476
+    runStride: 2.1281
+    height: 1.59
+    mouth: {x: -0, y: 0.0023, z: 0.1059}
+  - id: C45
+    nodeName: C45_Adult_Teacher
+    category: 2
+    hipsBindingPath: BayanihanPeople/Row_Residents/C45_Adult_Teacher/C45_Hips
+    idle: {fileID: 937554246056605822, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    walk: {fileID: 7657746254217005824, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    floating: {fileID: 3001894210558444617, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    swim: {fileID: 6444297587182600702, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    run: {fileID: 1945190558110469052, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    idleB: {fileID: -4459153818728809819, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    talk: {fileID: -6020680733110621194, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    stride: 1.114
+    runStride: 2.0423
+    height: 1.56
+    mouth: {x: -0, y: 0.0023, z: 0.1038}
+  - id: C46
+    nodeName: C46_Adult_Caregiver
+    category: 2
+    hipsBindingPath: BayanihanPeople/Row_Residents/C46_Adult_Caregiver/C46_Hips
+    idle: {fileID: -7236162600450723117, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    walk: {fileID: 8825710612788957093, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    floating: {fileID: 8455389282307509328, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    swim: {fileID: -1031461293681154316, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    run: {fileID: 800286770920835301, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    idleB: {fileID: 7482843642365495701, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    talk: {fileID: -3647146906135170889, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    stride: 1.2151
+    runStride: 2.195
+    height: 1.64
+    mouth: {x: -0, y: 0.0024, z: 0.1092}
+  - id: C47
+    nodeName: C47_Adult_MotherDaster
+    category: 2
+    hipsBindingPath: BayanihanPeople/Row_Residents/C47_Adult_MotherDaster/C47_Hips
+    idle: {fileID: 7310436782429913963, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    walk: {fileID: -4646129094421091618, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    floating: {fileID: -9123219898474091355, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    swim: {fileID: 3921183462136382645, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    run: {fileID: 8670836175389338287, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    idleB: {fileID: 4089506721752399372, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    talk: {fileID: 6356913799542203473, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    stride: 1.1021
+    runStride: 2.032
+    height: 1.535
+    mouth: {x: -0, y: 0.0022, z: 0.1029}
+  - id: C48
+    nodeName: C48_Adult_HijabWoman
+    category: 2
+    hipsBindingPath: BayanihanPeople/Row_Residents/C48_Adult_HijabWoman/C48_Hips
+    idle: {fileID: -7714839071576588671, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    walk: {fileID: 5012848493515193917, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    floating: {fileID: 5000959389685310960, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    swim: {fileID: -6253179645962376226, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    run: {fileID: -303204965271887960, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    idleB: {fileID: 3087226589161399775, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    talk: {fileID: -8460752858029735495, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    stride: 1.1332
+    runStride: 2.1013
+    height: 1.57
+    mouth: {x: -0, y: 0.0023, z: 0.1047}
+  - id: C49
+    nodeName: C49_Adult_SecurityGuard
+    category: 2
+    hipsBindingPath: BayanihanPeople/Row_Residents/C49_Adult_SecurityGuard/C49_Hips
+    idle: {fileID: -8431186355971657372, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    walk: {fileID: -8696535190572319105, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    floating: {fileID: -5534591023931567359, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    swim: {fileID: -5996365704035758859, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    run: {fileID: -665210546052777454, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    idleB: {fileID: -5654156057324857345, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    talk: {fileID: 7183120416488616094, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    stride: 1.2424
+    runStride: 2.2248
+    height: 1.69
+    mouth: {x: -0, y: 0.0025, z: 0.1124}
+  - id: C50
+    nodeName: C50_Adult_DeliveryRider
+    category: 2
+    hipsBindingPath: BayanihanPeople/Row_Residents/C50_Adult_DeliveryRider/C50_Hips
+    idle: {fileID: 1942258028271371457, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    walk: {fileID: -8426150912616046534, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    floating: {fileID: -7868934167382087350, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    swim: {fileID: 201411678672469524, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    run: {fileID: 6600472771240452298, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    idleB: {fileID: 738179102795526035, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    talk: {fileID: 3846926512615382049, guid: 8cb1c900067b145059014b1ccad80a9e, type: 3}
+    stride: 1.2299
+    runStride: 2.2217
+    height: 1.66
+    mouth: {x: -0, y: 0.0024, z: 0.1107}

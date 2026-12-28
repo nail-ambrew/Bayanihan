@@ -17,7 +17,7 @@ mission, and an amber "?" for somebody nobody has found yet.
 | Part | Where | What it does |
 |---|---|---|
 | `LandMission` | on the RescueManager's object | One big button for everything: each frame it asks every case, obstacle and vehicle what can be done here, and offers the nearest. Radio, light, power cut |
-| `FootRescuer` | the player | Walks, runs, kneels, stumbles; owns the camera on foot and at the wheel |
+| `FootRescuer` | the player | Walks, runs, stumbles, kneels to somebody who lies and stands with somebody who stands; owns the camera on foot and at the wheel |
 | `Partner` | the second rescuer | Follows, takes the other end of the stretcher |
 | `LandCase` | added to every resident of a land mission | One person's way to safety: found, checked, treated, led / supported / on the stretcher, loaded, given over, registered |
 | `Obstacle`: `KitchenFire`, `LiftTarget`, `HandRubble` | in the scene | What stands between the crew and somebody. `holds` names the residents behind it |
@@ -137,6 +137,16 @@ Three pairs stand by, in Espiritu Street, A. Laurora Street and the lane at the 
 They have no training, so they say no near a live line, a fire, the wall on Dodong before it is on its blocks, and while the ground shakes ("Delikado diyan. After you, Kuya."). In the aftershock they get down and go on afterwards.
 If the way is blocked for 3 s they set the person down there, and the message, the marker and the roster say where. They make room for a vehicle. Asking costs nothing and scores nothing; the banner and the report thank them.
 The mission can be finished without them (the bot plays it both ways).
+
+**With nothing to do** neighbours live a little (`Neighbour`, in the fire too). Who has no part in anything strolls: up to `roams` metres (4; 0 = stays) from their place, along the sidewalk or up to a friend, and
+back. Two who stand within 2.6 m of each other turn round and talk in turns; that includes the pairs and the fire's crowd, who otherwise stay where they are. They look at vehicles, the crew and the fire, and step aside for
+the crew. They never go within 2.4 m of the middle of a street vehicles use, into a doorway, under a roof, or near a case, a job, a live line or anything that can fall (`CanWalk`, `IsFit`). A job, a vehicle, CALL and the
+shaking all come first, and beyond 40 m from the player they stand still.
+
+## What the crew wears
+
+Scenes and code always say C21 to C24. `CharacterLibrary.Dressed` gives them the outfit of the mission: C31 to C34 after an earthquake, C35 to C38 at a fire. Use `FindFor(id)` for the crew of a mission and in the loadout, and plain
+`Find(id)` where it must be the flood's (the menu's film, the flood's intro, the boat).
 
 ## Riders
 

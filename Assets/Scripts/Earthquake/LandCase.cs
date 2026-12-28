@@ -16,6 +16,8 @@ public struct LandAction
     public VehicleKind bring;
     /// <summary>Down on one knee for it.</summary>
     public bool kneel;
+    /// <summary>Both hands on somebody who stands.</summary>
+    public bool hands;
     public Vector3 at;
     public System.Action done;
     /// <summary>What a short tap does instead of the hold, if anything.</summary>
@@ -232,7 +234,7 @@ public class LandCase : MonoBehaviour
         {
             a.text = "to check on " + FirstName;
             a.hold = 0.8f;
-            a.kneel = Lies || HasSigns;
+            a.kneel = Lies;
             if (HasSigns) a.done = () => Mission.StartCheck(this);
             else a.done = Assess;
             return true;
@@ -285,7 +287,8 @@ public class LandCase : MonoBehaviour
         if (!LoadoutState.Has(RescueItemId.FirstAid)) return Block(ref a, FirstName + " is hurt - no Botika packed to treat them");
         a.text = "to treat " + FirstName;
         a.hold = 2.5f;
-        a.kneel = true;
+        a.kneel = Lies;
+        a.hands = !Lies;
         a.at = Middle;
         a.done = Treat;
         return true;
@@ -308,6 +311,9 @@ public class LandCase : MonoBehaviour
 
     /// <summary>The middle of them: of the body, if they lie down.</summary>
     public Vector3 Middle => Lies ? transform.position + transform.up * 0.85f : transform.position;
+
+    /// <summary>Where to look to look them in the face.</summary>
+    public Vector3 Face => anim != null && anim.Bone("Head") is Transform head ? head.position : Middle + Vector3.up * 1.4f;
 
     /// <summary>The check is over: they hold themselves as before.</summary>
     public void StopShowing()
@@ -400,6 +406,7 @@ public class LandCase : MonoBehaviour
         if (f.sqrMagnitude < 0.01f) f = Vector3.ProjectOnPlane(transform.up, Vector3.up);
         transform.rotation = Quaternion.LookRotation(f);
         if (anim == null) return;
+        anim.Rest = RestsOn.Seat;
         anim.transform.localPosition = Vector3.zero;
         anim.transform.localRotation = anim.ForwardSign() < 0f ? Quaternion.Euler(0f, 180f, 0f) : Quaternion.identity;
     }
@@ -477,7 +484,7 @@ public class LandCase : MonoBehaviour
             Mission.Stretcher.gameObject.SetActive(false);
             Mission.partner.Carrying = null;
         }
-        if (State == Step.InArms && anim != null) { anim.Overlays &= ~PoseOverlay.Seated; anim.SeatedThighBend = 85f; anim.SeatedShinBend = 80f; }
+        if (State == Step.InArms && anim != null) { anim.Overlays &= ~PoseOverlay.Seated; anim.Rest = RestsOn.Seat; }
         if (anim != null) anim.Overlays &= ~(PoseOverlay.Support | PoseOverlay.Limp);
         if (FootRescuer.Instance.Animator != null) FootRescuer.Instance.Animator.Overlays &= ~(PoseOverlay.Support | PoseOverlay.Carry);
     }
@@ -602,19 +609,41 @@ public class LandCase : MonoBehaviour
 
     /// <summary>With this much of a gap they follow, and no faster than this: a child holds the player's hand, and age and hurt go slowly.</summary>
     bool HoldsHand => MissionDefinition.Current.carryInArms && Survivor.category == CharacterCategory.Kid && with == null;
-    float Fastest => MissionDefinition.Current.carryInArms && (Survivor.category == CharacterCategory.Elder || Survivor.Triage != Triage.Green) ? 1.6f : 3.4f;
+    float Fastest => !MissionDefinition.Current.carryInArms ? 3.4f : Survivor.category == CharacterCategory.Elder ? 1.3f : Survivor.Triage != Triage.Green ? 1.6f : 3.4f;
 
-    /// <summary>In the player's arms, across their chest.</summary>
+    /// <summary>In the player's arms, close against their chest: one arm under the back, one under the knees.</summary>
     void AcrossArms()
     {
         var player = FootRescuer.Instance;
         player.SpeedLimit = Mathf.Min(player.SpeedLimit, 1.6f);
-        var t = player.transform;
-        bool low = player.Crouches;
-        Vector3 at = t.position + t.forward * (low ? 0.64f : 0.57f) + Vector3.up * (low ? 0.62f : 0.98f);
-        StretcherProp.LayDown(transform, anim, at - Vector3.up * 0.2f, t.right);
-        if (anim != null) { anim.SeatedThighBend = 38f; anim.SeatedShinBend = low ? 60f : 72f; anim.Overlays |= PoseOverlay.Seated; }       // the knees over the arm
-        player.Hands = (at - t.right * 0.34f + Vector3.up * 0.07f, at + t.right * 0.2f - Vector3.up * 0.17f - t.forward * 0.1f);
+        var by = player.Animator;
+        if (by == null || anim == null) return;
+        if (anim.Rest != RestsOn.Arms)
+        {
+            StretcherProp.LayDown(transform, anim, transform.position, player.transform.right);
+            anim.Rest = RestsOn.Arms;
+            anim.Overlays |= PoseOverlay.Seated;
+            anim.Refresh();
+        }
+        Transform left = by.Bone("UpperArmL"), right = by.Bone("UpperArmR"), spine = anim.Bone("Spine"), chest = anim.Bone("Chest"),
+                  hipL = anim.Bone("ThighL"), hipR = anim.Bone("ThighR"), kneeL = anim.Bone("ShinL"), kneeR = anim.Bone("ShinR");
+        if (left == null || right == null || spine == null || chest == null || hipL == null || hipR == null || kneeL == null || kneeR == null) return;
+
+        // The back leans, head up, and the whole body rolls a little towards the chest that carries it.
+        const float back = 34f * Mathf.Deg2Rad, roll = 18f * Mathf.Deg2Rad;
+        float hers = CharacterPoses.Size(by), theirs = CharacterPoses.Size(anim), face = anim.ForwardSign();
+        Vector3 ahead = player.transform.forward, aside = player.transform.right;
+        Vector3 along = aside * Mathf.Cos(back) + Vector3.up * Mathf.Sin(back);
+        Vector3 looks = (Vector3.up * Mathf.Cos(back) - aside * Mathf.Sin(back)) * Mathf.Cos(roll) - ahead * Mathf.Sin(roll);
+        transform.rotation = Quaternion.LookRotation(looks * face, along);
+        // From the shoulders that are there now, so it is right standing, walking and bent low under smoke.
+        Vector3 at = (left.position + right.position) * 0.5f + (ahead * 0.3f + Vector3.down * 0.19f - aside * 0.05f) * hers;
+        transform.position += at - (chest.position + (kneeL.position + kneeR.position) * 0.5f) * 0.5f;
+
+        Vector3 knees = (kneeL.position + kneeR.position) * 0.5f, thighs = (knees - (hipL.position + hipR.position) * 0.5f).normalized;
+        Vector3 over = Vector3.ProjectOnPlane(looks, thighs).normalized;
+        player.Hands = (knees - (over * 0.085f + thighs * 0.05f) * theirs + ahead * (0.05f * hers),
+                        Vector3.Lerp(spine.position, chest.position, 0.65f) - looks * (0.125f * theirs) + ahead * (0.06f * hers) + along * 0.04f);
     }
 
     bool covering;
@@ -766,7 +795,7 @@ public class LandCase : MonoBehaviour
             yield return WalkStraight(to, 1.5f, () => true);
         }
         Go(Step.Safe);
-        if (at.staysInSight) { SetAnim(false); if (anim != null && !Lies) anim.Overlays |= PoseOverlay.Seated; }
+        if (at.staysInSight) { SetAnim(false); if (anim != null && !Lies) anim.SitOnGround(); }
         else ShowBody(false);
     }
 

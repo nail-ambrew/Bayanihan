@@ -145,13 +145,13 @@ public class FootRescuer : MonoBehaviour
     void Start()
     {
         var library = CharacterLibrary.Instance;
-        var entry = library != null ? library.Find(characterId) ?? library.RandomRescuer() : null;
+        var entry = library != null ? library.FindFor(characterId) ?? library.RandomRescuer() : null;
         if (entry != null) Animator = CharacterRig.Spawn(entry, transform, CharacterPose.Idle);
         if (Animator == null) Debug.LogWarning("FootRescuer: the character failed to spawn. Run Bayanihan > Rebuild Character Library.", this);
         else
         {
             Animator.animateWithinDistance = 0f;
-            var skin = CharacterSkin.Load();
+            var skin = CharacterSkin.Load();         // null with the new model, which brings her as she is
             if (skin != null) skin.ApplyTo(Animator);
         }
         Cursor(true);
@@ -251,7 +251,7 @@ public class FootRescuer : MonoBehaviour
         if (Aims) yaw = Mathf.MoveTowardsAngle(yaw, camYaw, turnSpeed * dt);
         else if (wish.sqrMagnitude > 0.01f)
             yaw = Mathf.MoveTowardsAngle(yaw, Mathf.Atan2(wish.x, wish.z) * Mathf.Rad2Deg, turnSpeed * dt);
-        else if (Kneeling && (WorkAt - transform.position).sqrMagnitude > 0.04f)
+        else if ((Kneeling || Busy) && (WorkAt - transform.position).sqrMagnitude > 0.04f)
             yaw = Mathf.MoveTowardsAngle(yaw, MapGeometry.Heading(new Vector2(WorkAt.x - transform.position.x, WorkAt.z - transform.position.z)), turnSpeed * dt);
         transform.rotation = Quaternion.Euler(0f, yaw, 0f);
 
@@ -394,7 +394,7 @@ public class FootRescuer : MonoBehaviour
         {
             float v = Speed;
             Animator.Play(v > 0.15f && !kneeling ? CharacterPose.Walk : CharacterPose.Idle);
-            Animator.SpeedScale = v > 0.15f ? Mathf.Clamp(v / 1.5f, 0.7f, 2.6f) : 1f;
+            Animator.SpeedScale = v > 0.15f ? Mathf.Clamp(v / Animator.Entry.WalkPace, 0.7f, 2.6f) : 1f;
             if (low) o |= PoseOverlay.Crouch; else if (v > 3f) o |= PoseOverlay.Run;
             if (Calls) o |= PoseOverlay.ShoutCall;
             if (kneel > 0.5f) o |= covers ? PoseOverlay.Cover : PoseOverlay.Kneel;
@@ -453,7 +453,7 @@ public class FootRescuer : MonoBehaviour
     void ShowSelf(bool on)
     {
         if (Animator == null) return;
-        if (skin == null || (!on && !selfHidden)) skin = Animator.GetComponentsInChildren<Renderer>(true);       // again each time: a mask may have been put on
+        if (skin == null) skin = Animator.GetComponentsInChildren<Renderer>(true);
         if (skin.Length == 0 || skin[0] == null) return;
         var how = on ? UnityEngine.Rendering.ShadowCastingMode.On : UnityEngine.Rendering.ShadowCastingMode.ShadowsOnly;
         if (skin[0].shadowCastingMode != how && (!on || selfHidden)) foreach (var r in skin) if (r != null) r.shadowCastingMode = how;
@@ -461,22 +461,32 @@ public class FootRescuer : MonoBehaviour
     }
 
     bool selfHidden;
+    /// <summary>The camera is so close that their body is not drawn: what they wear must not be either.</summary>
+    public bool SelfHidden => selfHidden;
     /// <summary>How far behind the shoulder the camera stands in a room (metres).</summary>
     const float IndoorDistance = 1.7f;
+    const float SmallBall = 0.06f;
 
     float Behind(Vector3 eye, Vector3 back, float wanted, float clearance, float least = 0.4f)
     {
         // Layer 2 is window bars and hot doorways: solid to the camera as it is to people.
         int mask = (Physics.DefaultRaycastLayers | (indoors > 0f ? 1 << 2 : 0)) & ~(1 << FloatingDebris.Layer);
         float best = wanted;
+        bool touches = false;
+        // A burnt shack's sheets are single skins, and the camera may come at one from behind.
+        bool both = Physics.queriesHitBackfaces;
+        if (FireGround.Instance != null) Physics.queriesHitBackfaces = true;
         int n = Physics.SphereCastNonAlloc(eye, clearance, back, hits, wanted, mask, QueryTriggerInteraction.Ignore);
+        Physics.queriesHitBackfaces = both;
         for (int i = 0; i < n; i++)
         {
             if (hits[i].collider.attachedRigidbody != null || hits[i].collider == body) continue;
             if (hits[i].distance > 0f) best = Mathf.Min(best, hits[i].distance);
-            // Their head is so near a wall that the ball starts inside it, and says nothing of how far off it is: a thin line does.
-            else if (FireGround.Instance != null && hits[i].collider.Raycast(new Ray(eye, back), out var wall, wanted)) best = Mathf.Min(best, wall.distance - clearance);
+            // Their head is so near a wall that the ball starts inside it, and says nothing of how far off it is.
+            else if (FireGround.Instance != null) { touches = true; if (hits[i].collider.Raycast(new Ray(eye, back), out var wall, wanted)) best = Mathf.Min(best, wall.distance - clearance); }
         }
+        // Along that wall a thin line slips past sills and pipes: a smaller ball does not.
+        if (touches && clearance > SmallBall) best = Mathf.Min(best, Behind(eye, back, best, SmallBall, least));
         return Mathf.Max(least, best);
     }
 }

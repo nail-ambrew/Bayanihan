@@ -27,6 +27,8 @@ public class Partner : MonoBehaviour
     float nextPlanAt, boardAt;
     Vector3 last;
     float shown;
+    /// <summary>How fast they go over the ground, smoothed (m/s).</summary>
+    public float Speed => shown;
 
     void Awake()
     {
@@ -42,7 +44,7 @@ public class Partner : MonoBehaviour
     void Start()
     {
         var library = CharacterLibrary.Instance;
-        var entry = library != null ? library.Find(characterId) ?? library.RandomRescuer() : null;
+        var entry = library != null ? library.FindFor(characterId) ?? library.RandomRescuer() : null;
         if (entry != null) Animator = CharacterRig.Spawn(entry, transform, CharacterPose.Idle);
         if (Animator != null && Animator.ForwardSign() < 0f) Animator.transform.localRotation = Quaternion.Euler(0f, 180f, 0f);
         last = transform.position;
@@ -179,7 +181,7 @@ public class Partner : MonoBehaviour
         else
         {
             Animator.Play(shown > 0.2f ? CharacterPose.Walk : CharacterPose.Idle);
-            Animator.SpeedScale = shown > 0.2f ? Mathf.Clamp(shown / 1.5f, 0.7f, 2.8f) : 1f;
+            Animator.SpeedScale = shown > 0.2f ? Mathf.Clamp(shown / Animator.Entry.WalkPace, 0.7f, 2.8f) : 1f;
             if (low) o |= PoseOverlay.Crouch; else if (shown > 3f) o |= PoseOverlay.Run;
             if (LandMission.Instance != null && LandMission.Instance.Listening.Active && !kneels) o |= PoseOverlay.FistUp;       // everybody quiet
             if (kneels) o |= covers ? PoseOverlay.Cover : PoseOverlay.Kneel;

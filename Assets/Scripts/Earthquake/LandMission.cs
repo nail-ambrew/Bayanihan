@@ -444,8 +444,14 @@ public class LandMission : MonoBehaviour
         }
         HoldProgress01 = can && Action.hold > 0f ? Mathf.Clamp01(held / Action.hold) : 0f;
         player.Busy = busy;
-        player.Kneeling = Check != null || (busy && Action.kneel);
+        // Nobody kneels to somebody who stands: they are seen to on their feet.
+        player.Kneeling = Check != null && Check.Who.Lies || (busy && Action.kneel);
         player.WorkAt = Check != null ? Check.Who.Middle : Action.at;
+        if (!busy || !Action.hands) return;
+        Vector3 to = Vector3.ProjectOnPlane(Action.at - player.transform.position, Vector3.up), way = to.normalized;
+        if (Vector3.Dot(way, player.transform.forward) < 0.5f) return;          // not behind their own back
+        Vector3 on = player.transform.position + way * Mathf.Clamp(to.magnitude - 0.2f, 0.25f, 0.5f) + Vector3.up * 1.15f, apart = Vector3.Cross(Vector3.up, way) * 0.1f;
+        player.Hands = (on - apart, on + apart);
     }
 
     void Do()
@@ -539,7 +545,7 @@ public class LandMission : MonoBehaviour
     }
 
     // ------------------------------------------------------------------ giving the tag
-    /// <summary>Kneels by somebody hurt and looks: the signs come up, then the tags.</summary>
+    /// <summary>Kneels by somebody who lies there, or stands before them, and looks: the signs come up, then the tags.</summary>
     public void StartCheck(LandCase who)
     {
         EndCheck();
@@ -547,6 +553,9 @@ public class LandMission : MonoBehaviour
         foreach (var c in who.Together()) c.Survivor.Discovered = true;
         who.Showing = Check.Right;
         player.LookCloseAt(who.Middle);
+        if (who.Lies || player.Animator == null) return;
+        player.Animator.LookTarget = who.Face;
+        player.Animator.Overlays |= PoseOverlay.HeadLook;
     }
 
     void EndCheck()
@@ -555,6 +564,7 @@ public class LandMission : MonoBehaviour
         if (Check.Who != null) Check.Who.StopShowing();
         Check = null;
         player.LookAway();
+        if (player.Animator != null) player.Animator.Overlays &= ~PoseOverlay.HeadLook;
     }
 
     void Tagging()

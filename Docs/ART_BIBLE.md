@@ -36,7 +36,7 @@ Reserved colours are never used at that strength on scenery. World colours stay 
 | Landmark | 15,000 | 1024, one material |
 | Street house or shop | 6,000 | 1024, one material |
 | Row house (fills the map) | 800 | shared palette |
-| Resident, rescuer | 8,000 | flat materials or 512 |
+| Resident, rescuer | 8,000 near, 3,000 and 1,100 further off | one 2048 for everybody |
 | Jeepney, tricycle, boat | 8,000 | flat materials or 1024 |
 | Tree | 1,500 | flat materials |
 | Shrub, or a 3 m patch of grass or weeds | 1,600 near, 600 from 24 m, 300 from 62 m | one shared palette |
@@ -126,7 +126,8 @@ Measured with the capture tool, 1600 x 900. The Editor adds overhead, so the com
 | Phone, Low | 200,000 | 600 | no slower than before, 33 ms on a phone (target) |
 
 `DrawBudgetTests` holds the triangles and draw calls beside every resident on both maps, looking six ways. At worst on 23 December 2026:
-High 1,804,000 / 2,863, Medium 767,000 / 1,610, Low 195,000 / 569. The low sun casts long shadows: they reach 70 m on PC and 30 m
+High 1,804,000 / 2,863, Medium 767,000 / 1,610, Low 195,000 / 569. With the mid-poly people and all three missions, on 28 December 2026:
+High 1,814,000 / 3,147, Medium 742,000 / 1,776, Low 186,000 / 475. The low sun casts long shadows: they reach 70 m on PC and 30 m
 on phones (`m_ShadowDistance` of the two pipeline assets).
 
 Memory for textures on a phone: 300 MB (target).

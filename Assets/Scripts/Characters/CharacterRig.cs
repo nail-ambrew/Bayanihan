@@ -2,11 +2,11 @@ using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
-/// Spawns one person out of the 30-character model.
+/// Spawns one person out of the character model, which holds everybody.
 ///
 /// The model keeps every character self-contained (C07_Teen_NavyHoodie > C07_Hips + C07_mesh) and its clips only
 /// touch bones inside that character, so extracting somebody is just "lift this node out and zero its position" -
-/// no cancelling of grid offsets, no destroying 29 siblings per spawn.
+/// no cancelling of grid offsets, no destroying everybody else per spawn.
 ///
 /// The catch is that an imported clip's channel paths are relative to whichever object Unity treats as the
 /// animation root, and that depends on the importer. So the first time a character is spawned we rebuild their
@@ -130,6 +130,7 @@ public static class CharacterRig
         character.localRotation = Quaternion.identity;
 
         foreach (var r in root.GetComponentsInChildren<Renderer>(true)) PeopleLook.Dress(r);
+        AddLevels(root, character, entry);             // before anything is sampled: it measures them as they rest
 
         if (library.stripNodeNames != null)
         {
@@ -140,7 +141,7 @@ public static class CharacterRig
             }
         }
 
-        Object.Destroy(instance);                      // the other 29 go with it
+        Object.Destroy(instance);                      // everybody else goes with it
 
         foreach (var a in root.GetComponentsInChildren<Animator>(true)) a.enabled = false;
         foreach (var a in root.GetComponentsInChildren<Animation>(true)) a.enabled = false;
@@ -154,6 +155,60 @@ public static class CharacterRig
         root.SetActive(false);
         templates[entry.id] = template;
         return template;
+    }
+
+    // ------------------------------------------------------------------ levels of detail
+    /// <summary>
+    /// The least share of the screen's height at which the full mesh and the middle one are drawn. With the LOD bias of LOW (0.27)
+    /// and the camera on foot, a grown-up is full up to 5 m, which holds the player, and middling up to 14 m; on HIGH (0.65) up to 12 and 34 m.
+    /// </summary>
+    static readonly float[] LevelFrom = { 0.07f, 0.025f };
+
+    /// <summary>
+    /// One LODGroup over C07_mesh, C07_mesh_LOD1 and C07_mesh_LOD2, on the root. The last is never dropped by itself: nobody who has to
+    /// be rescued may vanish. The old model has one mesh a person and is left as it is.
+    /// </summary>
+    public static void AddLevels(GameObject root, Transform character, CharacterEntry entry)
+    {
+        var meshes = new List<SkinnedMeshRenderer>();
+        for (int i = 0; i <= LevelFrom.Length; i++)
+        {
+            var at = FindDeep(character, entry.Bone(i == 0 ? "mesh" : "mesh_LOD" + i));
+            var r = at != null ? at.GetComponentInChildren<SkinnedMeshRenderer>(true) : null;
+            if (r != null) meshes.Add(r);
+        }
+        var hips = FindDeep(character, entry.Bone("Hips"));
+        if (meshes.Count < 2 || hips == null) return;
+
+        foreach (var r in meshes)
+        {
+            // The importer lets a mesh be skinned while it is off the screen, to measure it: three times over, with three levels. Instead
+            // each gets one box round the hips, deep enough for somebody who kneels or curls up.
+            var box = r.sharedMesh.bounds;
+            box.center = hips.InverseTransformPoint(r.transform.TransformPoint(box.center));
+            box.extents = new Vector3(box.extents.x, box.extents.y, Mathf.Max(box.extents.z, 0.7f));
+            r.rootBone = hips;
+            r.localBounds = box;
+            r.updateWhenOffscreen = false;
+        }
+
+        var levels = new LOD[meshes.Count];
+        for (int i = 0; i < levels.Length; i++) levels[i] = new LOD(i < levels.Length - 1 ? LevelFrom[i] : 0f, new Renderer[] { meshes[i] });
+        var group = root.AddComponent<LODGroup>();
+        group.SetLODs(levels);
+        float tall = entry.height > 0f ? entry.height : 1.6f;
+        group.localReferencePoint = Vector3.up * (tall * 0.5f);
+        group.size = tall;
+    }
+
+    /// <summary>Stops drawing this person once they cover less than <paramref name="share"/> of the screen's height, whatever levels they have.</summary>
+    public static void DropFarOff(CharacterAnimator person, float share)
+    {
+        var group = person.GetComponent<LODGroup>();
+        if (group == null) { GameplayQuality.DropFarOff(person.gameObject, share); return; }
+        var levels = group.GetLODs();
+        levels[levels.Length - 1].screenRelativeTransitionHeight = share;
+        group.SetLODs(levels);
     }
 
     /// <summary>

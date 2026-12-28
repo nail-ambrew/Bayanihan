@@ -45,7 +45,7 @@ public class BoatPassengers : MonoBehaviour
     [Range(0f, 110f)] public float thighBend = 85f;
     [Tooltip("How far the knees bend back down from the thigh. 90 = shins vertical.")]
     [Range(0f, 110f)] public float shinBend = 80f;
-    [Tooltip("How high the hips sit above the seat point, in the character's own units.")]
+    [Tooltip("How high the hips sit above the seat point, for somebody 1.7 m tall. The others in proportion.")]
     public float seatHipHeight = 0.09f;
 
     [Header("Tiller")]
@@ -156,6 +156,7 @@ public class BoatPassengers : MonoBehaviour
         driver = MakeRider(anim);
         var t = anim.transform;
         t.localPosition = Vector3.zero;                     // the player object itself is already at the helm
+        anim.SeatedTurn = LegsInboard;
         Sit(driver);
         SetTiller(driver, true);
     }
@@ -370,6 +371,7 @@ public class BoatPassengers : MonoBehaviour
         Vector3 local = crew[Mathf.Clamp(crewSpot, 0, crew.Length - 1)];
         t.localPosition = local;
         t.localRotation = SeatFacing(local, crewSpot == 0, r.anim.ForwardSign());
+        r.anim.SeatedTurn = crewSpot == 0 ? LegsInboard : 0f;
         r.Stand();
         if (sit && sitPassengers) Sit(r);
     }
@@ -382,6 +384,15 @@ public class BoatPassengers : MonoBehaviour
         r.anim.HandTarget = holding ? tillerGrip : null;
         r.anim.Refresh();
     }
+
+    /// <summary>How far the helmsman's legs turn (degrees): they face the bow, but the tube they sit on is where their feet would be.</summary>
+    float LegsInboard => faceInboard ? -50f * TubeOf(DriverSeatLocalPosition) : 0f;
+
+    /// <summary>
+    /// How much nearer to the tiller the helmsman's body sits than the helm spot (metres): inboard, and towards the bow. This way
+    /// the hand keeps the grip as the motor swings, and the tiller does not go into the hip when it swings towards them.
+    /// </summary>
+    static readonly Vector2 NearerTheTiller = new Vector2(0.12f, 0.06f);
 
     /// <summary>
     /// Sits somebody down: the seated overlay bends the legs after every clip sample (so the upper body keeps
@@ -403,7 +414,12 @@ public class BoatPassengers : MonoBehaviour
         {
             r.body.localPosition = r.standingLocalPos;
             Vector3 hipsLocal = anim.transform.InverseTransformPoint(hips.position);
-            r.body.localPosition += Vector3.down * (hipsLocal.y - seatHipHeight);
+            r.body.localPosition += Vector3.down * (hipsLocal.y - seatHipHeight * CharacterPoses.Size(anim));
+            if (anim.SeatedTurn != 0f && tillerGrip != null)        // only at the helm do the legs turn
+            {
+                Vector3 inboard = Vector3.Cross(Vector3.up, boat.LocalBow) * -TubeOf(DriverSeatLocalPosition);
+                r.body.position += transform.TransformDirection(inboard * NearerTheTiller.x + boat.LocalBow * NearerTheTiller.y);
+            }
         }
         r.seated = true;
     }
@@ -556,11 +572,11 @@ public class BoatPassengers : MonoBehaviour
 
         var t = vest.transform;
         t.SetParent(chest, false);
-        t.localPosition = new Vector3(0f, 0.02f, 0f);
+        t.localPosition = new Vector3(0f, 0.02f, width * 0.03f * anim.ForwardSign());
         t.localRotation = Quaternion.identity;
         Vector3 scale = chest.lossyScale;
         t.localScale = new Vector3(width / Mathf.Max(scale.x, 0.001f), height / Mathf.Max(scale.y, 0.001f),
-                                   width * 0.72f / Mathf.Max(scale.z, 0.001f));
+                                   width * 0.95f / Mathf.Max(scale.z, 0.001f));
     }
 
     // ------------------------------------------------------------------ unloading

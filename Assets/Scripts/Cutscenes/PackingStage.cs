@@ -162,7 +162,7 @@ public class PackingStage : MonoBehaviour
         rescuerSpot.SetParent(world, false);
         rescuerSpot.localPosition = new Vector3(-0.5f, 0f, -0.1f);
         rescuerSpot.localRotation = Quaternion.Euler(0f, 20f, 0f);
-        var entry = CharacterLibrary.Instance != null ? CharacterLibrary.Instance.Find("C24") : null;
+        var entry = CharacterLibrary.Instance != null ? CharacterLibrary.Instance.FindFor("C24") : null;      // dressed for the mission that was picked
         if (entry != null)
         {
             rescuer = CharacterRig.Spawn(entry, rescuerSpot, CharacterPose.Idle);

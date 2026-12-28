@@ -150,7 +150,8 @@ void BayanihanFragment(Varyings input, out half4 outColor : SV_Target0
 #if defined(BAYANIHAN_PLANT)
     color.rgb += s.albedo * glow * (against * against * against * 1.6h + saturate(-dot(d.normalWS, sun)) * 0.35h);     // through the leaf
 #elif defined(_BAYANIHAN_PERSON)
-    color.rgb += glow * pow(1.0h - ndv, 2.5h) * (0.25h + against) * 0.55h;     // a warm edge round them
+    // A warm edge round them, in the surface's own colour: at full strength on dark hair it looks like bare skin.
+    color.rgb += glow * saturate(s.albedo * 3.0h + 0.15h) * pow(1.0h - ndv, 2.5h) * (0.25h + against) * 0.55h;
 #else
     color.rgb += glow * grazing * against * against * 0.45h * s.occlusion;      // a bright edge on what stands against it
     float away = distance(p, _WorldSpaceCameraPos);

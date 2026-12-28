@@ -20,6 +20,7 @@ Obsidian vault; this is the game's part of it. For the folder layout see [[READM
 - [[Map and Props]] — how Barangay Mabuhay is generated: layout, houses, landmarks, foliage, props, levee.
 - [[Swim and Boat Cameras]] — first and third person, the head, the boat's chase camera.
 - [[Rescue Flow]] — aiming a line, helping people off at the hall, going in, the celebration.
+- [[People]]: the cast of 50, the crew's outfit for each disaster, how the model is made and rebuilt.
 - [[Earthquake Mission]]: Mission 1 on dry land, on foot and with three vehicles; how to rebuild and tune it.
 - [[Fire Mission]]: Mission 1 against a fire that spreads; how it hangs together, how to rebuild and tune it.
 - [[Flood Debris]] — wreckage, plant and household scraps, the jam, the Debris layer.

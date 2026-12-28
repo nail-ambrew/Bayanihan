@@ -92,7 +92,7 @@ public class FireWear : MonoBehaviour
             m.until = Time.time + maskStays;
         }
         if (m == null || m.thing == null) return;
-        bool on = packed && Time.time < m.until;
+        bool on = packed && Time.time < m.until && !(FootRescuer.Instance != null && FootRescuer.Instance.SelfHidden && m.on == FootRescuer.Instance.Animator);
         if (m.thing.activeSelf != on) m.thing.SetActive(on);
     }
 
@@ -103,26 +103,20 @@ public class FireWear : MonoBehaviour
             maskMesh = MaskMesh();
             maskLook = new[] { ProceduralArt.Lit(new Color(0.16f, 0.17f, 0.19f)), ProceduralArt.Lit(new Color(0.56f, 0.59f, 0.62f)) };
         }
-        var body = who.GetComponentInChildren<SkinnedMeshRenderer>(true);
-        var skin = CharacterSkin.Load();
-        bool rescuer = body != null && skin != null && body.sharedMesh == skin.mesh;
-        return OnFace(who, "Maskara", maskMesh, rescuer ? RescuerMouth : CharacterPoses.MouthAt, rescuer ? RescuerSize : 1f, maskLook);
+        return OnFace(who, "Maskara", maskMesh, maskLook);
     }
 
-    /// <summary>The player's own model (<see cref="CharacterSkin"/>) sits on C24's bones, but its head is two thirds of the size, and its mouth is higher over the bone.</summary>
-    public static readonly Vector3 RescuerMouth = new Vector3(0f, 0.175f, 0.106f);
-    public const float RescuerSize = 0.66f;
-
-    /// <summary>Something at the mouth. It hangs on the Head bone, so it follows every pose, and goes with a hidden head.</summary>
-    static GameObject OnFace(CharacterAnimator who, string name, Mesh mesh, Vector3 mouth, float size, params Material[] look)
+    /// <summary>Something at this person's own mouth, in the size of their head. It hangs on the Head bone, so it follows every pose, and goes with a hidden head.</summary>
+    static GameObject OnFace(CharacterAnimator who, string name, Mesh mesh, params Material[] look)
     {
+        Vector3 mouth = who.Entry.Mouth;
         var head = who.Bone("Head");
         if (head == null) return null;
         var go = Thing(name, head, mesh, look);
         float facing = who.ForwardSign();
         go.transform.localPosition = new Vector3(mouth.x * facing, mouth.y, mouth.z * facing);
         go.transform.localRotation = facing < 0f ? Quaternion.Euler(0f, 180f, 0f) : Quaternion.identity;
-        go.transform.localScale = Vector3.one * size;
+        go.transform.localScale = Vector3.one * who.Entry.HeadSize;
         return go;
     }
 
@@ -171,7 +165,7 @@ public class FireWear : MonoBehaviour
         for (int i = 0; i < who.Count; i += 2)
         {
             if (who[i].Animator == null) continue;
-            var cloth = OnFace(who[i].Animator, "Cloth", mesh, CharacterPoses.MouthAt, 1f, look[i / 2 % look.Length]);
+            var cloth = OnFace(who[i].Animator, "Cloth", mesh, look[i / 2 % look.Length]);
             if (cloth == null) continue;
             cloth.SetActive(false);
             cloths.Add((who[i], cloth));
@@ -346,7 +340,7 @@ public class FireWear : MonoBehaviour
 
     /// <summary>
     /// A half mask over nose, mouth and chin with a filter on each side, a valve in front and a strap round the back of the head.
-    /// The origin is the mouth, +Z is forward, and it is made to the size of the library's heads. Rubber first, then the filters.
+    /// The origin is the mouth, +Z is forward, and it is made to the size of the old model's heads (CharacterEntry.HeadSize). Rubber first, then the filters.
     /// </summary>
     public static Mesh MaskMesh()
     {

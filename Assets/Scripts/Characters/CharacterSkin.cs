@@ -3,7 +3,8 @@ using UnityEngine;
 /// <summary>
 /// A different body put on one of the library's characters. The mesh is skinned to that character's own skeleton
 /// (the bones are not changed), so every clip, pose, overlay and the waterline work on it exactly as they do on the
-/// original person. Built once by Bayanihan > Rebuild Water Rescuer Skin; applied at runtime with ApplyTo.
+/// original person. Only for the old model of 30 people: in the new one C24 has the water rescuer's body of her own.
+/// Built once by Bayanihan > Rebuild Water Rescuer Skin; applied at runtime with ApplyTo.
 /// </summary>
 [CreateAssetMenu(menuName = "Bayanihan/Character Skin", fileName = "CharacterSkin")]
 public class CharacterSkin : ScriptableObject
@@ -23,7 +24,8 @@ public class CharacterSkin : ScriptableObject
     [Tooltip("One material per sub-mesh, in the same order.")]
     public Material[] materials = new Material[0];
 
-    public static CharacterSkin Load() => Resources.Load<CharacterSkin>(ResourcePath);
+    /// <summary>The player's skin, or null if the character model brings that body itself.</summary>
+    public static CharacterSkin Load() => CharacterLibrary.Instance != null && CharacterLibrary.Instance.HasOutfits ? null : Resources.Load<CharacterSkin>(ResourcePath);
 
     /// <summary>
     /// Puts this mesh on the character's skinned mesh renderer. Returns false (and says why) if the character is not
