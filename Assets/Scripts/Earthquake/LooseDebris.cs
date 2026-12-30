@@ -111,8 +111,11 @@ public class LooseDebris : MonoBehaviour
         falling.SetActive(true);
         velocity = spot.forward * 0.8f;
         spin = Random.insideUnitSphere * 220f;
-        groundY = Physics.Raycast(spot.position, Vector3.down, out var ground, 20f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore) && ground.collider.attachedRigidbody == null
-            ? ground.point.y : transform.position.y;
+        // A person or a vehicle under it is not ground: they go away, and it would be left hanging in the air.
+        float highest = float.NegativeInfinity;
+        foreach (var h in Physics.RaycastAll(spot.position, Vector3.down, 20f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
+            if (h.collider.attachedRigidbody == null && !(h.collider is CharacterController)) highest = Mathf.Max(highest, h.point.y);
+        groundY = float.IsNegativeInfinity(highest) ? transform.position.y : highest;
         landed = hit = false;
         spot = null;
         Dropped++;

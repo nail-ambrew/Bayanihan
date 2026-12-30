@@ -58,7 +58,7 @@ public class HeatingWall : WetTarget
         float now = Alight && !Cleared ? 1f - wet * 0.8f : 0f;
         if (flames != null) foreach (var f in flames) f.Show(now);
         QuakeSounds.Set(roar, 0.45f * now, 1f);
-        if (!Cleared && Heat01 > 0.5f && Time.frameCount % 24 == 0) QuakeFx.Steam(transform.position + Vector3.up * 2.6f, 0.25f);
+        if (!Cleared && Heat01 > 0.5f) QuakeFx.Steam(transform.position + Vector3.up * 2.6f, 0.15f);
         if (scorch == null || Mathf.Abs(shown - Heat01) < 0.01f) return;
         shown = Heat01;
         var block = new MaterialPropertyBlock();

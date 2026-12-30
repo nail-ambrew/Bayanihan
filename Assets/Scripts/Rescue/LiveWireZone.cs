@@ -302,7 +302,7 @@ public class LiveWireZone : MonoBehaviour
         sparkRenderer.sharedMaterial = sparkMaterial;
         sparkRenderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
 
-        // A flicker of blue-white light where the wire meets the water.
+        // A blue-white light where the wire meets the water.
         var glowObject = new GameObject("Glow");
         glowObject.transform.SetParent(transform, false);
         glowObject.transform.localPosition = Vector3.up * 0.8f;
@@ -395,7 +395,8 @@ public class LiveWireZone : MonoBehaviour
 
         if (glow != null)
         {
-            glow.intensity = IsLive ? Random.Range(0f, 3.2f) * (Random.value < 0.3f ? 1.8f : 1f) : 0f;
+            // It fills the picture for whoever stands near, so it wavers and never flashes: the sparks do the crackling.
+            glow.intensity = IsLive ? 2f * Mathf.Lerp(0.75f, 1.25f, FlashLimiter.Waver(Time.time)) : 0f;
             glow.transform.position = new Vector3(transform.position.x, surface + 0.8f, transform.position.z);
         }
     }

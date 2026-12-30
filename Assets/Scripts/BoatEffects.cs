@@ -31,6 +31,7 @@ public class BoatEffects : MonoBehaviour
     Transform motor;
     Quaternion motorRest;
     ParticleSystem wake, spray;
+    Vector3 wakeRest, sprayRest;        // where on the hull they belong
     Material foamMaterial;
     Texture2D foamTexture;
 
@@ -50,9 +51,11 @@ public class BoatEffects : MonoBehaviour
         Vector3 centre = box != null ? box.center : Vector3.zero;
 
         // The wake is foam lying flat on the water behind the stern; the spray is thrown up and out at the bow.
-        wake = BuildFoam("Wake", centre - boat.LocalBow * halfLength, 2.8f, new Vector2(1.1f, 2f),
+        wakeRest = centre - boat.LocalBow * halfLength;
+        sprayRest = centre + boat.LocalBow * halfLength;
+        wake = BuildFoam("Wake", wakeRest, 2.8f, new Vector2(1.1f, 2f),
                          new Vector2(0.2f, 0.6f), 0f, 0.55f, 0f, ParticleSystemRenderMode.HorizontalBillboard);
-        spray = BuildFoam("BowSpray", centre + boat.LocalBow * halfLength, 0.62f, new Vector2(0.18f, 0.34f),
+        spray = BuildFoam("BowSpray", sprayRest, 0.62f, new Vector2(0.18f, 0.34f),
                           sprayLift, 1f, 0.5f, 42f, ParticleSystemRenderMode.Billboard);
     }
 
@@ -171,36 +174,38 @@ public class BoatEffects : MonoBehaviour
 
         float speed01 = Mathf.Clamp01(Mathf.Abs(boat.ForwardSpeed) / Mathf.Max(boat.maxSpeed, 0.01f));
 
+        // Big see-through sprites are what a phone is slowest at: a good two fifths of them on Low.
+        float share = Mathf.Lerp(0.3f, 1f, GameplayQuality.Applied.foliageDensity);
         if (wake != null)
         {
             var emission = wake.emission;
-            emission.rateOverTime = speed01 > 0.08f ? wakeRate * speed01 : 0f;
+            emission.rateOverTime = speed01 > 0.08f ? wakeRate * speed01 * share : 0f;
         }
         if (spray != null)
         {
             var emission = spray.emission;
-            emission.rateOverTime = boat.ForwardSpeed > boat.maxSpeed * 0.5f ? sprayRate * speed01 : 0f;
+            emission.rateOverTime = boat.ForwardSpeed > boat.maxSpeed * 0.5f ? sprayRate * speed01 * share : 0f;
         }
     }
 
     void LateUpdate()
     {
-        RideTheWater(wake, wakeHeight);
-        RideTheWater(spray, sprayHeight);
+        RideTheWater(wake, wakeRest, wakeHeight);
+        RideTheWater(spray, sprayRest, sprayHeight);
     }
 
     /// <summary>
     /// The hull's origin sits a little below the surface and pitches with the waves, so an emitter fixed to it ends up
     /// under the water - which is where the bow spray used to start, and why it could not be seen.
+    /// It starts from its place on the hull every time: lifted from where it was last frame, it crept along a pitching boat.
     /// </summary>
-    static void RideTheWater(ParticleSystem ps, float lift)
+    void RideTheWater(ParticleSystem ps, Vector3 rest, float lift)
     {
         var water = WaterSurface.Instance;
         if (ps == null || water == null) return;
 
-        Transform t = ps.transform;
-        Vector3 p = t.position;
+        Vector3 p = transform.TransformPoint(rest);
         p.y = water.GetHeight(p) + lift;
-        t.position = p;
+        ps.transform.position = p;
     }
 }

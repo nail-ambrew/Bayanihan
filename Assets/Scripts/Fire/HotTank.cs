@@ -45,6 +45,6 @@ public class HotTank : WetTarget
     {
         bool quiet = Cleared || CutsceneHold.Active || (RescueManager.Instance != null && RescueManager.Instance.GameOver);
         QuakeSounds.Set(hiss, quiet ? 0f : 0.35f + 0.25f * Heat, 1f);
-        if (!Cleared && Time.frameCount % 20 == 0) QuakeFx.Steam(transform.position + Vector3.up * 1.05f, 0.18f);
+        if (!Cleared) QuakeFx.Steam(transform.position + Vector3.up * 1.05f, 0.18f);
     }
 }

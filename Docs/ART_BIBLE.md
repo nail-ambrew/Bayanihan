@@ -99,6 +99,8 @@ washes it out for a while, and the aftershock makes it darker and harder, as str
 - What burned is charcoal and grey ash, one shared material (`Bayanihan/Charred`), and it shows which way the wind went.
 - Lightning goes through `FlashLimiter`: at most three flashes a second, none with Reduce Motion.
   Each flash draws a bolt in the sky ahead of the player; the sky itself brightens only a little, so the bolt shows.
+- A light that wavers (live wire, menu film's sparks) uses `FlashLimiter.Waver`: at most two gentle peaks a second, steady with
+  Reduce Motion, still while paused.
 
 ## Interface
 
