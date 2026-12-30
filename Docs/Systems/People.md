@@ -1,7 +1,7 @@
 # People
 
 Everybody on the maps, in the films and in the crew comes out of one model: `Assets/3D Models/People/bayanihan_people.glb`, with
-`people.json` beside it (height, age, build, stride, where the mouth is). Code: `Assets/Scripts/Characters`. The library,
+`people.json` (height, age, build, stride, where the mouth is, how big round the chest) and `people_atlas.png` beside it. Code: `Assets/Scripts/Characters`. The library,
 `Resources/CharacterLibrary.asset`, says who is who.
 
 ## The cast
@@ -27,19 +27,24 @@ who stands where.
 ## The model
 
 - Three meshes a person: about 7,400, 2,200 and 800 triangles; `CharacterRig` puts them under a `LODGroup`. One 2048 texture for
-  everybody, which is full: a 51st person needs a new layout of it.
+  everybody, which is full: a 51st person needs a new layout of it. It is a file of its own, because Unity does not compress a
+  texture inside a `.glb`: ASTC 4x4 on phones and BC7 on computers, 5.6 MB instead of 22.4.
 - A skeleton of 25 bones, with seven clips each: two idles, talk, walk, run, float, swim. All other poses are laid over them in
   code (`CharacterPoses`): treating, carrying, the tiller, sitting, the hose, crouching. Seats and hands are worked out from each
   person's own measurements, never from a fixed height.
 - Steps follow the speed over the ground (`CharacterAnimator`), so feet do not slide.
-- Neighbours without a job stroll, talk and step aside (`Neighbour`); see [[Earthquake Mission]].
+- Far from the camera people are posed 15 times a second, and beyond `animateWithinDistance` only 8 times while they walk and not
+  at all while they stand. A new overlay (kneeling, covering) always shows at once. 0 = every frame, however far.
+- Whoever is brought aboard gets a life vest made to their own measure (`LifeVest`, 168 triangles, in the reserved orange).
+- Neighbours without a job stroll, talk and step aside (`Neighbour`), and after 40 s away go back to their place; in an aftershock
+  they cover, those who dig as well. See [[Earthquake Mission]].
 
 ## Changing somebody
 
 The model is made by scripts in `../Source Assets/Characters` (outside git): `cast.py` says who wears what, `people_*.py` make the
 body, head, clothes and paint, `clips.py` the movement.
 
-1. `/Applications/Blender.app/Contents/MacOS/Blender -b -P make_characters.py`, about a minute. It writes the `.glb` and `people.json`.
+1. `/Applications/Blender.app/Contents/MacOS/Blender -b -P make_characters.py`, about a minute. It writes the `.glb`, `people.json` and `people_atlas.png`.
 2. In Unity, *Bayanihan > Rebuild Character Library*.
 3. Run `PeopleModelTests` and `CharacterMotionTests` (Edit Mode), `NeighbourTests`, `BoatPassengerTests` and `DrawBudgetTests` (Play Mode).
 

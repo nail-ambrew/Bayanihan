@@ -20,7 +20,7 @@ public class CharacterAnimator : MonoBehaviour
 {
     [Tooltip("Each person gets a random speed in this range and a random start time so nobody moves in sync.")]
     public Vector2 speedRange = new Vector2(0.9f, 1.1f);
-    [Tooltip("Stop sampling when further than this from the Main Camera (0 = always animate).")]
+    [Tooltip("Whoever stands further than this from the Main Camera keeps still; who walks there is posed a few times a second (0 = posed every frame, however far).")]
     public float animateWithinDistance = 80f;
     [Tooltip("Seconds a change of clip takes to blend in.")]
     public float crossFade = 0.25f;
@@ -100,11 +100,14 @@ public class CharacterAnimator : MonoBehaviour
 
     /// <summary>Metres from the camera, as a 60 degree lens sees them, beyond which people are posed FarRate times a second.</summary>
     const float FarFrom = 25f, FarRate = 15f;
+    /// <summary>Beyond animateWithinDistance: whoever walks, or is still coming to a stop, is posed this many times a second. Eight of them cost what one near person does.</summary>
+    const float FurthestRate = 8f;
     const float FeetWithin = 12f, StepHeight = 0.22f;
     const int NoGround = 1 << 2 | 1 << 4 | 1 << 5 | 1 << 8 | 1 << 30;       // Ignore Raycast, Water, UI, Debris, the packing stage
 
     bool frozen;                        // by Freeze: exactly that moment of that clip
     float pending;                      // time not posed yet
+    PoseOverlay posed;                  // the overlays that show now
     float phase, gait, run;             // where in the stride, how much of it shows (0 = standing), and how much of that is the run
     float pace, turning;                // metres and degrees a second over the ground, smoothed
     Vector3 lastPosition, lastForward;
@@ -216,6 +219,7 @@ public class CharacterAnimator : MonoBehaviour
             Glance();
         }
         CharacterPoses.Apply(this);     // only ever straight after a sample, so overlays never pile up
+        posed = Overlays;
         ApplyHeadVisibility();
     }
 
@@ -259,16 +263,25 @@ public class CharacterAnimator : MonoBehaviour
         if (!Playing || clip == null || clip.length <= 0f) return;
 
         if (cam == null) cam = Camera.main;
-        if (cam != null)
-        {
-            cameraDistance = Vector3.Distance(cam.transform.position, transform.position);
-            if (animateWithinDistance > 0f && cameraDistance > animateWithinDistance) { pending = 0f; lastPosition = transform.position; lastForward = transform.forward; return; }
-        }
+        if (cam != null) Pass(Time.deltaTime, Vector3.Distance(cam.transform.position, transform.position), cam.fieldOfView);
+        else Advance(Time.deltaTime);
+    }
 
-        pending += Time.deltaTime;
-        // Sampling a clip is what a person costs. A long lens brings somebody far off near again.
-        if (cam != null && cameraDistance * cam.fieldOfView > FarFrom * 60f && pending < 1f / FarRate) return;
-        float dt = pending;
+    /// <summary>One frame, seen from this far by a lens of this many degrees: poses, or lets it wait. Update does it; a test can.</summary>
+    public void Pass(float dt, float away, float lens = 60f)
+    {
+        cameraDistance = away;
+        pending += dt;
+        // Whoever changes an overlay has raised or lowered the body to go with it already, so that shows at once, at any distance.
+        if (animateWithinDistance > 0f && posed == Overlays)
+        {
+            bool beyond = away > animateWithinDistance;
+            if (beyond && Pose != CharacterPose.Walk && gait <= 0f && fadeLeft <= 0f) { pending = 0f; lastPosition = transform.position; lastForward = transform.forward; return; }
+            // Sampling a clip is what a person costs. A long lens brings somebody far off near again.
+            float rate = beyond ? FurthestRate : away * lens > FarFrom * 60f ? FarRate : 0f;
+            if (rate > 0f && pending < 1f / rate) return;
+        }
+        dt = pending;
         pending = 0f;
         Advance(dt);
     }

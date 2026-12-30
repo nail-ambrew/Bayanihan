@@ -95,7 +95,10 @@ public class BoatPassengerTests
         Vector3 inward = boat.transform.TransformDirection(Vector3.Cross(Vector3.up, boat.LocalBow) * -SideOf(boat, local));
         Assert.Greater(Vector3.Dot(person.transform.forward * person.ForwardSign(), inward), 0.9f, "they should face across the boat");
 
-        Assert.IsNotNull(person.Bone("Chest").Find("LifeVest"), "everybody aboard wears a life vest");
+        var vest = person.Bone("Chest").Find("LifeVest");
+        Assert.IsNotNull(vest, "everybody aboard wears a life vest");
+        Assert.AreEqual(1f, vest.lossyScale.x, 0.001f, "it is made to measure, in metres");
+        Assert.Greater(vest.GetComponent<MeshFilter>().sharedMesh.bounds.max.z, person.Entry.Torso[2].z, "their chest comes out of it");
         Assert.AreEqual(1, boat.Passengers);
         Assert.AreEqual(1, RescueManager.Instance.PickedUp);
 

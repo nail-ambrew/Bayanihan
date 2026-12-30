@@ -34,9 +34,21 @@ public class CharacterEntry
     public float height;
     [Tooltip("Where the mouth is, from the Head bone. Zero = the old model's.")]
     public Vector3 mouth;
+    [Tooltip("What a life vest goes round, at five heights from the waist to the collar bones: height from the Chest bone, half the width, the front, the back (metres, people.json). Empty = not known.")]
+    public Vector4[] torso;
+    [Tooltip("How high the shoulders are over the Chest bone (metres).")]
+    public float shoulder;
 
     /// <summary>Where the mouth is, from the Head bone. A mask or a cloth goes here.</summary>
     public Vector3 Mouth => mouth != Vector3.zero ? mouth : CharacterPoses.MouthAt;
+    /// <summary>What a life vest goes round. Whoever was not measured has a middling man's, in their own size.</summary>
+    public Vector4[] Torso => Measured ? torso : System.Array.ConvertAll(Middling, r => r * Tall);
+    /// <summary>How high the shoulders are over the Chest bone (metres).</summary>
+    public float Shoulder => Measured ? shoulder : 0.163f * Tall;
+    bool Measured => torso != null && torso.Length == Middling.Length;
+    float Tall => height > 0f ? height : 1.6f;
+    /// <summary>C16's, for one metre of height.</summary>
+    static readonly Vector4[] Middling = { new Vector4(-0.088f, 0.104f, 0.070f, -0.068f), new Vector4(-0.044f, 0.106f, 0.068f, -0.065f), new Vector4(0.000f, 0.119f, 0.074f, -0.074f), new Vector4(0.066f, 0.111f, 0.077f, -0.085f), new Vector4(0.120f, 0.108f, 0.076f, -0.085f) };
     /// <summary>The size of this head against the old model's, which masks and cloths are made for: how far the mouth stands out over the bone.</summary>
     public float HeadSize => Mouth.z / CharacterPoses.MouthAt.z;
     /// <summary>How fast the walk carries them at its own speed (m/s): played at this rate over the ground, the feet do not slide.</summary>

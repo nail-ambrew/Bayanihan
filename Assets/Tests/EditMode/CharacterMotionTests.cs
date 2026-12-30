@@ -162,6 +162,63 @@ public class CharacterMotionTests
         Assert.AreEqual(WalkStride * 0.25f, a.Bone("FootL").localPosition.z, 0.001f);
     }
 
+    // ------------------------------------------------------------------ far from the camera
+    [Test]
+    public void Whoever_walks_far_off_still_takes_steps_a_few_times_a_second_and_comes_to_a_stop()
+    {
+        var a = Somebody();
+        a.animateWithinDistance = 40f;
+        var foot = a.Bone("FootL");
+        int Poses(float speed, float seconds)
+        {
+            int poses = 0;
+            for (float t = 0f; t < seconds; t += Dt)
+            {
+                Vector3 was = foot.localPosition;
+                a.transform.position += Vector3.forward * (speed * Dt);
+                a.Pass(Dt, 60f);
+                if (foot.localPosition != was) poses++;
+            }
+            return poses;
+        }
+        a.Play(CharacterPose.Walk);
+        Assert.That(Poses(1.2f, 3f), Is.InRange(15, 26), "poses in three seconds: they glide, or cost as much as somebody near");
+        Assert.AreEqual(0.3f, FootHeight(a), 0.001f, "they do not walk");
+        a.Play(CharacterPose.Idle);
+        Poses(0f, 2f);
+        Assert.Less(FootHeight(a), 0.15f, "left in the middle of a step");
+        Assert.AreEqual(0, Poses(0f, 2f), "standing there they cost nothing");
+    }
+
+    [Test]
+    public void A_new_overlay_shows_at_once_however_far_off_they_are()
+    {
+        var a = Somebody();
+        a.animateWithinDistance = 40f;
+        var foot = a.Bone("FootL");
+        Vector3 mark = Vector3.up * 9f;
+        a.Pass(Dt, 60f);
+        foot.localPosition = mark;
+        a.Pass(Dt, 60f);
+        Assert.AreEqual(mark, foot.localPosition, "nothing has changed: they are left as they are");
+        a.Overlays = PoseOverlay.Cover;
+        a.Pass(Dt, 60f);
+        Assert.AreNotEqual(mark, foot.localPosition, "their body was lowered and they stand in the ground");
+    }
+
+    [Test]
+    public void With_no_distance_set_they_are_posed_every_frame()
+    {
+        var a = Somebody();
+        a.animateWithinDistance = 0f;
+        for (int i = 0; i < 10; i++)
+        {
+            a.Bone("FootL").localPosition = Vector3.up * 9f;
+            a.Pass(Dt, 500f);
+            Assert.Less(FootHeight(a), 1f, "frame " + i);
+        }
+    }
+
     // ------------------------------------------------------------------ the people of the library
     static List<CharacterEntry> WithAStride()
     {

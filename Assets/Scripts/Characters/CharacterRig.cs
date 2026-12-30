@@ -5,7 +5,7 @@ using UnityEngine;
 /// Spawns one person out of the character model, which holds everybody.
 ///
 /// The model keeps every character self-contained (C07_Teen_NavyHoodie > C07_Hips + C07_mesh) and its clips only
-/// touch bones inside that character, so extracting somebody is just "lift this node out and zero its position" -
+/// touch bones inside that character, so extracting somebody is just "copy this node and zero its position" -
 /// no cancelling of grid offsets, no destroying everybody else per spawn.
 ///
 /// The catch is that an imported clip's channel paths are relative to whichever object Unity treats as the
@@ -88,28 +88,18 @@ public static class CharacterRig
             return null;
         }
 
-        var instance = Object.Instantiate(library.sourceModel);
-        instance.SetActive(true);
-
-        // Whichever Animation Method the model imports with, glTFast puts a live Animator or Animation on it.
-        // An enabled one rewrites the skeleton to its own state every frame and silently undoes everything
-        // SampleAnimation does - which looks exactly like "the animations aren't applied". Disable rather than
-        // destroy: Destroy is deferred to end of frame, and the first clone is taken in this same frame.
-        foreach (var a in instance.GetComponentsInChildren<Animator>(true)) a.enabled = false;
-        foreach (var a in instance.GetComponentsInChildren<Animation>(true)) a.enabled = false;
-
-        var character = FindDeep(instance.transform, entry.nodeName);
-        if (character == null)
+        var source = FindDeep(library.sourceModel.transform, entry.nodeName);
+        if (source == null)
         {
             Debug.LogWarning("CharacterRig: node '" + entry.nodeName + "' is not in " + library.sourceModel.name + ".");
-            Object.Destroy(instance);
             return null;
         }
 
-        // Rebuild the character's original transform path on a fresh root, then lift the character into it.
+        // Rebuild the character's original transform path on a fresh root, then copy the character into it: this one only,
+        // since the model holds fifty people and a map asks for thirty of them one after the other.
         // Keeping the path intact is what lets an imported clip's channel paths still resolve.
         var chain = new List<Transform>();
-        for (Transform t = character.parent; t != null; t = t.parent) chain.Add(t);
+        for (Transform t = source.parent; t != null; t = t.parent) chain.Add(t);
         chain.Reverse();
 
         var root = new GameObject(entry.id + "_Rig");
@@ -125,7 +115,8 @@ public static class CharacterRig
             tip = node.transform;
         }
 
-        character.SetParent(tip, false);
+        var character = Object.Instantiate(source.gameObject, tip, false).transform;
+        character.name = source.name;                  // without "(Clone)": the clips go by it
         character.localPosition = Vector3.zero;        // drop the studio grid offset
         character.localRotation = Quaternion.identity;
 
@@ -141,8 +132,10 @@ public static class CharacterRig
             }
         }
 
-        Object.Destroy(instance);                      // everybody else goes with it
-
+        // Whichever Animation Method the model imports with, an enabled Animator or Animation rewrites the skeleton to its
+        // own state every frame and silently undoes everything SampleAnimation does - which looks exactly like "the
+        // animations aren't applied". Disable rather than destroy: Destroy is deferred to end of frame, and the first
+        // clone is taken in this same frame.
         foreach (var a in root.GetComponentsInChildren<Animator>(true)) a.enabled = false;
         foreach (var a in root.GetComponentsInChildren<Animation>(true)) a.enabled = false;
 

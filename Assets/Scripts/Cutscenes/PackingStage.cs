@@ -168,7 +168,7 @@ public class PackingStage : MonoBehaviour
             rescuer = CharacterRig.Spawn(entry, rescuerSpot, CharacterPose.Idle);
             if (rescuer != null)
             {
-                rescuer.animateWithinDistance = 1000f;
+                rescuer.animateWithinDistance = 0f;         // the stage is 500 m from the main camera, and this one is looked at from close by
                 rescuer.Overlays |= PoseOverlay.HeadLook;
                 rescuer.LookTarget = world.TransformPoint(bagHome + Vector3.up * 0.3f);
             }

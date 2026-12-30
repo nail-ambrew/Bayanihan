@@ -131,8 +131,8 @@ public abstract class RescuerViewChecks
     [UnityTest]
     public IEnumerator The_checks_would_catch_an_eye_inside_the_head_or_looking_steeply_down()
     {
-        // The controls for the tests above. An eye in the middle of the head must see some of the head, and looking 80°
-        // down (past what first person allows) must put the body in the middle of the view. Otherwise the checks prove nothing.
+        // The controls for the tests above. An eye in the middle of the head must see some of the head, and looking
+        // straight down from there must put the body in the middle of the view. Otherwise the checks prove nothing.
         player.SetView(PlayerRescuer.PovMode.FirstPerson);
         yield return WaitSeconds(0.2f);
         Assert.IsTrue(player.HeadSphere(out Vector3 centre, out _), "the head was measured");
@@ -140,11 +140,10 @@ public abstract class RescuerViewChecks
         inside.transform.position = centre;
         Assert.Greater(CountHeadInView(inside), 0, "an eye inside the head should see the head");
 
-        LookAt(80f);                                // past the limit, placed the way the game would place it
-        Invoke(player, "PlaceCamera");
+        // Straight down over the body. (Where the game puts the eye, it is far enough out that even 80° down shows water.)
         var eye = SwimmersView();
-        int inTheMiddle = CountBodyInTheMiddleOfView(eye);
-        Assert.Greater(inTheMiddle, 0, "looking 80° down should have shown the body in the middle of the view");
+        eye.transform.SetPositionAndRotation(centre, Quaternion.LookRotation(Vector3.down, player.transform.forward));
+        Assert.Greater(CountBodyInTheMiddleOfView(eye), 0, "looking straight down over the body should have shown it in the middle of the view");
     }
 
     /// <summary>Vertices of his head in front of the eye's near plane (anything there could be drawn across the view).</summary>

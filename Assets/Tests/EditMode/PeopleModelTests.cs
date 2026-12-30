@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using NUnit.Framework;
+using UnityEditor;
 using UnityEngine;
 
 /// <summary>The character model as the library knows it: who wears what in which mission, that everybody is whole, their levels of detail, and where a mask goes.</summary>
@@ -116,6 +117,45 @@ public class PeopleModelTests
             }
         }
         finally { Object.DestroyImmediate(model); }
+    }
+
+    [Test]
+    public void Their_one_texture_is_a_file_of_the_project_compressed_for_phones_and_computers()
+    {
+        var material = NewLibrary.sourceModel.GetComponentInChildren<SkinnedMeshRenderer>(true).sharedMaterial;
+        var atlas = material.GetTexture("baseColorTexture");
+        Assert.IsNotNull(atlas, "the model has lost its texture: reimport People/bayanihan_people.glb");
+        string path = AssetDatabase.GetAssetPath(atlas);
+        Assert.AreEqual("Assets/3D Models/People/people_atlas.png", path, "the texture inside a model is not compressed");
+        Assert.IsEmpty(AssetDatabase.LoadAllAssetsAtPath(AssetDatabase.GetAssetPath(NewLibrary.sourceModel)).OfType<Texture>(), "the model still carries one of its own");
+        var import = (TextureImporter)AssetImporter.GetAtPath(path);
+        Assert.IsTrue(import.mipmapEnabled);
+        foreach (var phone in new[] { "Android", "iPhone" }) Assert.AreEqual(TextureImporterFormat.ASTC_4x4, import.GetPlatformTextureSettings(phone).format, phone);
+        Assert.AreEqual(TextureImporterFormat.BC7, import.GetPlatformTextureSettings("Standalone").format);
+    }
+
+    [Test]
+    public void A_life_vest_goes_round_everybody_from_the_smallest_child_to_the_largest_grown_up()
+    {
+        foreach (var c in NewLibrary.characters)
+        {
+            Assert.AreEqual(5, c.torso?.Length, c.nodeName + " was not measured: run Bayanihan > Rebuild Character Library");
+            var vest = LifeVest.For(c, 1f);
+            Assert.LessOrEqual(vest.triangles.Length / 3, 200, c.nodeName);
+            Vector3[] corners = vest.vertices, normals = vest.normals;
+            for (int row = 0; row < 5; row++)
+            {
+                // Corners of this height only, so a big belly does not answer for the chest.
+                var round = corners.Take(60).Skip(row * 12).Take(12).ToArray();
+                Assert.Greater(round.Max(p => p.z), c.torso[row].z, c.nodeName + "'s front comes out at row " + row);
+                Assert.Less(round.Min(p => p.z), c.torso[row].w, c.nodeName + "'s back comes out at row " + row);
+                Assert.Greater(round.Max(p => p.x), c.torso[row].y * 0.95f, c.nodeName + "'s sides come out at row " + row);
+            }
+            Assert.Greater(vest.bounds.max.y, c.shoulder, c.nodeName + "'s straps are in the shoulders");
+            for (int i = 0; i < 36; i++) Assert.Greater(Vector3.Dot(normals[i], new Vector3(corners[i].x, 0f, corners[i].z)), 0f, c.nodeName + "'s vest is inside out");
+        }
+        var nobody = new CharacterEntry { id = "Nobody" };
+        Assert.Greater(LifeVest.For(nobody, -1f).bounds.size.x, 0.3f, "whoever was not measured gets a middling one");
     }
 
     [Test]

@@ -88,6 +88,8 @@ public static class CharacterLibraryBuilder
                 entry.height = m.height;
                 // The importer turns glTF's right-handed X round.
                 if (m.mouth != null && m.mouth.Length == 3) entry.mouth = new Vector3(-m.mouth[0], m.mouth[1], m.mouth[2]);
+                if (m.torso != null) entry.torso = m.torso.Select(r => new Vector4(r[0], r[1], r[2], r[3])).ToArray();
+                entry.shoulder = m.shoulder;
             }
             else if (measures.Count > 0) Debug.LogWarning("CharacterLibraryBuilder: people.json does not know " + id + ".", model);
             if (modelPath == ModelPath && (entry.walk == null || entry.floating == null || entry.swim == null || entry.run == null || entry.idleB == null || entry.talk == null))
@@ -149,11 +151,12 @@ public static class CharacterLibraryBuilder
         importer.SaveAndReimport();
     }
 
-    /// <summary>What people.json says of one person: metres in one round of the walk and the run, how tall, and the mouth from the Head bone in glTF's axes.</summary>
+    /// <summary>What people.json says of one person: metres in one round of the walk and the run, how tall, the mouth from the Head bone in glTF's axes, and what a life vest goes round.</summary>
     class Measure
     {
-        public float stride, runStride, height;
+        public float stride, runStride, height, shoulder;
         public float[] mouth = null;
+        public float[][] torso = null;
     }
 
     /// <summary>people.json beside the model, by id: { "C01": { "stride": 1.1, "runStride": 1.9, "height": 1.2, "mouth": [0, 0.07, 0.1] }, ... }. Empty if there is none.</summary>

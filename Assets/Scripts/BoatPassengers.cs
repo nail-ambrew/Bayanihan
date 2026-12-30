@@ -542,20 +542,13 @@ public class BoatPassengers : MonoBehaviour
     }
 
     /// <summary>
-    /// A blocky orange life vest over the chest. Nobody rides a rescue boat without one, and it also makes the
+    /// An orange life vest round the chest. Nobody rides a rescue boat without one, and it also makes the
     /// people who have been rescued easy to tell from the people who have not.
     /// </summary>
     void PutOnVest(CharacterAnimator anim)
     {
         var chest = anim.Bone("Chest");
-        var spine = anim.Bone("Spine");
-        var armL = anim.Bone("UpperArmL");
-        var armR = anim.Bone("UpperArmR");
         if (chest == null || chest.Find("LifeVest") != null) return;
-
-        // Sized from this person's own skeleton, so it fits a child as well as an adult.
-        float width = armL != null && armR != null ? Vector3.Distance(armL.position, armR.position) * 0.95f : 0.38f;
-        float height = spine != null ? Vector3.Distance(spine.position, chest.position) * 2.1f : 0.32f;
 
         if (vestMaterial == null)
         {
@@ -565,18 +558,10 @@ public class BoatPassengers : MonoBehaviour
         }
         vestMaterial.color = vestColor;
 
-        var vest = GameObject.CreatePrimitive(PrimitiveType.Cube);
-        vest.name = "LifeVest";
-        Destroy(vest.GetComponent<Collider>());
-        vest.GetComponent<MeshRenderer>().sharedMaterial = vestMaterial;
-
-        var t = vest.transform;
-        t.SetParent(chest, false);
-        t.localPosition = new Vector3(0f, 0.02f, width * 0.03f * anim.ForwardSign());
-        t.localRotation = Quaternion.identity;
-        Vector3 scale = chest.lossyScale;
-        t.localScale = new Vector3(width / Mathf.Max(scale.x, 0.001f), height / Mathf.Max(scale.y, 0.001f),
-                                   width * 0.95f / Mathf.Max(scale.z, 0.001f));
+        var vest = new GameObject("LifeVest");
+        vest.transform.SetParent(chest, false);
+        vest.AddComponent<MeshFilter>().sharedMesh = LifeVest.For(anim.Entry, anim.ForwardSign());
+        vest.AddComponent<MeshRenderer>().sharedMaterial = vestMaterial;
     }
 
     // ------------------------------------------------------------------ unloading
