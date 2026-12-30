@@ -35,6 +35,7 @@ public class MabuhayMissionTests
         StringAssert.Contains("Bagumbayan Street", reports, "the live wire is on Bagumbayan Street");
         StringAssert.Contains("A. Mapalad Street", reports, "the jam is in A. Mapalad Street");
         StringAssert.Contains("Radyo", reports);
+        StringAssert.Contains("swimming", def.reports.Single(r => r.Contains("A. Mapalad Street")), "the jam stops the boat and not a swimmer (DebrisBarrier)");
     }
 
     [Test]

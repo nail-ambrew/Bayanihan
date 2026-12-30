@@ -135,6 +135,7 @@ public class PlayerRescuer : MonoBehaviour
     public int ShocksTaken { get; private set; }
     float stunnedUntil, pushUntil;
     Vector3 pushVelocity;
+    bool thrown;                    // the last physics step was a throw, not swimming
 
     /// <summary>A live wire has got the swimmer: they are thrown clear of it and cannot move for a few seconds.</summary>
     public void Stun(float seconds, Vector3 push)
@@ -416,8 +417,11 @@ public class PlayerRescuer : MonoBehaviour
     {
         if (!lockCursor) return;
         wantCursorLocked = locked;
-        SetCursor(locked && !InputHelper.GameplayLocked);
+        SetCursor(CursorShouldLock);
     }
+
+    /// <summary>Not with the touch controls on: a laptop with a touchscreen turns the view by dragging, which a locked cursor cannot do.</summary>
+    bool CursorShouldLock => wantCursorLocked && !InputHelper.GameplayLocked && !InputHelper.TouchActive;
 
     static void SetCursor(bool locked)
     {
@@ -432,7 +436,7 @@ public class PlayerRescuer : MonoBehaviour
     void KeepCursorFreeForMenus()
     {
         if (!lockCursor) return;
-        bool locked = wantCursorLocked && !InputHelper.GameplayLocked;
+        bool locked = CursorShouldLock;
         if ((Cursor.lockState == CursorLockMode.Locked) != locked) SetCursor(locked);
     }
 
@@ -648,6 +652,8 @@ public class PlayerRescuer : MonoBehaviour
         pov.transform.localPosition = new Vector3(0f, 0f, -shownDistance);
     }
 
+    readonly RaycastHit[] behind = new RaycastHit[32];      // kept, so that the camera makes no garbage every frame
+
     /// <summary>
     /// How far the camera can go back from <paramref name="eye"/> before it would touch something fixed: a wall, a roof, a post.
     /// Anything with a body (the swimmer, the boat, residents, floating debris) is not in the way.
@@ -656,8 +662,10 @@ public class PlayerRescuer : MonoBehaviour
     {
         int mask = Physics.DefaultRaycastLayers & ~(1 << FloatingDebris.Layer);
         float best = wanted;
-        foreach (var hit in Physics.SphereCastAll(eye, thirdPersonClearance, back, wanted, mask, QueryTriggerInteraction.Ignore))
+        int count = Physics.SphereCastNonAlloc(eye, thirdPersonClearance, back, behind, wanted, mask, QueryTriggerInteraction.Ignore);
+        for (int i = 0; i < count; i++)
         {
+            var hit = behind[i];
             if (hit.collider.attachedRigidbody != null || hit.collider.GetComponent<WaterSurface>() != null) continue;
             if (hit.distance <= 0f) continue;                   // the cast starts inside it: the eye is not, so it is round the swimmer
             best = Mathf.Min(best, hit.distance);
@@ -683,7 +691,8 @@ public class PlayerRescuer : MonoBehaviour
         // would carry them off down the street before they had read the first prompt.
         if (rawInput.sqrMagnitude > 0.01f) lettingGo = true;
         Vector3 flow = lettingGo ? FloodCurrent.Sample(rb.position) : Vector3.zero;
-        Vector3 throughWater = rb.linearVelocity - flow;
+        // A throw is not swimming: read back as such, it would be added to itself every step and fire them across the map.
+        Vector3 throughWater = thrown ? Vector3.zero : rb.linearVelocity - flow;
 
         if (cameraRelativeMovement)
         {
@@ -755,7 +764,8 @@ public class PlayerRescuer : MonoBehaviour
         }
 
         var velocity = new Vector3(planar.x + flow.x, vy, planar.z + flow.z);
-        if (Time.time < pushUntil) velocity += pushVelocity;                           // thrown clear by a shock
+        thrown = Time.time < pushUntil;
+        if (thrown) velocity += pushVelocity;                                          // thrown clear by a shock
         if (Rescue != null) velocity = Rescue.ApplyTether(rb.position, velocity);      // the line to the boat has a length
         rb.linearVelocity = velocity;
     }

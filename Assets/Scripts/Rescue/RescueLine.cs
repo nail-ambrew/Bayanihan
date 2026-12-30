@@ -7,7 +7,8 @@ using UnityEngine;
 /// Once they are alongside the ordinary rescue (E) takes them aboard.
 ///
 /// A resident in the water can lose their grip: if the boat pulls away too fast or too far, the line goes taut and
-/// they let go. Somebody who has tied off on a roof, or behind debris, cannot be lost that way.
+/// they let go. Somebody who has tied off on a roof, or behind debris, cannot be lost that way: they wait until the
+/// boat is back within the line's length and, from a roof, come down on the side it is on.
 ///
 /// A line thrown where nobody is comes down on the water and is hauled back to the boat.
 ///
@@ -39,6 +40,7 @@ public class RescueLine : MonoBehaviour
     bool onRoof;
     bool atEdge;                    // a roof resident has walked to the edge and now comes down
     Vector3 edgePoint;
+    Vector3 clearFrom;              // where the boat last had a clear way to them: they come down only to near there
     Vector3 ringPoint;              // where the ring (or the end of the rope) is: in front of them
 
     // what is on show
@@ -48,6 +50,8 @@ public class RescueLine : MonoBehaviour
     Material ropeMaterial, flatMaterial;
 
     const int RopePoints = 14;
+    /// <summary>A boat that has moved this far (metres) needs a new clear way to somebody on a roof.</summary>
+    const float MovedOff = 4f;
 
     // ------------------------------------------------------------------ launching
     public static RescueLine Launch(BoatRescue owner, Survivor target, bool lifebuoy, bool rope)
@@ -234,6 +238,7 @@ public class RescueLine : MonoBehaviour
         if (onRoof)
         {
             edgePoint = FindRoofEdge();
+            clearFrom = boat.transform.position;    // the throw had to have one
             atEdge = false;
         }
         owner.OnLineHeld(this);
@@ -256,11 +261,12 @@ public class RescueLine : MonoBehaviour
         Vector3 pos = Target.transform.position;
         Vector3 hull = Survivor.HullSide(boat, pos);
 
+        float gap = HorizontalDistance(boat.transform.position, pos);
+        bool tooFar = gap > owner.maxLineLength;
         if (canLetGo)
         {
             // Hold on to a ring while the boat shoots away? Nobody can.
-            float gap = HorizontalDistance(boat.transform.position, pos);
-            if (gap > owner.maxLineLength) { LetGo("The line went taut - they could not hold on."); return; }
+            if (tooFar) { LetGo("The line went taut - they could not hold on."); return; }
             if (boat.GroundSpeed > owner.maxLineSpeed) { LetGo("Too fast - they lost their grip on the line."); return; }
         }
 
@@ -269,14 +275,23 @@ public class RescueLine : MonoBehaviour
 
         if (onRoof)
         {
-            // Walk to the edge of the roof, then come down the line to the water beside the boat.
+            // Walk to the edge of the roof, then come down the line to the water beside the boat. If the boat has gone
+            // since, they stay up there (or go back up) rather than glide after it through the houses.
+            bool boatGone = tooFar || HorizontalDistance(boat.transform.position, clearFrom) > MovedOff;
+            if (atEdge && boatGone) atEdge = false;
             if (!atEdge)
             {
                 goal = edgePoint;
                 speed = owner.roofWalkSpeed;
-                if (HorizontalDistance(pos, edgePoint) < 0.12f)
+                if (Vector3.Distance(pos, edgePoint) < 0.12f)
                 {
-                    atEdge = true;              // the next frame starts the way down
+                    if (!boatGone) atEdge = true;       // the next frame starts the way down
+                    else if (!tooFar)
+                    {
+                        // It is somewhere else, but near: over to that side, and down from there once the way is clear.
+                        edgePoint = FindRoofEdge();
+                        if (LineOfSight.Clear(owner.ThrowOrigin, Target.SightPoint)) clearFrom = boat.transform.position;
+                    }
                     TendToTheirHands(boat.transform.position);
                     return;
                 }
@@ -289,6 +304,7 @@ public class RescueLine : MonoBehaviour
         }
         else
         {
+            if (tooFar) { TendToTheirHands(boat.transform.position); return; }      // behind the debris: they wait for the boat
             goal.y = pos.y;                 // the water keeps their height
             // Dragged over debris rather than through it.
             if (Target.situation == Situation.Trapped && Physics.Linecast(pos + Vector3.up * 0.5f, goal + Vector3.up * 0.5f))

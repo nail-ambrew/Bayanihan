@@ -33,6 +33,9 @@ Two views, chosen with **V** or **SWIM VIEW** in settings (`GameSettings.SwimVie
   ignores anything with a rigidbody and the Debris layer, and kept 0.6 m above the water. Looking up, the pivot rises by up
   to `lowAngleLift` (1.2 m) so the camera stays clear of the water at a usable distance.
 
+- The cursor is locked for mouse look, but never while the touch controls are on: there the view is turned by dragging.
+- A live wire throws the swimmer about 3 m (5 m/s for 0.6 s), the same in both views. The tether draws them in at 3 m/s at most.
+
 Tests: `RescueFlowTests` (looking up, FOV), `SwimViewTests`, `RescuerViewTests`/`MabuhayRescuerViewTests` (shared `RescuerViewChecks`), `CameraDebrisTests`.
 
 ## Starting at the helm

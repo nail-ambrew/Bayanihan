@@ -222,7 +222,7 @@ public static class AfterActionReport
         if (missing.Count > 0) return "needed " + string.Join(" and ", missing) + " - not packed";
 
         if (r.leftInLiveWire) return "left in a live wire - the power was never cut";
-        if (r.status == ResidentStatus.Held) return "was still coming in on the line";
+        if (r.status == ResidentStatus.Held) return "was still being brought in";       // on a line, or in tow
         if (r.endCritical) return "critical by the time anybody came";
         return r.foundAt >= 0f ? "found, but not reached in time" : "never found";
     }

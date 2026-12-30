@@ -54,7 +54,7 @@ public static class MissionAssetBuilder
         d.reports = new[]
         {
             "A cable is down at the second junction west. The water there is live, and only the Radyo can have the power cut.",
-            "Wreckage jams a side street to the north: whoever is behind it can only be reached by a line thrown over.",
+            "Wreckage jams a side street to the north. Reach whoever is behind it by a thrown line, or by swimming.",
             "The water is rising, about ten centimetres a minute."
         };
 

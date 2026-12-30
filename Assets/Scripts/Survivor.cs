@@ -91,7 +91,17 @@ public class Survivor : MonoBehaviour
     public bool LineDelivered { get; set; }
 
     /// <summary>Somebody has hold of them and is bringing them in: a line from the boat, or a swimmer towing.</summary>
-    public bool IsHeld { get; set; }
+    public bool IsHeld
+    {
+        get => isHeld;
+        set
+        {
+            if (isHeld == value) return;
+            isHeld = value;
+            RescueManager.Instance?.OnHeld(this, value);
+        }
+    }
+    bool isHeld;
 
     public enum Arrival { Boat, Line, Swimmer }
     /// <summary>How they got to the boat: it went to them, a thrown line brought them, or a swimmer towed them.</summary>

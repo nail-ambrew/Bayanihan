@@ -59,7 +59,7 @@ public static class MabuhayMissionBuilder
         d.reports = new[]
         {
             "A cable is down across Bagumbayan Street, west of the hall. The water there is live, and only the Radyo can have the power cut.",
-            "Wreckage jams the lane of A. Mapalad Street behind the corner houses: whoever is behind it can only be reached by a line thrown over.",
+            "Wreckage jams the lane of A. Mapalad Street behind the corner houses. Reach whoever is behind it by a thrown line, or by swimming.",
             "The water is rising, about ten centimetres a minute."
         };
 

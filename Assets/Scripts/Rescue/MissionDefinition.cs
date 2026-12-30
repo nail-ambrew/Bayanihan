@@ -146,7 +146,7 @@ public class MissionDefinition : ScriptableObject
     public string Meta(int boatCapacity)
     {
         string who = residents.Count == 1 ? "1 resident" : residents.Count + " residents";
-        if (onLand) return setting + " · " + who + " on the roster · ambulance holds 2 at a time";
+        if (onLand) return setting + " · " + who + " · ambulance holds 2";       // the longest of them has to fit on one line of Dispatch
         return setting + " · " + who + " on the roster · boat holds " + boatCapacity + " at a time";
     }
 

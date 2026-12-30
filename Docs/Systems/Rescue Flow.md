@@ -10,6 +10,10 @@ From the throw to the hall's door. Who can be rescued how is in `Survivor` and `
   turns green and thicker, the brackets turn green and the prompt says "Let go!". What a throw needs (gear, room, speed, no live wire) is as before.
 - **A miss** (`RescueLine.LaunchAt`) comes down there and is hauled back at `haulSpeed`. The gear is out until then. It comes in
   faster than the boat can drive off. It is not a *lost line*, so the score does not change.
+- **Coming in on it**: somebody in the water lets go if the boat is more than 16 m off (`maxLineLength`) or too fast. Somebody tied off (on a
+  roof, behind debris) never does: they wait until the boat is within 16 m again. From a roof they come down only to a boat that has had a clear
+  way to them; if it moves more than 4 m first, they stay up or go back up, and walk to the side it is on now.
+- While a line or a swimmer has them, their record is `Held`: COMING IN in the list, "still being brought in" in the report. No points depend on it.
 - With the mouse the view holds still while T is held; with a finger, the other hand can still turn it.
 
 ## At the hall (`EvacuationCenter`, `SimpleBoat.HelpAshore`, `BoatPassengers`)
@@ -26,7 +30,8 @@ From the throw to the hall's door. Who can be rescued how is in `Survivor` and `
    button so that it does not cover the door. The chime is made in code (`UiSound`).
 
 The mission ends when the last one is registered; the report waits for the walk and the banner, 30 s at most
-(`maxRegistrationWait`).
+(`maxRegistrationWait`). The time taken is that of the last registration (`RescueManager.TimeTaken`), not of the report.
+On the end screen Esc closes the full report first, and only then leaves for the loadout (`CloseFullReport`).
 
 `door` is measured from the landing area, in its own directions. The default is Mabuhay's glass doors; Manila's scene has its own.
 If a hall or its porch moves, look at it again (the gizmo draws it).

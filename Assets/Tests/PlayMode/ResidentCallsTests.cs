@@ -158,4 +158,45 @@ public class ResidentCallsTests
         yield return null;
         Assert.AreEqual(s.DisplayName, ResidentCalls.Instance.Speaking, "the call is not heard once the game goes on");
     }
+
+    [UnityTest]
+    public IEnumerator A_pause_in_the_middle_of_a_call_loses_nothing()
+    {
+        var s = Unspotted("celia", "rosa", "lito", "ben");
+        s.Discovered = true;
+        yield return null;
+        yield return null;
+        var calls = ResidentCalls.Instance;
+        string line = calls.SubtitleShown;
+        Assert.IsNotNull(line);
+
+        Time.timeScale = 0f;
+        Unspotted("jun", "tessa", "lito", "ben").Discovered = true;         // the next in line
+        yield return null;
+        yield return null;
+        Assert.IsNull(calls.SubtitleShown, "the subtitle lies over the pause menu");
+        yield return new WaitForSecondsRealtime(8f);                        // longer than any call
+        Assert.AreEqual(s.DisplayName, calls.Speaking, "the voice waits, so the call is not over");
+
+        Time.timeScale = 1f;
+        yield return null;
+        yield return null;
+        Assert.AreEqual(s.DisplayName, calls.Speaking, "the next call talks over the rest of this one");
+        Assert.AreEqual(line, calls.SubtitleShown, "the rest of the call has lost its subtitle");
+    }
+
+    [UnityTest]
+    public IEnumerator A_call_nobody_has_recorded_is_written_even_with_Subtitles_off()
+    {
+        GameSettings.Subtitles = false;
+        var s = Unspotted("joy", "migo", "nena", "ador");
+        var words = s.gameObject.AddComponent<LandCase>();
+        words.enabled = false;                                              // only its words are wanted, not a mission on land
+        words.call = "Dito po kami!";
+        s.Discovered = true;
+        yield return null;
+        yield return null;
+        Assert.IsNotNull(ResidentCalls.Instance.SubtitleShown, "it is the only sign of the call there is");
+        StringAssert.EndsWith(words.call, ResidentCalls.Instance.SubtitleShown);
+    }
 }

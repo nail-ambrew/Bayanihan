@@ -66,6 +66,21 @@ public class RegistrationTests
     /// <summary>Back where the boat started, clear of the hall.</summary>
     void BackToTheStreet() => Teleport(boat, startPosition, startHeading);
 
+    [UnityTest]
+    public IEnumerator Somebody_on_a_line_or_in_tow_is_on_the_list_as_coming_in()
+    {
+        var s = First(1)[0];
+        var record = mission.Roster.Find(s);
+        s.IsHeld = true;
+        Assert.AreEqual(ResidentStatus.Held, record.status);
+        s.IsHeld = false;
+        Assert.AreEqual(ResidentStatus.Waiting, record.status, "lost the line: out there again");
+
+        s.IsHeld = true;
+        yield return TakeAboard(boat, s, 1f);
+        Assert.AreEqual(ResidentStatus.Aboard, record.status, "being let go of on deck does not put them back in the water");
+    }
+
     // ------------------------------------------------------------------ coming ashore is not being safe
 
     [UnityTest]

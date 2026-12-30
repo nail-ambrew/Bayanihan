@@ -4,7 +4,7 @@ using UnityEngine.SceneManagement;
 
 /// <summary>
 /// A resident calls out the moment the crew first spots them (Survivor.Discovered), in their own voice from where they
-/// are, with the line as a subtitle when Subtitles is on. Voices come from <see cref="ResidentVoices"/>; a resident with no
+/// are, with the line as a subtitle when Subtitles is on (always, if there is no recording: then it is all there is). Voices come from <see cref="ResidentVoices"/>; a resident with no
 /// entry (the kids and the elders, for now) stays silent. One call at a time: two spotted together are heard one after
 /// the other. Calls wait while a cutscene holds the mission or the game is paused, and are dropped for anybody already
 /// rescued by then. Loudness follows the master and Sound Effects volumes.
@@ -26,13 +26,14 @@ public class ResidentCalls : MonoBehaviour
     /// <summary>Who is calling out now (their full name), or null.</summary>
     public string Speaking { get; private set; }
 
-    /// <summary>The subtitle on screen now, or null (none is shown when Subtitles is off).</summary>
+    /// <summary>The subtitle on screen now, or null (with Subtitles off, only a call nobody has recorded is shown).</summary>
     public string SubtitleShown => subtitleBox != null && subtitleBox.gameObject.activeSelf ? subtitle.text : null;
 
     readonly HashSet<Survivor> heard = new HashSet<Survivor>();
     readonly Queue<Survivor> waiting = new Queue<Survivor>();
     AudioSource source;
-    float busyUntil, subtitleUntil;
+    float busyUntil, subtitleUntil;         // game time, which stands still in a pause as the voice does
+    bool hasLine;
     RectTransform subtitleBox;
     TMPro.TMP_Text subtitle;
 
@@ -94,8 +95,9 @@ public class ResidentCalls : MonoBehaviour
             if (VoiceOf(s) != null || WordsOf(s) != null) waiting.Enqueue(s);
         }
 
-        float now = Time.unscaledTime;
-        if (subtitleBox.gameObject.activeSelf && now >= subtitleUntil) ShowSubtitle(null);
+        float now = Time.time;
+        if (hasLine && now >= subtitleUntil) ShowSubtitle(null);
+        subtitleBox.gameObject.SetActive(hasLine && Time.timeScale > 0f);       // not over the pause menu; back after it
         if (now >= busyUntil) Speaking = null;
         // Higher while somebody is being checked on land: the rule for the tags stands where the line would be.
         subtitleBox.anchoredPosition = new Vector2(0f, LandMission.Instance != null && LandMission.Instance.Check != null ? -58f : -104f);
@@ -133,9 +135,9 @@ public class ResidentCalls : MonoBehaviour
         {
             // shortcut: no recordings for these residents yet; put their voices in ResidentVoices and this is not used
             Speaking = s.DisplayName;
-            busyUntil = Time.unscaledTime + 2.4f + Gap;
-            subtitleUntil = Time.unscaledTime + 2.4f + SubtitleHold;
-            ShowSubtitle(s.DisplayName.Split(' ')[0] + ": " + WordsOf(s));
+            busyUntil = Time.time + 2.4f + Gap;
+            subtitleUntil = Time.time + 2.4f + SubtitleHold;
+            ShowSubtitle(s.DisplayName.Split(' ')[0] + ": " + WordsOf(s), always: true);
             return;
         }
         var takes = voice.lines.FindAll(l => l.clip != null);
@@ -147,8 +149,8 @@ public class ResidentCalls : MonoBehaviour
 
         Speaking = s.DisplayName;
         float length = line.clip.length;
-        busyUntil = Time.unscaledTime + length + Gap;
-        subtitleUntil = Time.unscaledTime + length + SubtitleHold;
+        busyUntil = Time.time + length + Gap;
+        subtitleUntil = Time.time + length + SubtitleHold;
         string firstName = s.DisplayName.Split(' ')[0];
         ShowSubtitle(firstName + ": " + (string.IsNullOrWhiteSpace(line.text) ? "(calls for help)" : line.text.Trim()));
     }
@@ -176,11 +178,11 @@ public class ResidentCalls : MonoBehaviour
         subtitleBox.gameObject.SetActive(false);
     }
 
-    void ShowSubtitle(string line)
+    void ShowSubtitle(string line, bool always = false)
     {
-        bool show = !string.IsNullOrEmpty(line) && GameSettings.Subtitles;
-        subtitleBox.gameObject.SetActive(show);
-        if (!show) return;
+        hasLine = !string.IsNullOrEmpty(line) && (always || GameSettings.Subtitles);
+        subtitleBox.gameObject.SetActive(hasLine);
+        if (!hasLine) return;
         subtitle.text = line;
         // As wide as the line needs, up to most of the screen: a short call is not a long bar.
         subtitleBox.sizeDelta = new Vector2(Mathf.Clamp(subtitle.GetPreferredValues(line, 1000f, 30f).x + 28f, 160f, 560f), 30f);

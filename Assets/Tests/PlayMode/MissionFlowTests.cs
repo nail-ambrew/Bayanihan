@@ -94,6 +94,10 @@ public class MissionFlowTests
         yield return WaitUntil(() => Time.timeScale == 0f, 15f, "the report to cover the screen and pause the game");
         Assert.IsTrue(mission.ReportVisible);
 
+        float last = 0f;
+        foreach (var record in mission.Roster.Records) last = Mathf.Max(last, record.registeredAt);
+        Assert.AreEqual(last, MissionStats.From(mission).timeTaken, 0.1f, "the time is when the last of them was safe, not when the report came");
+
         Assert.IsTrue(mission.Sheet.IsFinal, "the report's score includes the end-of-mission bonuses");
         Assert.AreEqual(mission.Sheet.Total, mission.Score);
         int points = 0;
@@ -117,7 +121,7 @@ public class MissionFlowTests
                 person.name + " was still walking ashore when the report covered the screen and stopped time");
         }
 
-        // ---- try again: what R on the report screen does ----
+        // ---- try again: the scene is loaded afresh, as by R on the report screen (without the loading screen) ----
         SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
         yield return null;
         yield return null;

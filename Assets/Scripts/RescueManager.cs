@@ -2,7 +2,6 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Text;
 using UnityEngine;
-using UnityEngine.SceneManagement;
 
 /// <summary>
 /// Tracks score, timer and win/lose, and builds the end-of-mission report that tells the player what their pack
@@ -56,6 +55,12 @@ public class RescueManager : MonoBehaviour
     public float StartedAt { get; private set; }
     /// <summary>Seconds of game time since the mission began.</summary>
     public float Elapsed => Time.time - StartedAt;
+    /// <summary>Seconds the mission took: up to the last registration (or the end of the clock), not to the report, which waits for the walk indoors.</summary>
+    public float TimeTaken => GameOver ? endedAt : Elapsed;
+    float endedAt;
+
+    /// <summary>Set by the end screen: closes the full report if it is open, and says whether it was. Back does that first.</summary>
+    public System.Func<bool> CloseFullReport { get; set; }
 
     float timeLeft;
     bool reportVisible;
@@ -99,10 +104,8 @@ public class RescueManager : MonoBehaviour
         {
             // Keyboard shortcuts on the end screen; it has buttons for the same.
             if (!reportVisible || SceneFlow.IsLoading) return;
-            if (InputHelper.RestartPressed())
-                SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
-            else if (InputHelper.BackPressed() && Application.CanStreamedLevelBeLoaded(loadoutSceneName))
-                SceneManager.LoadScene(loadoutSceneName);
+            if (InputHelper.RestartPressed()) Restart();
+            else if (InputHelper.BackPressed() && !(CloseFullReport != null && CloseFullReport())) Repack();
             return;
         }
 
@@ -120,6 +123,15 @@ public class RescueManager : MonoBehaviour
             TimeIsUp = true;
             EndGame(0f);
         }
+    }
+
+    /// <summary>A line or a swimmer has taken hold of somebody, or has let them go again. Once aboard or ashore it changes nothing.</summary>
+    public void OnHeld(Survivor survivor, bool held)
+    {
+        var record = Roster != null ? Roster.Find(survivor) : null;
+        if (record == null) return;
+        if (held && record.status == ResidentStatus.Waiting) record.status = ResidentStatus.Held;
+        else if (!held && record.status == ResidentStatus.Held) record.status = ResidentStatus.Waiting;
     }
 
     /// <summary>
@@ -220,6 +232,7 @@ public class RescueManager : MonoBehaviour
     {
         if (GameOver) return;
         GameOver = true;
+        endedAt = Elapsed;
         StartCoroutine(ShowReport(delay));
     }
 
@@ -282,7 +295,7 @@ public class RescueManager : MonoBehaviour
             sheet = Sheet,
             safety = Safety(),
             timeUp = TimeIsUp,
-            elapsed = Elapsed,
+            elapsed = TimeTaken,
             timeLimit = timeLimit,
             hasLoadout = LoadoutState.HasLoadout,
             pack = pack,

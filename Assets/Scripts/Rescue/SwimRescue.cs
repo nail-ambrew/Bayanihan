@@ -320,7 +320,9 @@ public class SwimRescue : MonoBehaviour
         outward /= Mathf.Max(distance, 0.01f);
         float away = Vector3.Dot(velocity, outward);
         if (away > 0f) velocity -= outward * away;                      // the line is taut: no further out
-        if (distance > tetherLength + 0.3f) velocity -= outward * 3f;   // and it draws them back in if they were thrown past it
+        // Past its end it draws them back in, at 3 m/s and no more: the swimmer's speed carries over from step to step, so
+        // a pull added every time would grow without end.
+        if (distance > tetherLength + 0.3f) velocity -= outward * Mathf.Max(0f, 3f + Vector3.Dot(velocity, outward));
         return velocity;
     }
 

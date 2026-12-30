@@ -454,6 +454,35 @@ public class MabuhayLevelTests
     const string EdgeName = "World Edge";
 
     [UnityTest]
+    public IEnumerator At_full_speed_the_boat_does_not_slide_over_the_levee()
+    {
+        // West past the end of Bagumbayan, where there is a clear run at the bank.
+        var bank = GameObject.Find(EdgeName).transform.Find("Levee bank").GetComponent<MeshCollider>().bounds;
+        var rb = boat.GetComponent<Rigidbody>();
+        var water = boat.GetComponent<Buoyancy>();
+        Vector3 from = new Vector3(-144f, boat.transform.position.y, -36f), to = new Vector3(-184f, from.y, -13f);
+        Vector3 on = (to - from).normalized;
+        boat.transform.SetPositionAndRotation(from, Quaternion.LookRotation(on));
+        rb.position = from;
+        rb.linearVelocity = Vector3.zero;
+        yield return WaitSeconds(1f);
+
+        float west = float.MaxValue;
+        bool aground = false;
+        for (float t = 0f; t < 14f; t += Time.fixedDeltaTime)
+        {
+            // Flat out for as long as the propeller is in the water.
+            if (t < 8f && water.Submerged > 0.05f) rb.linearVelocity = new Vector3(on.x * boat.maxSpeed, rb.linearVelocity.y, on.z * boat.maxSpeed);
+            west = Mathf.Min(west, boat.transform.position.x);
+            aground |= water.Submerged < 0.05f;
+            yield return new WaitForFixedUpdate();
+        }
+        Assert.IsTrue(aground, "she never left the water: no closer to the edge than " + west);
+        Assert.Greater(west, bank.min.x, "over the levee");
+        Assert.Greater(water.Submerged, 0.05f, "she is back in the water, at " + boat.transform.position);
+    }
+
+    [UnityTest]
     public IEnumerator Every_solid_part_of_the_map_is_something_you_can_see()
     {
         // Something stops the boat only where something is drawn: each solid part's shape is the mesh drawn there (a house, a block,

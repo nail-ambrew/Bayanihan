@@ -29,7 +29,7 @@ public struct MissionStats
 
     public static MissionStats From(RescueManager m)
     {
-        var stats = new MissionStats { timeTaken = Mathf.Min(m.Elapsed, m.timeLimit), timeLimit = m.timeLimit };
+        var stats = new MissionStats { timeTaken = Mathf.Min(m.TimeTaken, m.timeLimit), timeLimit = m.timeLimit };
         if (m.Roster != null)
         {
             var positions = new List<Vector3>();

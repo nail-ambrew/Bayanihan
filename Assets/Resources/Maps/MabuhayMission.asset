@@ -20,8 +20,8 @@ MonoBehaviour:
   reports:
   - A cable is down across Bagumbayan Street, west of the hall. The water there is
     live, and only the Radyo can have the power cut.
-  - 'Wreckage jams the lane of A. Mapalad Street behind the corner houses: whoever
-    is behind it can only be reached by a line thrown over.'
+  - Wreckage jams the lane of A. Mapalad Street behind the corner houses. Reach whoever
+    is behind it by a thrown line, or by swimming.
   - The water is rising, about ten centimetres a minute.
   timeLimit: 480
   stormIntensity: 0.7
@@ -32,6 +32,14 @@ MonoBehaviour:
     drainClinging: 0.2
     drainTrapped: 0.16
     drainRooftop: 0.08
+    drainOutdoors: 0.02
+    drainAtHome: 0.03
+    drainFire: 0.1
+    drainBehindDebris: 0.04
+    drainPinned: 0.05
+    drainInSmoke: 0.04
+    drainBurningRoom: 0.06
+    treatedFactor: 0.35
     kidFactor: 1.5
     teenFactor: 1
     adultFactor: 1
@@ -55,6 +63,22 @@ MonoBehaviour:
     householdBonusPerMember: 50
     cleanRunBonus: 100
     priorityBonusMax: 100
+  items: 
+  recommended: 
+  itemNotes: []
+  onLand: 0
+  quakeStrength: 0.5
+  aftershockAt: 0
+  aftershockSeconds: 10
+  objectives: []
+  hydrantAt: nearby
+  ridesNote: 
+  debrisSign: watch for trickling dust
+  fireStrength: 0
+  spreadSeconds: 150
+  carryInArms: 0
+  tips: []
+  advice: 
   residents:
   - id: joy
     displayName: Joy Dela Cruz
@@ -63,8 +87,14 @@ MonoBehaviour:
     characterId: C01
     situation: 0
     needs: 1
+    vehicles: 0
+    carriedBy: 
+    overcome: 0
     startCondition: 0.85
     anchor: Anchor_joy
+    call: 
+    signs: []
+    answersWithin: 60
     note: 
   - id: ben
     displayName: Ben Dela Cruz
@@ -73,8 +103,14 @@ MonoBehaviour:
     characterId: C16
     situation: 1
     needs: 1
+    vehicles: 0
+    carriedBy: 
+    overcome: 0
     startCondition: 1
     anchor: Anchor_ben
+    call: 
+    signs: []
+    answersWithin: 60
     note: 
   - id: nena
     displayName: Nena Dela Cruz
@@ -83,8 +119,14 @@ MonoBehaviour:
     characterId: C26
     situation: 2
     needs: 2
+    vehicles: 0
+    carriedBy: 
+    overcome: 0
     startCondition: 0.9
     anchor: Anchor_nena
+    call: 
+    signs: []
+    answersWithin: 60
     note: 
   - id: celia
     displayName: Celia Bautista
@@ -93,8 +135,14 @@ MonoBehaviour:
     characterId: C20
     situation: 1
     needs: 1
+    vehicles: 0
+    carriedBy: 
+    overcome: 0
     startCondition: 1
     anchor: Anchor_celia
+    call: 
+    signs: []
+    answersWithin: 60
     note: 
   - id: jun
     displayName: Jun Bautista
@@ -103,8 +151,14 @@ MonoBehaviour:
     characterId: C09
     situation: 1
     needs: 1
+    vehicles: 0
+    carriedBy: 
+    overcome: 0
     startCondition: 1
     anchor: Anchor_jun
+    call: 
+    signs: []
+    answersWithin: 60
     note: 
   - id: ador
     displayName: Ador Villanueva
@@ -113,8 +167,14 @@ MonoBehaviour:
     characterId: C27
     situation: 1
     needs: 1
+    vehicles: 0
+    carriedBy: 
+    overcome: 0
     startCondition: 0.85
     anchor: Anchor_ador
+    call: 
+    signs: []
+    answersWithin: 60
     note: 
   - id: tessa
     displayName: Tessa Villanueva
@@ -123,8 +183,14 @@ MonoBehaviour:
     characterId: C08
     situation: 2
     needs: 2
+    vehicles: 0
+    carriedBy: 
+    overcome: 0
     startCondition: 1
     anchor: Anchor_tessa
+    call: 
+    signs: []
+    answersWithin: 60
     note: 
   - id: lito
     displayName: Lito Reyes
@@ -133,8 +199,14 @@ MonoBehaviour:
     characterId: C13
     situation: 0
     needs: 5
+    vehicles: 0
+    carriedBy: 
+    overcome: 0
     startCondition: 0.9
     anchor: Anchor_lito
+    call: 
+    signs: []
+    answersWithin: 60
     note: 
   - id: rosa
     displayName: Rosa Santos
@@ -143,8 +215,14 @@ MonoBehaviour:
     characterId: C14
     situation: 3
     needs: 6
+    vehicles: 0
+    carriedBy: 
+    overcome: 0
     startCondition: 0.8
     anchor: Anchor_rosa
+    call: 
+    signs: []
+    answersWithin: 60
     note: 
   - id: migo
     displayName: Migo Santos
@@ -153,6 +231,12 @@ MonoBehaviour:
     characterId: C06
     situation: 3
     needs: 2
+    vehicles: 0
+    carriedBy: 
+    overcome: 0
     startCondition: 0.8
     anchor: Anchor_migo
+    call: 
+    signs: []
+    answersWithin: 60
     note: 

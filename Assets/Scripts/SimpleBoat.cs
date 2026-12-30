@@ -206,6 +206,8 @@ public class SimpleBoat : MonoBehaviour
         else { CurrentTarget = null; TooFastToRescue = false; ResetHold(); riders.Help(false); }
     }
 
+    const float AgroundSpeed = 2f, AgroundDrag = 8f;        // m/s, m/s²
+
     void FixedUpdate()
     {
         float dt = Time.fixedDeltaTime;
@@ -214,7 +216,16 @@ public class SimpleBoat : MonoBehaviour
         rb.mass = Mathf.MoveTowards(rb.mass, hullMass + personMass * PeopleAboard, 200f * dt);
 
         float sub = buoyancy != null ? buoyancy.Submerged : 1f;
-        if (sub < 0.05f) return; // propeller out of the water - no control
+        if (sub < 0.05f)
+        {
+            // Propeller out of the water: no control. The hull drags on dry ground, or at full speed she would slide over the
+            // levee and out of the map. Never quite to a stop, so a slope still brings her back down to the water.
+            Vector3 sliding = rb.linearVelocity;
+            Vector2 flat = new Vector2(sliding.x, sliding.z);
+            float slower = Mathf.MoveTowards(flat.magnitude, AgroundSpeed, AgroundDrag * dt);
+            if (slower < flat.magnitude) { flat = flat.normalized * slower; rb.linearVelocity = new Vector3(flat.x, sliding.y, flat.y); }
+            return;
+        }
 
         float grip = Mathf.Clamp01(sub * 2f); // weaker control when only partly in the water
 
@@ -465,7 +476,7 @@ public class SimpleBoat : MonoBehaviour
         if (IsFull)
         {
             ResetHold();
-            if (pressed) { SetStatus("Boat is full - drop residents at the evacuation centre."); InteractConsumedThisFrame = true; }
+            if (pressed) { SetStatus("Boat is full - drop residents at the evacuation center."); InteractConsumedThisFrame = true; }
             return;
         }
 
@@ -552,7 +563,7 @@ public class SimpleBoat : MonoBehaviour
 
     void PickUp(Survivor s)
     {
-        if (IsFull) { SetStatus("Boat is full - drop residents at the evacuation centre."); return; }
+        if (IsFull) { SetStatus("Boat is full - drop residents at the evacuation center."); return; }
         nearby.Remove(s);
         passedTooClose.Remove(s);
         Passengers++;          // counted now, not when the hop lands, so capacity holds while they're in the air
@@ -569,7 +580,7 @@ public class SimpleBoat : MonoBehaviour
         reason = null;
         if (s == null || s.IsRescued) return false;
         if (treating == s) return true;                      // already being seen to
-        if (IsFull) { reason = "Boat is full - drop residents at the evacuation centre."; return false; }
+        if (IsFull) { reason = "Boat is full - drop residents at the evacuation center."; return false; }
         if (!s.CanBeRescued(out reason)) return false;
         if (RelativeSpeedTo(s) > maxPickupSpeed) { reason = "The boat is moving too fast to take them aboard."; return false; }
 

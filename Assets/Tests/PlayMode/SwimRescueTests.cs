@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Reflection;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.TestTools;
@@ -226,6 +227,35 @@ public class SwimRescueTests
         d.y = 0f;
         Assert.Less(d.magnitude, swim.tetherLength + 0.8f, "the line draws them back to its length");
         Assert.AreEqual(0, swim.UntetheredSwims, "tethered, so not an untethered swim");
+    }
+
+    [UnityTest]
+    public IEnumerator The_pull_of_the_tether_does_not_grow_from_step_to_step()
+    {
+        LoadoutState.Set(new[] { RescueItemId.Rope });
+        Vector3 velocity = Vector3.right * 2.8f;
+        for (int step = 0; step < 10; step++)
+        {
+            velocity = swim.ApplyTether(boat.transform.position + Vector3.right * (swim.tetherLength + 3f), velocity);
+            Assert.AreEqual(-3f, velocity.x, 1e-3f, "drawn back in at the line's own pace, step " + step);
+        }
+        yield break;
+    }
+
+    [UnityTest]
+    public IEnumerator With_the_touch_controls_on_the_mouse_is_left_free()
+    {
+        var before = GameSettings.Touch;
+        // Asked for, not read from the cursor itself: a run without a window never locks it.
+        var locks = typeof(PlayerRescuer).GetProperty("CursorShouldLock", BindingFlags.Instance | BindingFlags.NonPublic);
+        GameSettings.Touch = TouchMode.Off;
+        bool withKeys = (bool)locks.GetValue(player);
+        GameSettings.Touch = TouchMode.On;
+        bool withTouch = (bool)locks.GetValue(player);
+        GameSettings.Touch = before;
+        Assert.IsTrue(withKeys, "mouse look needs the cursor held");
+        Assert.IsFalse(withTouch, "the view is turned by dragging, which a locked cursor cannot do");
+        yield break;
     }
 
     [UnityTest]
