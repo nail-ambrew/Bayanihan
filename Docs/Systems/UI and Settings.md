@@ -21,7 +21,8 @@
 - **Render distance** (`GameplayQuality.At`): AUTO is what GRAPHICS picks (140 m, 280 m, unlimited); 100, 200 or 400 m overrides it and
   closes the fog in to match, so the map fades out before it is cut. Shadows and plants stay with GRAPHICS.
 - **FOV and GRAPHICS:** a lens wider than 65° raises the LOD bias as each frame is drawn (`GameplayQuality.WideView`, 1.9 times at 110°), so houses
-  do not vanish close by, and only as far as the same area of the map stays in view.
+  do not vanish close by, and only as far as the same area of the map stays in view. The budgets hold at the default 60°. At 110° they do not: up to
+  1.04 M triangles on Medium and 238 k on Low (measured 2026-12-30). A stronger correction saved only 8 % and dropped houses closer by, so it was left.
 - **Fog in builds:** the project keeps the exponential squared fog by hand (Graphics settings, *Fog Modes: Custom*). On *Automatic* Unity looks at the
   saved scenes, where fog is off, and builds the game without any. `GameplayQualityTests` checks it.
 - Touch: `TouchControls` (joystick measured from its centre, one finger owns it until it lifts, or is gone without a word) and the action buttons; `InputHelper`

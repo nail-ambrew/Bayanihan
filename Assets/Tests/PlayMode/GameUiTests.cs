@@ -166,6 +166,7 @@ public class GameUiTests
         // A locked cursor sits in the middle of the screen: every click lands there and no menu button can be pressed.
         var player = Object.FindFirstObjectByType<PlayerRescuer>();
         Assert.IsNotNull(player);
+        GameSettings.Touch = TouchMode.Off;     // with a mouse: the Editor's Device Simulator counts as a touchscreen, and touch never locks it
         if (!player.lockCursor) Assert.Ignore("this scene's player does not lock the cursor");
         yield return null;
 
