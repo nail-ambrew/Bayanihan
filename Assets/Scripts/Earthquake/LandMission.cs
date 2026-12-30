@@ -246,7 +246,7 @@ public class LandMission : MonoBehaviour
             foreach (var c in LandCase.All)
             {
                 if (c.State != LandCase.Step.Waiting || c.Carrier != null || !c.NeedsAmbulance) continue;
-                var held = Obstacle.Holding(c.id);
+                var held = c.HeldBy;
                 if (held != null && !held.Known) held = null;
                 // Dispatch knows that somebody is hurt round there, not who nor where: both come with finding them.
                 bool found = c.Survivor.Discovered;

@@ -166,7 +166,7 @@ MonoBehaviour:
     overcome: 0
     startCondition: 1
     anchor: Anchor_toto
-    call: Kuya, dito! I burned my hand.
+    call: Ate, dito! I burned my hand.
     signs:
     - Walks alone
     - Breathes normally

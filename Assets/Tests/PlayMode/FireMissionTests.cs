@@ -246,6 +246,22 @@ public class FireMissionTests
     }
 
     [UnityTest]
+    public IEnumerator A_roof_stays_up_if_the_home_is_doused_after_the_warning()
+    {
+        var unit = Fire.units[1];
+        foreach (var c in LandCase.All) c.transform.position += unit.transform.forward * 30f;
+        Assert.IsTrue(Fire.IsEmpty(unit));
+        unit.lostAfter = 0.1f;
+        unit.Ignite(1f);
+        yield return WaitUntil(() => (LandMission.Instance.Status ?? "").Contains("The roof of the " + unit.title), 5f, "the warning");
+        unit.Douse(100f);
+        unit.Douse(100f);
+        Assert.IsFalse(unit.Burning);
+        yield return WaitSeconds(4.5f);
+        Assert.IsFalse(unit.Lost, "it was put out in time");
+    }
+
+    [UnityTest]
     public IEnumerator Water_on_the_live_line_shocks_until_the_power_is_cut()
     {
         var bot = new QuakeBot();

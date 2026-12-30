@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.AI;
 
@@ -23,7 +24,8 @@ public class Partner : MonoBehaviour
     public bool AtWork { get; set; }
 
     NavMeshAgent agent;
-    Renderer[] body;
+    readonly List<Renderer> body = new List<Renderer>();
+    bool hidden;
     float nextPlanAt, boardAt;
     Vector3 last;
     float shown;
@@ -81,9 +83,12 @@ public class Partner : MonoBehaviour
     {
         var cam = Camera.main;
         if (Animator == null || cam == null) return;
-        if (body == null) body = Animator.GetComponentsInChildren<Renderer>();
         bool clear = (cam.transform.position - transform.position - Vector3.up * Mathf.Clamp(cam.transform.position.y - transform.position.y, 0f, 1.7f)).sqrMagnitude > 0.85f * 0.85f;
-        if (body.Length > 0 && body[0] != null && body[0].enabled != clear) foreach (var r in body) r.enabled = clear;
+        if (clear && !hidden) return;
+        hidden = !clear;
+        // Asked for anew each time: a mask put on later has to go with the face.
+        Animator.GetComponentsInChildren(true, body);
+        foreach (var r in body) r.enabled = clear;
     }
 
     void Follow(FootRescuer player)

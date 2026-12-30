@@ -10,6 +10,8 @@ using UnityEngine;
 public static class QuakeRuins
 {
     const float Reach = 32f, Apart = 25f;
+    /// <summary>Two ruins of one kind and grade nearer than this look like copies (metres).</summary>
+    internal const float Twins = 10f;
 
     public static void Place(EarthquakeSceneBuilder.Site site)
     {
@@ -52,20 +54,30 @@ public static class QuakeRuins
             // One of its own kind first; a neighbour's kind of the same size if the kit has none.
             var fits = RuinKitBuilder.For(source).Where(r => r.grade == grade).ToList();
             if (fits.Count == 0 && grade > 0) fits = SameSize(kit, house, grade);
-            fits = fits.Where(r => placed.All(p => p.prefab != r.prefab || (p.at - at).sqrMagnitude > Apart * Apart)).ToList();
+            bool Again(RuinKitBuilder.Ruin r) => placed.Any(p => p.prefab == r.prefab && (p.at - at).sqrMagnitude <= Apart * Apart);
+            fits = fits.Where(r => !Again(r)).ToList();
             if (grade == 0 || fits.Count == 0) { count[0]++; continue; }
 
             var pick = fits[random.Next(fits.Count)];
+            // The same house broken in the same way twice in a row is seen at once: another, if there is one that is as detailed.
+            if (Twin(pick))
+                pick = fits.Concat(SameSize(kit, house, grade)).FirstOrDefault(r => !Twin(r) && !Again(r) && r.prefab.name.Contains("Out_Street") == pick.prefab.name.Contains("Out_Street")) ?? pick;
+            bool Twin(RuinKitBuilder.Ruin r) => placed.Any(p => Kind(p.prefab.name) == Kind(r.prefab.name) && (p.at - at).sqrMagnitude < Twins * Twins);
             var ruin = (GameObject)PrefabUtility.InstantiatePrefab(pick.prefab, root);
             ruin.transform.SetPositionAndRotation(house.position, house.rotation);
             if (InTheWay(site, ruin)) { Object.DestroyImmediate(ruin); count[0]++; continue; }
+            var held = site.HeldUp(house);
             Object.DestroyImmediate(house.gameObject);
+            Physics.SyncTransforms();
+            // The ruin has not the roof and the walls that everything stood on.
+            foreach (var prop in held) if (NeedsHold(prop) && On(prop) == null) Object.DestroyImmediate(prop.gameObject);
             placed.Add((at, pick.prefab, grade));
             count[grade]++;
         }
-        TiltedHouse(root);
+        TiltedHouse(site, root);
+        int twins = placed.Where((p, i) => placed.Take(i).Any(q => Kind(q.prefab.name) == Kind(p.prefab.name) && (q.at - p.at).sqrMagnitude < Twins * Twins)).Count();
         int all = Mathf.Max(1, houses.Count);
-        site.notes.Add("Houses within " + Reach + " m: " + houses.Count + ", of them " + string.Join(", ", new[] { "standing", "cracked", "broken", "collapsed" }.Select((n, i) => count[i] + " " + n + " (" + 100 * count[i] / all + "%)")) + ".");
+        site.notes.Add("Houses within " + Reach + " m: " + houses.Count + ", of them " + string.Join(", ", new[] { "standing", "cracked", "broken", "collapsed" }.Select((n, i) => count[i] + " " + n + " (" + 100 * count[i] / all + "%)")) + "; " + twins + " have one of the same kind and grade within " + Twins + " m.");
     }
 
     /// <summary>Whether what fell off a house lies where vehicles drive. (High up it may reach out over the street.)</summary>
@@ -81,6 +93,22 @@ public static class QuakeRuins
     }
 
     static Vector2 Flat(Vector3 p) => new Vector2(p.x, p.z);
+
+    /// <summary>A ruin's name without its number: what it was, and how badly it was hit.</summary>
+    internal static string Kind(string ruin) => ruin.Substring(0, ruin.LastIndexOf('_'));
+
+    /// <summary>Pails on roofs and spare sheets against walls. Blocks and rubble lie on the ground.</summary>
+    static bool NeedsHold(Transform prop) => prop.parent.name is "Buckets" or "Roof sheets";
+
+    /// <summary>What a pail stands on or a spare roof sheet leans against. Null if it hangs in the air.</summary>
+    public static Transform On(Transform prop)
+    {
+        // A sheet stands on its short edge, its top against the wall behind it. Neither stands on others of its own.
+        bool leans = prop.parent.name == "Roof sheets";
+        Vector3 from = leans ? prop.position + prop.forward * 0.8f + prop.up * 0.3f : prop.position + Vector3.up * 0.15f;
+        return Physics.RaycastAll(from, leans ? -prop.up : Vector3.down, leans ? 0.8f : 0.3f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)
+            .Select(h => h.transform).FirstOrDefault(t => !t.IsChildOf(prop.parent));
+    }
 
     static float Along(EarthquakeSceneBuilder.Site site, Vector3 p)
     {
@@ -133,7 +161,7 @@ public static class QuakeRuins
     }
 
     /// <summary>The house that finishes falling in the aftershock: the broken one nearest Lorna's that nobody waits beside.</summary>
-    static void TiltedHouse(Transform root)
+    static void TiltedHouse(EarthquakeSceneBuilder.Site site, Transform root)
     {
         Transform best = null;
         float nearest = float.MaxValue;
@@ -150,6 +178,8 @@ public static class QuakeRuins
             best = t;
         }
         if (best == null) { Debug.LogWarning("QuakeRuins: no house to bring down in the aftershock."); return; }
+        // What is on it would stay in the air when it falls.
+        foreach (var prop in site.HeldUp(best)) if (NeedsHold(prop) && On(prop) is Transform on && on.IsChildOf(best)) Object.DestroyImmediate(prop.gameObject);
         var holder = new GameObject("Aftershock house").transform;
         holder.SetParent(root, false);
         holder.SetPositionAndRotation(best.position, best.rotation);

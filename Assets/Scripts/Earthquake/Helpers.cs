@@ -116,7 +116,7 @@ public class Helpers : MonoBehaviour
     {
         Vector3 from = who != null ? who.transform.position : rubble.transform.position;
         string no = Danger(Middle) ?? Danger(from);
-        if (no != null) { Refuse("\"Delikado diyan. After you, Kuya.\" " + no); return; }
+        if (no != null) { Refuse("\"Delikado diyan. After you, Ate.\" " + no); return; }
         if (job == Job.Clear) { StartCoroutine(Clears(rubble)); return; }
 
         var ambulance = job == Job.Carry ? Parked(from) : null;
@@ -125,7 +125,7 @@ public class Helpers : MonoBehaviour
         foreach (var corner in way)
         {
             no = Danger(corner);
-            if (no != null) { Refuse("\"Delikado diyan. After you, Kuya.\" " + no); return; }
+            if (no != null) { Refuse("\"Delikado diyan. After you, Ate.\" " + no); return; }
         }
         if (job == Job.Carry) StartCoroutine(Carries(who, ambulance)); else StartCoroutine(Guides(who, place));
     }
@@ -155,8 +155,9 @@ public class Helpers : MonoBehaviour
         if (second == null && !IsHere)
         {
             if (RescueManager.Instance == null || RescueManager.Instance.Elapsed < arrivesAt) return;
-            if (!comes) { comes = true; first.GoTo(standsAt.position, 2f); return; }
             if (!first.Arrived) return;
+            // Told again until they are there: a vehicle may make them step aside on the way.
+            if (Flat(first.transform.position, standsAt.position) > 1f) { first.GoTo(standsAt.position, 2f); return; }
             first.Settle();
             first.transform.rotation = standsAt.rotation;
             IsHere = true;
@@ -166,8 +167,6 @@ public class Helpers : MonoBehaviour
         Beckon(Useful && !Mission.Listening.Active);
         if (Useful && Mission.Status == null) Mission.Teach(Called + " can help. Go up to them and ask.");
     }
-
-    bool comes;
 
     void Beckon(bool on) { first.Beckons = on; if (second != null) second.Beckons = on; }
 
@@ -256,7 +255,7 @@ public class Helpers : MonoBehaviour
     IEnumerator Carries(LandCase who, RescueVehicle to)
     {
         Begin(Job.Carry, who);
-        Mission.SetStatus("\"Kami na, Kuya.\" The neighbours take the stretcher.", 3f);
+        Mission.SetStatus("\"Kami na, Ate.\" The neighbours take the stretcher.", 3f);
         // To its two ends, while the crew still holds it.
         var held = Mission.Stretcher.transform;
         float by = Time.time + 8f;
@@ -321,13 +320,14 @@ public class Helpers : MonoBehaviour
         }
         Destroy(stretcher.gameObject);
         foreach (var n in new[] { first, second }) n.PutDown();
-        if (there) who.Load(to); else HandBack(who);
+        there = there && !to.IsFull;            // somebody else got the last place while they walked up
+        if (there) who.Load(to); else HandBack(who, to.IsFull);
         Finish(there ? "carried " + who.FirstName + " to the ambulance" : null, there ? who : null);
     }
 
-    void HandBack(LandCase who)
+    void HandBack(LandCase who, bool full = false)
     {
         who.SetDown();
-        Mission.SetStatus(Called + " cannot get through. " + who.FirstName + " waits there for you.", 5f);
+        Mission.SetStatus(Called + (full ? " found the ambulance full. " : " cannot get through. ") + who.FirstName + " waits there for you.", 5f);
     }
 }

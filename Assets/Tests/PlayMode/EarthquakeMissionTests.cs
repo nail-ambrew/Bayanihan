@@ -114,6 +114,58 @@ public class EarthquakeMissionTests
         Assert.Greater(Me.Speed, 0.8f);
     }
 
+    /// <summary>The ways out of fallen houses, as they were measured: the last point is in the open. Rubble up to 0.41 m high lies across them.</summary>
+    static readonly (Vector3 from, Vector2[] way)[] Ruins =
+    {
+        (new Vector3(134f, -0.1f, -227.4f), new[] { new Vector2(132.8f, -226.1f), new Vector2(133f, -225.5f), new Vector2(131.2f, -223.7f) }),
+        (new Vector3(102.6f, 0.4f, -249.5f), new[] { new Vector2(101.4f, -248.1f), new Vector2(101.6f, -247.1f), new Vector2(101.6f, -245.1f) }),
+        (new Vector3(170.1f, -0.7f, -181.1f), new[] { new Vector2(171.4f, -182.5f), new Vector2(171.2f, -183.7f), new Vector2(171.2f, -185.5f) }),
+        (new Vector3(217.7f, -0.7f, -159.1f), new[] { new Vector2(216.2f, -158.1f), new Vector2(216.4f, -157.3f), new Vector2(214.6f, -155.7f) }),
+        (new Vector3(265.14f, -0.37f, -78.52f), new[] { new Vector2(266.4f, -78.6f), new Vector2(268f, -78.9f), new Vector2(269.6f, -79.3f) }),
+    };
+
+    [UnityTest]
+    [Timeout(300000)]
+    public IEnumerator Whoever_gets_into_a_fallen_house_can_walk_out_again()
+    {
+        var stuck = new List<string>();
+        foreach (var (from, way) in Ruins)
+        {
+            float Away() => Vector3.ProjectOnPlane(Me.transform.position - from, Vector3.up).magnitude;
+            Me.Teleport(from + Vector3.up * 0.05f, 0f);
+            yield return WaitSeconds(0.3f);
+            string got = "";
+            foreach (var to in way)
+            {
+                yield return Push(new Vector3(to.x, 0f, to.y), 3f);
+                got += " " + Me.transform.position.ToString("F2");
+            }
+            // Not that way: then any other.
+            for (int i = 0; i < 12 && Away() < 3.5f; i++)
+            {
+                Me.Teleport(from + Vector3.up * 0.05f, 0f);
+                yield return Push(from + Quaternion.Euler(0f, i * 30f, 0f) * Vector3.forward * 6f, 2f);
+            }
+            if (Away() < 3.5f) stuck.Add(from + ", the way out ended at" + got);
+        }
+        TouchInput.Stick = Vector2.zero;
+        Assert.IsEmpty(stuck, string.Join("\n", stuck));
+    }
+
+    /// <summary>The stick straight towards a place, whatever is in between.</summary>
+    static IEnumerator Push(Vector3 to, float seconds)
+    {
+        for (float t = 0f; t < seconds; t += Time.deltaTime)
+        {
+            Vector3 d = Vector3.ProjectOnPlane(to - Me.transform.position, Vector3.up), ahead = Vector3.ProjectOnPlane(Me.LookDirection, Vector3.up).normalized;
+            if (d.magnitude < 0.25f) break;
+            d.Normalize();
+            TouchInput.Stick = new Vector2(Vector3.Dot(d, Vector3.Cross(Vector3.up, ahead)), Vector3.Dot(d, ahead));
+            yield return null;
+        }
+        TouchInput.Stick = Vector2.zero;
+    }
+
     // ------------------------------------------------------------------ the vehicles
 
     static IEnumerator Take(RescueVehicle v)
@@ -657,6 +709,60 @@ public class EarthquakeMissionTests
 
     [UnityTest]
     [Timeout(180000)]
+    public IEnumerator If_the_last_place_is_taken_as_they_arrive_they_hand_him_back()
+    {
+        yield return LoadQuake(RescueItemId.Stretcher, RescueItemId.FirstAid);
+        var bot = new QuakeBot();
+        var c = Case("dodong");
+        var pair = Pair("A. Laurora Street");
+        yield return DodongOnTheStretcher(bot, 28f);
+        yield return bot.Ask(pair);
+        yield return WaitUntil(() => c.With == pair, 10f, "them to take it");
+        yield return WaitSeconds(1f);
+        foreach (var id in new[] { "mila", "rosing" })
+        {
+            Case(id).Survivor.TakeIntoCare();
+            Case(id).Load(Ambulance);
+        }
+        Assert.IsTrue(Ambulance.IsFull);
+        Put(Ambulance, Ambulance.transform.position + c.Feet - Ambulance.RearPoint, Ambulance.transform.forward);
+        yield return WaitUntil(() => pair.Now == Helpers.Job.None, 12f, "them to be done");
+        Assert.AreEqual(LandCase.Step.Waiting, c.State, "he waits for the crew, not in nobody's hands");
+        Assert.IsNull(c.With);
+        Assert.IsNull(c.Record.helpedBy, "nobody carried him to the ambulance");
+        StringAssert.Contains("Dodong waits there", Land.Status);
+    }
+
+    [UnityTest]
+    [Timeout(120000)]
+    public IEnumerator Those_who_get_out_walk_round_the_ambulance_to_places_of_their_own()
+    {
+        var place = HandoverPoint.For(Triage.Yellow);
+        yield return Take(Ambulance);
+        // Its nose to the station: their places are on the far side of it.
+        Put(Ambulance, place.transform.position + place.transform.forward * 6f, -place.transform.forward);
+        yield return WaitSeconds(0.3f);
+        var both = new[] { Case("rosing"), Case("mila") };
+        foreach (var c in both) { c.Survivor.TakeIntoCare(); c.Load(Ambulance); }
+        foreach (var c in both) c.HandOver(place, Ambulance);
+        var stood = new Dictionary<LandCase, Vector3>();
+        float from = Time.time;
+        while (stood.Count < 2 && Time.time - from < 12f)
+        {
+            foreach (var c in both)
+            {
+                Assert.Greater(Ambulance.DistanceTo(c.transform.position), 0f, c.id + " walks through the ambulance");
+                if (c.State != LandCase.Step.GoingIn && !stood.ContainsKey(c)) stood[c] = c.transform.position;
+            }
+            yield return null;
+        }
+        Assert.AreEqual(2, stood.Count, "nobody waits for ever to be written down");
+        Assert.Greater(Vector3.Distance(stood[both[0]], stood[both[1]]), 0.4f, "they stand in each other");
+        foreach (var c in both) Assert.Greater(Vector3.Distance(stood[c], Ambulance.RearPoint), 2f, c.id + " did not leave the tailgate");
+    }
+
+    [UnityTest]
+    [Timeout(180000)]
     public IEnumerator If_they_cannot_get_through_they_hand_him_back_and_a_restart_leaves_nothing_behind()
     {
         yield return LoadQuake(RescueItemId.Stretcher, RescueItemId.FirstAid);
@@ -860,8 +966,8 @@ public class EarthquakeMissionTests
     {
         var c = Case("mila");
         var bot = new QuakeBot();
-        Vector3 at = c.Middle + Vector3.right * 1.2f;
-        Me.Teleport(at, 270f);
+        Vector3 at = c.Middle + Vector3.back * 1.2f;            // her yard is open on this side; the house stands on the other
+        Me.Teleport(at, 0f);
         yield return bot.Do("check on", () => Land.Check != null);
         Assert.IsFalse(Me.Kneeling, "she is on her feet, and so is who checks on her");
         StringAssert.Contains("to treat", Land.Action.text, "they can be treated before the tag");
@@ -869,7 +975,7 @@ public class EarthquakeMissionTests
         yield return WaitUntil(() => Land.Check == null, 2f, "the check to be left");
         TouchInput.Stick = Vector2.zero;
         Assert.IsFalse(c.Assessed);
-        Me.Teleport(at, 270f);
+        Me.Teleport(at, 0f);
 
         // The pause menu holds it: no sign comes up behind it, and no tag is taken.
         yield return bot.Do("check on", () => Land.Check != null);
@@ -1019,7 +1125,7 @@ public class EarthquakeMissionTests
         var mila = Case("mila");
         var bot = new QuakeBot();
         BringTheAmbulance(mila);
-        Me.Teleport(mila.Middle + Vector3.right * 1.2f, 270f);
+        Me.Teleport(mila.Middle + Vector3.left * 1.2f, 90f);          // on the street side: on the other is a fallen house
         yield return bot.SeeTo("mila");
         yield return bot.Do("Mila", () => Land.Burden == mila);
         Assert.IsFalse(Land.SafeSpot.HasValue);
@@ -1064,7 +1170,7 @@ public class EarthquakeMissionTests
         TouchInput.Press(TouchAction.Interact);
         yield return WaitUntil(() => Me.Covers, 1f, "getting down");
         yield return WaitSeconds(1f);
-        Assert.Less(Land.Stretcher.transform.position.y, carried - 0.45f, "set down");
+        Assert.Less(Land.Stretcher.transform.position.y, carried - (StretcherProp.Carried - StretcherProp.Grounded) + 0.05f, "set down");
         Assert.AreNotEqual(PoseOverlay.None, Land.partner.Animator.Overlays & PoseOverlay.Cover);
         TouchInput.Release(TouchAction.Interact);
         yield return WaitSeconds(1f);

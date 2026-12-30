@@ -46,14 +46,16 @@ public static class QuakeStreet
         return t;
     }
 
-    internal static void Prop(Transform root, string prefab, QuakeRoute.Spot at, float scale = 1f)
+    /// <summary>A prop of the map on a place of its own. Null (with a warning) if it is missing or the ground is protected.</summary>
+    internal static Transform Prop(Transform root, string prefab, QuakeRoute.Spot at, float scale = 1f)
     {
         var asset = AssetDatabase.LoadAssetAtPath<GameObject>(Props + prefab + ".prefab");
-        if (asset == null) { Debug.LogWarning("QuakeStreet: there is no " + prefab + "."); return; }
+        if (asset == null) { Debug.LogWarning("QuakeStreet: there is no " + prefab + "."); return null; }
         var t = Put(root, prefab, at);
-        if (t == null) return;
+        if (t == null) return null;
         var go = (GameObject)PrefabUtility.InstantiatePrefab(asset, t);
         go.transform.localScale *= scale;
+        return t;
     }
 
     /// <summary>
@@ -90,6 +92,7 @@ public static class QuakeStreet
         QuakeProps.Mats(medical, new Vector3(4.4f, 0f, -1.6f), 0f, QuakeProps.Green);
         QuakeProps.Jugs(medical, new Vector3(-6.4f, 0f, -1.2f), 0f);
         QuakeProps.Sign(medical, new Vector3(6.9f, 0f, -0.4f), -12f, "FIELD MEDICAL STATION", QuakeProps.Red);
+        foreach (Transform t in medical) site.StepUp(t);
 
         var field = Put(root, "Evacuation Area", QuakeRoute.Places["Place_Field"]);
         QuakeProps.Sign(field, new Vector3(-4.4f, 0f, 1.6f), 14f, "EVACUATION AREA", QuakeProps.Green);
@@ -115,7 +118,7 @@ public static class QuakeStreet
     }
 
     /// <summary>Who the neighbours are: nobody in orange, which is kept for residents and rescuers, and no resident twice.</summary>
-    internal static readonly string[] Folk = { "C16", "C26", "C09", "C47", "C27", "C30", "C08", "C48", "C03", "C50", "C07" };
+    internal static readonly string[] Folk = { "C16", "C26", "C09", "C47", "C27", "C30", "C08", "C48", "C03", "C50", "C07", "C18" };
     static int folk;
 
     internal static void Seated(Transform on, string id, Vector3 at, float yaw)
@@ -164,7 +167,9 @@ public static class QuakeStreet
         foreach (var (at, yaw) in new[] { (C(19.6f, 2.8f, 90f), -6f) })
         {
             var t = Put(root, "Barrier", at);
-            if (t != null) QuakeStaging.Model(RoadKit + "Props/Barrier_Sawhorse.glb", t, Vector3.zero, yaw, true);
+            if (t == null) continue;
+            site.StepUp(t);
+            QuakeStaging.Model(RoadKit + "Props/Barrier_Sawhorse.glb", t, Vector3.zero, yaw, true);
         }
     }
 
@@ -175,7 +180,12 @@ public static class QuakeStreet
         // Rubble at the feet of the houses, off the carriageway, and sheets that slid off the roofs.
         int i = 0;
         foreach (var at in Along(30f, 34f, -0.5f, 5f)) if (at.way == Way.Loop) Prop(root, i % 2 == 0 ? "Concrete_Rubble_A" : "Concrete_Rubble_B", at, 0.6f + i++ % 3 * 0.12f);      // the school's street has no room for it
-        foreach (var at in Along(46f, 41f, -0.5f, 5f)) Prop(root, "RoofSheet_" + (i++ % 8 + 1).ToString("00"), at);
+        foreach (var at in Along(46f, 41f, -0.5f, 5f))
+        {
+            // Lengthwise on the sidewalk: turned any other way they reach over the kerb, and hang there.
+            var sheet = Prop(root, "RoofSheet_" + (i++ % 8 + 1).ToString("00"), new Spot(at.way, at.s, at.side, 80f + at.turn % 21f));
+            if (sheet != null) site.StepUp(sheet);
+        }
         Prop(root, "Concrete_BlockStack_Half", L(201.2f, -9.4f, 25f));
         Prop(root, "Concrete_BlockStack_Low", L(450f, -11f, 70f));
 
@@ -186,9 +196,15 @@ public static class QuakeStreet
         if (bags != null) QuakeProps.Belongings(bags, Vector3.zero, 20f);
 
         // A jeepney with a wall down on its back.
-        Prop(root, "Jeepney_jeepney_1_standard_stretched", L(236f, 2.9f, 90f));
+        var jeepney = Prop(root, "Jeepney_jeepney_1_standard_stretched", L(236f, 2.9f, 90f));
+        float level = jeepney != null ? jeepney.position.y : 0f;
+        if (jeepney != null) site.OnWheels(jeepney);
         var wall = Put(root, "Wall on the jeepney", L(238.1f, 3.6f, 84f));
-        if (wall != null) QuakeStaging.BlockWall(wall, new Vector3(3.2f, 1.9f, 0.15f), new Vector3(0f, 1.75f, 0f), Quaternion.Euler(-58f, 0f, 0f), 9);
+        if (wall != null)
+        {
+            if (jeepney != null) wall.position += Vector3.up * (jeepney.position.y - level);
+            QuakeStaging.BlockWall(wall, new Vector3(3.2f, 1.9f, 0.15f), new Vector3(0f, 1.75f, 0f), Quaternion.Euler(-58f, 0f, 0f), 9);
+        }
         var tricycle = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Cutscenes/Intro/Prefabs/Prop_Tricycle.prefab");
         var stopped = Put(root, "Stopped tricycle", L(498f, -2.4f, 80f));
         if (tricycle != null && stopped != null) PrefabUtility.InstantiatePrefab(tricycle, stopped);

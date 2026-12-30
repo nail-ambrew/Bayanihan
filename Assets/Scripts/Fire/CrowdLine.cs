@@ -43,6 +43,7 @@ public class CrowdLine : Obstacle
     void Assign()
     {
         Assigned = true;
+        tanod.Beckons = false;
         QuakeSounds.At(QuakeSound.Whistle, tanod.transform.position + Vector3.up * 1.6f, 0.8f, 60f);
         LandMission.Instance.SetStatus("Tanod: \"Atras po tayo! Behind the rope, everybody.\"", 4f);
         for (int i = 0; i < crowd.Length; i++) crowd[i].GoTo(back[i].position, 1.8f);

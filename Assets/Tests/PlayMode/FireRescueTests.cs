@@ -81,6 +81,22 @@ public class FireRescueTests
     }
 
     [UnityTest]
+    [Timeout(120000)]
+    public IEnumerator Ana_does_not_run_for_Bimbo_once_he_is_out()
+    {
+        Case("bimbo").Survivor.TakeIntoCare();
+        yield return null;
+        yield return null;
+        Assert.IsNull(Restless.For("ana"), "nothing keeps her from coming along");
+        var restless = Restless.All.Single();
+        Time.timeScale = 4f;
+        yield return WaitSeconds(restless.every * 0.5f + 3f);
+        Assert.AreEqual(0, restless.Dashes);
+        restless.Stop();
+        Assert.IsFalse((LandMission.Instance.Status ?? "").Contains(restless.tells), "she does not tell where he is any more");
+    }
+
+    [UnityTest]
     [Timeout(200000)]
     public IEnumerator Bimbo_is_only_found_by_looking_under_the_bed_and_comes_along_once_he_is_calm()
     {
@@ -145,9 +161,54 @@ public class FireRescueTests
         Assert.IsTrue(bot.Did, Log);
         Assert.AreSame(helper, Case("toto").With);
         Time.timeScale = 3f;
+        Case("pacing").Survivor.Discovered = false;         // seen in passing, perhaps
         yield return WaitUntil(() => Case("toto").Record.IsSafe, 90f, "him to be taken to the hall" + Log);
+        yield return WaitUntil(() => (LandMission.Instance.Status ?? "").Contains("Nasaan si Lola Pacing?"), 3f, "a teenager to ask for his elder with respect, not " + LandMission.Instance.Status);
         Assert.IsTrue(LandMission.Instance.Decisions.helped.Any(h => h.StartsWith("The volunteer")));
         yield return WaitUntil(() => helper.Now == Helpers.Job.None, 5f, "the volunteer to be free again");
+    }
+
+    [UnityTest]
+    [Timeout(120000)]
+    public IEnumerator The_volunteer_still_comes_when_a_vehicle_made_him_step_aside()
+    {
+        var helper = Helpers.All.Single();
+        Time.timeScale = 8f;
+        yield return WaitUntil(() => !helper.first.Arrived, 30f, "the volunteer to set off");
+        Time.timeScale = 1f;
+        yield return WaitSeconds(0.5f);
+        Assert.IsFalse(helper.IsHere);
+        helper.first.MakeWay(QuakeBot.Vehicle(VehicleKind.FireTruck).transform);
+        Time.timeScale = 4f;
+        yield return WaitUntil(() => helper.IsHere, 40f, "him to come");
+        Assert.Less(Vector3.ProjectOnPlane(helper.first.transform.position - helper.standsAt.position, Vector3.up).magnitude, 1.1f, "he stopped where he stepped aside");
+    }
+
+    [UnityTest]
+    [Timeout(200000)]
+    public IEnumerator Rico_set_down_in_the_street_can_be_taken_on_when_his_home_flares_up_again()
+    {
+        var home = Fire.units[0];
+        home.Douse(home.knockSeconds);
+        Assert.IsTrue(home.Smouldering, "at " + home.Heat);
+        var rico = Case("rico");
+        yield return Stand(rico.transform.position + home.transform.right * -0.8f);
+        yield return bot.CheckAndTag(rico);
+        yield return bot.Do("carry Rico", () => rico.State == LandCase.Step.InArms);
+        Assert.IsTrue(bot.Did, Log);
+        yield return bot.WalkTo(() => Front(0, 4f), 0.5f, "the street", null, 25f);
+        yield return bot.Do("set Rico down", () => LandMission.Instance.Burden == null);
+        Assert.IsTrue(bot.Did, Log);
+        home.Flare();
+        Assert.IsTrue(home.Burning);
+        Assert.IsNotNull(Obstacle.Holding("rico"), "his home burns again");
+        Assert.IsNull(rico.HeldBy, "but he is not in it");
+        var fetch = LandMission.JobsFor(VehicleKind.Ambulance, Me.transform.position).Single(j => j.text == "fetch Rico");
+        Assert.IsNull(fetch.before, "and the ambulance need not wait for the fire truck");
+        yield return bot.Do("treat", () => rico.Survivor.Treated);
+        Assert.IsTrue(bot.Did, Log);
+        yield return bot.Do("carry Rico", () => rico.State == LandCase.Step.InArms);
+        Assert.IsTrue(bot.Did, Log);
     }
 
     [UnityTest]
@@ -175,6 +236,13 @@ public class FireRescueTests
         yield return WaitSeconds(0.3f);
         yield return bot.Load("rico");
         Assert.AreEqual(LandCase.Step.Loaded, rico.State, Log);
+        yield return bot.GetIn(VehicleKind.Ambulance);
+        EarthquakeMissionTests.Put(ambulance, Hall.transform.position + Hall.transform.forward * 5f, Hall.transform.right);
+        yield return WaitSeconds(0.3f);
+        yield return bot.Do("hand over Rico", () => rico.State != LandCase.Step.Loaded);
+        yield return WaitUntil(() => rico.State == LandCase.Step.Safe, 40f, "the staff to carry him in" + Log);
+        yield return WaitSeconds(0.5f);
+        Assert.Less(Mathf.Abs(rico.Middle.y - Hall.inside.position.y), 0.4f, "he lies on the mat, not in the air");
     }
 
     [UnityTest]
@@ -309,6 +377,7 @@ public class FireRescueTests
         yield return bot.Do("assign the tanod", () => crowd.Assigned);
         Assert.IsTrue(bot.Did, Log);
         Assert.IsTrue(crowd.rope.activeSelf);
+        Assert.IsFalse(crowd.tanod.Beckons, "he has what he waved for");
         Assert.IsTrue(Restless.All.All(r => r.Held));
         Time.timeScale = 4f;
         yield return WaitUntil(() => crowd.crowd.Select((n, i) => Vector3.Distance(n.transform.position, crowd.back[i].position)).All(d => d < 1.6f), 40f, "all of them behind the rope");

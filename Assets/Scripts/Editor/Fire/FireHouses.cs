@@ -114,18 +114,10 @@ public static class FireHouses
 
     static Vector2 Flat(Vector3 p) => new Vector2(p.x, p.z);
 
-    static Bounds Bounds(Transform t)
-    {
-        var r = t.GetComponentsInChildren<Renderer>();
-        var b = r.Length > 0 ? r[0].bounds : new Bounds(t.position, Vector3.zero);
-        foreach (var x in r) b.Encapsulate(x.bounds);
-        return b;
-    }
-
     /// <summary>Any corner of it on protected ground.</summary>
     static bool Touches(Site site, Transform house)
     {
-        var b = Bounds(house);
+        var b = EarthquakeSceneBuilder.BoundsOf(house);
         return new[] { b.min, b.max, new Vector3(b.min.x, 0f, b.max.z), new Vector3(b.max.x, 0f, b.min.z), b.center }.Any(p => site.Protected(Flat(p)));
     }
 
@@ -173,10 +165,7 @@ public static class FireHouses
     /// <summary>Takes a house of the map out with the props that stand on it or lean on it, as <see cref="RowBuilder"/> does.</summary>
     static void Remove(Site site, Transform house)
     {
-        var b = Bounds(house);
-        b.Expand(new Vector3(1.6f, 2f, 1.6f));
-        if (site.map.Find(PropBuilder.GroupName) is Transform props)
-            foreach (var t in props.Cast<Transform>().SelectMany(g => g.Cast<Transform>()).Where(t => b.Contains(t.position)).ToList()) Object.DestroyImmediate(t.gameObject);
+        foreach (var t in site.HeldUp(house)) Object.DestroyImmediate(t.gameObject);
         Object.DestroyImmediate(house.gameObject);
     }
 

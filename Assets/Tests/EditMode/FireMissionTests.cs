@@ -180,6 +180,33 @@ public class FireMissionTests
     }
 
     [Test]
+    public void Places_are_on_the_sidewalk_and_the_ambulance_is_clear_of_Macaria()
+    {
+        var scene = EditorSceneManager.OpenScene(FireRoute.Plan.scenePath, OpenSceneMode.Additive);
+        try
+        {
+            Physics.SyncTransforms();
+            var all = scene.GetRootGameObjects().SelectMany(r => r.GetComponentsInChildren<Transform>(true)).ToArray();
+            var crowd = all.SelectMany(t => t.GetComponents<CrowdLine>()).Single();
+            var places = crowd.rope.transform.Cast<Transform>().Concat(crowd.back)
+                .Append(all.Single(t => t.name == "Hydrant" && t.parent != null && t.parent.name == "Quake Places"))
+                .Append(all.SelectMany(t => t.GetComponents<Restless>()).Single().door)
+                .Append(all.SelectMany(t => t.GetComponents<HeatingWall>()).Single().comeOutTo);
+            foreach (var t in places) Assert.AreEqual(0f, EarthquakeMissionTests.Underfoot(t, t.position), 0.05f, t.parent.name + "/" + t.name);
+
+            var layout = Resources.Load<BarangayLayout>("Layouts/MabuhayCarmona");
+            var hull = all.SelectMany(t => t.GetComponents<RescueVehicle>()).Single(v => v.kind == VehicleKind.Ambulance).hull;
+            foreach (float x in new[] { -0.5f, 0.5f })
+                foreach (float z in new[] { -0.5f, 0.5f })
+                {
+                    Vector3 corner = hull.transform.TransformPoint(hull.center + new Vector3(hull.size.x * x, 0f, hull.size.z * z));
+                    Assert.IsNull(OutputAssetImporter.ProtectedZone(layout, new Vector2(corner.x, corner.z)), "the parked ambulance reaches into protected ground");
+                }
+        }
+        finally { EditorSceneManager.CloseScene(scene, true); }
+    }
+
+    [Test]
     public void Every_place_that_needs_water_is_in_reach_of_the_best_parking()
     {
         var scene = EditorSceneManager.OpenScene(FireRoute.Plan.scenePath, OpenSceneMode.Additive);

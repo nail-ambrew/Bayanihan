@@ -84,8 +84,39 @@ public static class EarthquakeSceneBuilder
         /// <summary>Onto what is underfoot: the road and the sidewalks lie above the ground a place is on, and people sank into them.</summary>
         public void StepUp(Transform t)
         {
-            if (Physics.Raycast(t.position + Vector3.up * 0.6f, Vector3.down, out var hit, 0.75f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore) && hit.normal.y > 0.7f)
-                t.position = hit.point;
+            foreach (var hit in Physics.RaycastAll(t.position + Vector3.up * 0.6f, Vector3.down, 1.05f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore).OrderBy(h => h.distance))
+            {
+                if (hit.transform.IsChildOf(t)) continue;       // solid things lifted themselves onto their own top
+                if (hit.normal.y > 0.7f) t.position = hit.point;
+                return;
+            }
+        }
+
+        /// <summary>
+        /// A parked vehicle onto its four wheels, leaning as the road and the kerb do. The flood hid that they stand level, with some
+        /// wheels in the road.
+        /// </summary>
+        public void OnWheels(Transform car)
+        {
+            car.rotation = Quaternion.Euler(0f, car.eulerAngles.y, 0f);
+            var turn = car.rotation;
+            car.rotation = Quaternion.identity;
+            var b = BoundsOf(car);
+            b.center -= car.position;
+            car.rotation = turn;
+            // Left and right at the back, then at the front.
+            var ground = new Vector3[4];
+            for (int i = 0; i < 4; i++)
+            {
+                Vector3 wheel = car.position + turn * new Vector3(b.center.x + (i % 2 * 2 - 1) * b.extents.x * 0.75f, 0f, b.center.z + (i / 2 * 2 - 1) * b.extents.z * 0.6f);
+                var under = Physics.RaycastAll(wheel + Vector3.up * 1.5f, Vector3.down, 3f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore).Where(h => !h.transform.IsChildOf(car) && h.normal.y > 0.7f).ToList();
+                if (under.Count == 0) return;
+                ground[i] = under.OrderBy(h => h.distance).First().point;
+            }
+            Vector3 ahead = ground[2] + ground[3] - ground[0] - ground[1], right = ground[1] + ground[3] - ground[0] - ground[2];
+            car.rotation = Quaternion.LookRotation(ahead, Vector3.Cross(ahead, right));
+            car.position = (ground[0] + ground[1] + ground[2] + ground[3]) * 0.25f - car.rotation * new Vector3(b.center.x, b.min.y, b.center.z);
+            if (PrefabUtility.IsPartOfPrefabInstance(car)) PrefabUtility.RecordPrefabInstancePropertyModifications(car);
         }
 
         /// <summary>Metres to the nearest point of the mission's route.</summary>
@@ -101,6 +132,27 @@ public static class EarthquakeSceneBuilder
         }
 
         public bool Protected(Vector2 p) => OutputAssetImporter.ProtectedZone(layout, p) != null;
+
+        /// <summary>
+        /// The map's props on a house and against it, as <see cref="RowBuilder"/> finds them (and what is as near on the house next to
+        /// it): whoever takes the house away has to see to them.
+        /// </summary>
+        internal List<Transform> HeldUp(Transform house)
+        {
+            var b = BoundsOf(house);
+            b.Expand(new Vector3(1.6f, 2f, 1.6f));
+            return map.Find(PropBuilder.GroupName) is Transform props
+                ? props.Cast<Transform>().SelectMany(g => g.Cast<Transform>()).Where(t => b.Contains(t.position)).ToList() : new List<Transform>();
+        }
+    }
+
+    /// <summary>The box round all that is drawn of it, along the world's axes.</summary>
+    internal static Bounds BoundsOf(Transform t)
+    {
+        var r = t.GetComponentsInChildren<Renderer>();
+        var b = r.Length > 0 ? r[0].bounds : new Bounds(t.position, Vector3.zero);
+        foreach (var x in r) b.Encapsulate(x.bounds);
+        return b;
     }
 
     /// <summary>Builds the scene and saves it. No dialogs. The answer says what was done, or why nothing was.</summary>
@@ -244,11 +296,18 @@ public static class EarthquakeSceneBuilder
         return m;
     }
 
-    /// <summary>The raised sidewalks are only drawn on the flood map, where they lie under water. Here people walk on them.</summary>
+    /// <summary>
+    /// The raised sidewalks are only drawn on the flood map, where they lie under water. Here people walk on them, and the parked
+    /// jeepneys are seen down to their wheels.
+    /// </summary>
     internal static void Kerbs(Site site)
     {
         foreach (var f in site.map.GetComponentsInChildren<MeshFilter>(true))
             if (f.name.StartsWith("Sidewalks ") && f.GetComponent<Collider>() == null) f.gameObject.AddComponent<MeshCollider>().sharedMesh = f.sharedMesh;
+        Physics.SyncTransforms();
+        if (site.map.Find(PropBuilder.GroupName + "/Jeepneys") is Transform parked)
+            foreach (Transform car in parked)
+                if (!site.Protected(new Vector2(car.position.x, car.position.z))) site.OnWheels(car);
         Physics.SyncTransforms();
     }
 
@@ -478,6 +537,7 @@ public static class EarthquakeSceneBuilder
         }
 
         int gone = 0;
+        List<Vector2> taken = new List<Vector2>(), stand = new List<Vector2>();       // the middles of the houses
         var loose = new List<Transform>();
         foreach (var name in new[] { MapGroups.Residential, MapGroups.Commercial })
             if (site.map.Find(name) is Transform g) loose.AddRange(g.Cast<Transform>().Where(t => t.name.StartsWith("House ")));
@@ -491,12 +551,23 @@ public static class EarthquakeSceneBuilder
             var b = r[0].bounds;
             foreach (var x in r) b.Encapsulate(x.bounds);
             var at = new Vector2(b.center.x, b.center.z);
-            if (!InLot(at, 0f) || site.Protected(at)) continue;
+            bool takes = InLot(at, 0f) && !site.Protected(at);
+            if (t.name.StartsWith("House ")) (takes ? taken : stand).Add(at);
+            if (!takes) continue;
             Object.DestroyImmediate(t.gameObject);
             gone++;
         }
 
-        Mesh Cut(Mesh from, Transform on, string name, float grow)
+        // Of two houses side by side, one taken and one not, each plinth goes with its own. (The strip of the aftershock's wall takes no
+        // house: there the plinth is cut on purpose.)
+        bool StillStoodOn(Vector2 p)
+        {
+            float Nearest(List<Vector2> houses) => houses.Count > 0 ? houses.Min(h => (h - p).magnitude) : float.MaxValue;
+            float own = Nearest(stand), other = Nearest(taken);
+            return own < 6f && own < other && other < 15f;
+        }
+
+        Mesh Cut(Mesh from, Transform on, string name, float grow, bool plinth)
         {
             var v = from.vertices;
             var world = v.Select(p => on.TransformPoint(p)).ToArray();
@@ -509,7 +580,8 @@ public static class EarthquakeSceneBuilder
                 for (int k = 0; k < tri.Length; k += 3)
                 {
                     Vector3 m = (world[tri[k]] + world[tri[k + 1]] + world[tri[k + 2]]) / 3f;
-                    if (!InLot(new Vector2(m.x, m.z), grow)) keep.AddRange(new[] { tri[k], tri[k + 1], tri[k + 2] });
+                    var p = new Vector2(m.x, m.z);
+                    if (!InLot(p, grow) || plinth && StillStoodOn(p)) keep.AddRange(new[] { tri[k], tri[k + 1], tri[k + 2] });
                 }
                 before += tri.Length;
                 after += keep.Count;
@@ -534,9 +606,10 @@ public static class EarthquakeSceneBuilder
             var t = merged[i];
             string name = "Cut_" + i + "_" + t.name.Replace(' ', '_').Replace(',', '_');
             // A plinth is two large triangles, so it goes whole.
-            float grow = plinths != null && t.transform.IsChildOf(plinths) ? 2.5f : 0.2f;
-            t.sharedMesh = Cut(t.sharedMesh, t.transform, name, grow);
-            foreach (var c in t.GetComponents<MeshCollider>()) c.sharedMesh = Cut(c.sharedMesh, t.transform, name + "_Solid", grow);
+            bool plinth = plinths != null && t.transform.IsChildOf(plinths);
+            float grow = plinth ? 2.5f : 0.2f;
+            t.sharedMesh = Cut(t.sharedMesh, t.transform, name, grow, plinth);
+            foreach (var c in t.GetComponents<MeshCollider>()) c.sharedMesh = Cut(c.sharedMesh, t.transform, name + "_Solid", grow, plinth);
         }
         site.notes.Add(gone + " houses, plants and props taken off the mission's lots.");
     }

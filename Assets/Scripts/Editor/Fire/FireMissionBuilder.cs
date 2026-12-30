@@ -117,7 +117,7 @@ public static class FireMissionBuilder
         // On screen only: nobody has recorded them yet (Docs/Systems/Fire Mission.md, placeholders).
         Of("ana").call = "Ang anak ko! Bimbo is still inside!";
         Of("pacing").call = "Tulong! The door won't open!";
-        Of("toto").call = "Kuya, dito! I burned my hand.";
+        Of("toto").call = "Ate, dito! I burned my hand.";
         Of("liza").call = "There's a wire over my door! Natatakot ako!";
         Of("celso").call = "Dito sa likod! The tank is hissing!";
         Of("joan").call = "Ang init ng pader! My wall is burning hot!";

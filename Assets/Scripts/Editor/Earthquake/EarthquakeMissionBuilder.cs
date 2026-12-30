@@ -48,7 +48,7 @@ public static class EarthquakeMissionBuilder
             "A tree and a live line block R. Capanayan Street. Only the Radyo can have the power cut.",
             "A man is pinned under a wall past the San Jose bridge. Set the Kalso before the tractor lifts it.",
             "No gas mains reported.",
-            "Expect an aftershock. Stop, and hold on."
+            "Expect an aftershock. Go to open ground, get down and cover your head. In a vehicle, stop and stay inside."
         };
 
         d.objectives = new[]

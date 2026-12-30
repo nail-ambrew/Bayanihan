@@ -102,6 +102,8 @@ public class LandCase : MonoBehaviour
     public bool Lies { get; private set; }
     /// <summary>Where vehicles and falling pieces must not go.</summary>
     public bool IsOnTheStreet => isActiveAndEnabled && Carrier == null && State != Step.Loaded && State != Step.Safe;
+    /// <summary>What they are shut in, pinned or cut off by, or null. Whoever has been taken out once stays out, even set down on the street while their home flares up.</summary>
+    public Obstacle HeldBy => Survivor.InCare ? null : Obstacle.Holding(id);
     /// <summary>The neighbours who have them just now, or null.</summary>
     public Helpers With
     {
@@ -217,7 +219,7 @@ public class LandCase : MonoBehaviour
     {
         a = default;
         if (State != Step.Waiting || Carrier != null || HidingPlaces.Conceals(id)) return false;
-        var held = Obstacle.Holding(id);
+        var held = HeldBy;
         bool shut = held != null && held.shutsThemIn;
         if (shut && !held.Known) return false;          // a door like any other, until somebody answers from behind it
         Vector3 at = shut ? held.StandAt : Middle;
@@ -538,6 +540,9 @@ public class LandCase : MonoBehaviour
         Stand();
         Lies = false;
         Go(Step.GoingIn);
+        // A few steps to a place of their own, so that nobody stands in somebody else at the tailgate; not long enough to matter.
+        cameOutOf = from;
+        inBy = Time.time + 10f;
         if (Survivor.Injured && anim != null) anim.Overlays |= PoseOverlay.Limp;
         Walk(true);
     }
@@ -711,6 +716,37 @@ public class LandCase : MonoBehaviour
     }
 
     float inBy, makingWayUntil;
+    RescueVehicle cameOutOf;
+
+    /// <summary>The next point of the way round a vehicle: one that is being driven makes no hole in the NavMesh.</summary>
+    static Vector3 Round(RescueVehicle v, Vector3 from, Vector3 to)
+    {
+        if (v == null) return to;
+        Vector3 half = v.hull.size * 0.5f;
+        // Whoever stands closer than that to its side, or has to, must still get away from it.
+        float clear = 0.7f * Mathf.Min(0.5f, v.DistanceTo(from), v.DistanceTo(to));
+        var box = new Bounds(Vector3.zero, new Vector3(half.x + clear, 1f, half.z + clear) * 2f);
+        Vector3 Local(Vector3 world) { Vector3 p = v.transform.InverseTransformPoint(world) - v.hull.center; p.y = 0f; return p; }
+        bool Free(Vector3 a, Vector3 b) { Vector3 d = b - a; return d.sqrMagnitude < 0.0001f || !box.IntersectRay(new Ray(a, d), out float at) || at > d.magnitude; }
+
+        Vector3 me = Local(from), goal = Local(to), best = goal;
+        if (Free(me, goal)) return to;
+        float least = float.MaxValue;
+        for (int i = 0; i < 4; i++)
+        {
+            var corner = new Vector3((half.x + 0.6f) * (i % 2 == 0 ? 1f : -1f), 0f, (half.z + 0.6f) * (i < 2 ? 1f : -1f));
+            if (!Free(me, corner)) continue;
+            // A corner from which the place is still hidden is only good for getting to one of the others.
+            float far = (corner - me).magnitude + (goal - corner).magnitude + (Free(corner, goal) ? 0f : 100f);
+            if (far >= least) continue;
+            least = far;
+            best = corner;
+        }
+        if (least == float.MaxValue) return to;
+        Vector3 next = v.transform.TransformPoint(best + v.hull.center);
+        next.y = from.y;
+        return next;
+    }
 
     void WalkIn()
     {
@@ -718,10 +754,11 @@ public class LandCase : MonoBehaviour
         bool late = Time.time > inBy;
         if (!late && (agent == null || !agent.isOnNavMesh)) { Walk(true); return; }
         if (!late) agent.speed = Aftershock.Shaking ? 0.6f : (anim != null && (anim.Overlays & PoseOverlay.Limp) != 0) ? 1.3f : 2.3f;
-        if (!late && Time.time >= nextPlanAt) { nextPlanAt = Time.time + 1f; agent.SetDestination(spot.position); }
+        Vector3 next = Round(cameOutOf, transform.position, spot.position);
+        if (!late && Time.time >= nextPlanAt) { nextPlanAt = Time.time + (cameOutOf != null ? 0.2f : 1f); agent.SetDestination(next); }
         Vector3 d = transform.position - spot.position;
         d.y = 0f;
-        bool there = late || d.sqrMagnitude < 0.8f * 0.8f || (d.sqrMagnitude < 9f && !agent.pathPending && agent.hasPath && agent.velocity.sqrMagnitude < 0.01f && agent.remainingDistance < 0.6f);
+        bool there = late || d.sqrMagnitude < 0.8f * 0.8f || (next == spot.position && d.sqrMagnitude < 9f && !agent.pathPending && agent.hasPath && agent.velocity.sqrMagnitude < 0.01f && agent.remainingDistance < 0.6f);
         if (!there) return;
         Walk(false);
         Go(Step.HandedOver);
@@ -822,6 +859,7 @@ public class LandCase : MonoBehaviour
             yield return null;
         }
         Destroy(stretcher.gameObject);
+        StretcherProp.LayDown(transform, anim, to, way);        // off it, onto the mat
         foreach (var n in new[] { front, back })
         {
             n.Working = false;

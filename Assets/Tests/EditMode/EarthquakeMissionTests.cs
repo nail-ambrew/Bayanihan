@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using NUnit.Framework;
+using UnityEditor.SceneManagement;
 using UnityEngine;
 
 /// <summary>Earthquake Mission 1's data, held to the team's design (Docs/Systems/Earthquake Mission.md), and the
@@ -34,6 +35,59 @@ public class EarthquakeMissionTests
             Assert.AreNotEqual(r.signs[4], r.signs[7], r.id);
             Assert.AreNotEqual(r.signs[5], r.signs[8], r.id);
         }
+    }
+
+    /// <summary>Looks at the built scene, beside whatever is open.</summary>
+    static void InTheScene(System.Action<Transform[]> look)
+    {
+        var scene = EditorSceneManager.OpenScene(QuakeRoute.Plan.scenePath, OpenSceneMode.Additive);
+        try
+        {
+            Physics.SyncTransforms();
+            look(scene.GetRootGameObjects().SelectMany(r => r.GetComponentsInChildren<Transform>(true)).ToArray());
+        }
+        finally { EditorSceneManager.CloseScene(scene, true); }
+    }
+
+    /// <summary>How far the nearest ground lies over (plus) or under a place, not counting what stands there itself.</summary>
+    internal static float Underfoot(Transform t, Vector3 at) =>
+        Physics.RaycastAll(at + Vector3.up * 0.6f, Vector3.down, 3f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)
+            .Where(h => h.collider.gameObject.scene == t.gameObject.scene && !h.transform.IsChildOf(t)).Select(h => h.point.y - at.y).DefaultIfEmpty(float.NegativeInfinity).Max();
+
+    [Test]
+    public void Nobody_stands_in_the_scene_twice() => InTheScene(all =>
+    {
+        var people = all.SelectMany(t => t.GetComponents<Neighbour>()).Select(n => n.characterId).Concat(all.SelectMany(t => t.GetComponents<Partner>()).Select(p => p.characterId))
+            .Concat(Quake().residents.Select(r => r.characterId)).Where(id => !string.IsNullOrEmpty(id));
+        CollectionAssert.IsEmpty(people.GroupBy(id => id).Where(g => g.Count() > 1).Select(g => g.Key));
+    });
+
+    [Test]
+    public void Nothing_at_the_ruins_and_the_camps_floats_or_is_buried() => InTheScene(all =>
+    {
+        var ruins = all.Single(t => t.name == "Ruins" && t.parent == null).Cast<Transform>().Select(r => r.position).ToArray();
+        // Within the walls of a ruin, whose roof and walls are not those the prop was put on.
+        var props = all.Where(t => t.parent != null && t.parent.name is "Buckets" or "Roof sheets").Where(t => ruins.Any(r => Vector3.ProjectOnPlane(r - t.position, Vector3.up).magnitude < 2.5f)).ToArray();
+        CollectionAssert.IsEmpty(props.Where(p => QuakeRuins.On(p) == null).Select(p => p.name + " " + p.position), "nothing holds them");
+
+        var camps = all.Where(t => t.parent != null && t.parent.name is "Field Medical Station" or "Evacuation Area")
+            .Concat(all.SelectMany(t => t.GetComponents<HandoverPoint>()).Where(h => h.staysInSight).Select(h => h.inside)).ToArray();
+        Assert.Greater(camps.Length, 15);
+        foreach (var t in camps) Assert.AreEqual(0f, Underfoot(t, t.position), 0.05f, t.parent.name + "/" + t.name + " at " + t.position);
+
+        var parked = all.Where(t => t.parent != null && t.parent.name == "Jeepneys").ToArray();
+        Assert.IsNotEmpty(parked);
+        foreach (var car in parked)
+            foreach (var wheel in new[] { new Vector3(-0.7f, 0f, -1.3f), new Vector3(0.7f, 0f, -1.3f), new Vector3(-0.7f, 0f, 1.3f), new Vector3(0.7f, 0f, 1.3f) })
+                Assert.AreEqual(0f, Underfoot(car, car.TransformPoint(wheel)), 0.2f, car.name + " at " + car.position);
+    });
+
+    [Test]
+    public void The_advice_for_the_aftershock_is_what_the_game_wants()
+    {
+        string advice = Quake().reports.Single(r => r.Contains("aftershock"));
+        StringAssert.Contains("open ground", advice);
+        StringAssert.Contains("cover your head", advice);
     }
 
     [Test]

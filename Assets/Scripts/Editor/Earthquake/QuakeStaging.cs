@@ -49,6 +49,7 @@ public static class QuakeStaging
             var v = (GameObject)PrefabUtility.InstantiatePrefab(VehicleImporter.Prefab(name), vehicles);
             v.transform.SetPositionAndRotation(Place("Park_" + name).position, Place("Park_" + name).rotation);
         }
+        site.StepUp(Place("Hydrant"));          // it stood a third of its height in the sidewalk
         Model(RoadKit + "Props/FireHydrant.glb", Place("Hydrant"), Vector3.zero, 0f, true);
         return land;
     }
@@ -71,6 +72,7 @@ public static class QuakeStaging
         medical.staysInSight = true;
         medical.inside = EarthquakeSceneBuilder.New("Mats", medical.transform);
         medical.inside.localPosition = new Vector3(0f, 0f, -4.6f);
+        site.StepUp(medical.inside);              // the lawn lies higher than the sidewalk's edge: the patients sank into it
         medical.vehicleRange = 10f;
         medical.staff = new[] { Staff(medical.transform, "C21", new Vector3(-2.6f, 0f, -0.6f)), Staff(medical.transform, "C41", new Vector3(2.6f, 0f, -0.6f)) };
 
@@ -79,6 +81,7 @@ public static class QuakeStaging
         field.vehicleRange = 13f;                 // it lies back from the street
         field.inside = EarthquakeSceneBuilder.New("Mats", field.transform);
         field.inside.localPosition = new Vector3(0f, 0f, -4.5f);
+        site.StepUp(field.inside);
         field.staff = new[] { Staff(field.transform, "C40", new Vector3(-2.2f, 0f, 0.4f)), Staff(field.transform, "C45", new Vector3(2.4f, 0f, -0.4f)) };
 
         var exit = Point(place("Place_Exit"), Triage.Red, "the hospital crew", "HOSPITAL", 3);
@@ -215,6 +218,7 @@ public static class QuakeStaging
     {
         var t = EarthquakeSceneBuilder.New("Come out to", of);
         site.Place(t, at);
+        site.StepUp(t);
         return t;
     }
 

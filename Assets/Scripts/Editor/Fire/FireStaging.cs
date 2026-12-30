@@ -143,6 +143,7 @@ public static class FireStaging
         ana.tells = "\"Ang anak ko! He is in the back room. He hides when he is scared!\"";
         ana.door = EarthquakeSceneBuilder.New("Door", ana.transform);
         site.Place(ana.door, FireRoute.InRow(-0.7f, -1.3f));
+        site.StepUp(ana.door);
 
         var hiding = EarthquakeSceneBuilder.New("Hiding places", home.transform).gameObject.AddComponent<HidingPlaces>();
         hiding.holds = new[] { "bimbo" };
@@ -171,6 +172,7 @@ public static class FireStaging
         {
             var t = EarthquakeSceneBuilder.New(name, on);
             site.Place(t, at);
+            site.StepUp(t);
             return t;
         }
         var line = EarthquakeSceneBuilder.New("Crowd", root).gameObject.AddComponent<CrowdLine>();

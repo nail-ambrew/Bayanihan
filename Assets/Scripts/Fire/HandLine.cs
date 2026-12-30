@@ -130,7 +130,7 @@ public class HandLine : MonoBehaviour
 
     static bool SomebodyNear(Vector3 at)
     {
-        foreach (var c in LandCase.All) if (c.State == LandCase.Step.Waiting && Flat(c.Middle, at) < LandCase.Reach && Obstacle.Holding(c.id) == null) return true;
+        foreach (var c in LandCase.All) if (c.State == LandCase.Step.Waiting && Flat(c.Middle, at) < LandCase.Reach && c.HeldBy == null) return true;
         return false;
     }
 
@@ -220,7 +220,7 @@ public class HandLine : MonoBehaviour
     {
         // Out: they come along again. Another thing that burns in reach is theirs too.
         if (On == null || !On.WantsWater) On = WaterJet.Best(Mate.transform.position, Mate.transform.forward, throwsTo);
-        if (On == null) { PutDown(); Mission.SetStatus("Partner: \"Patay na!\" It is out. I'm with you.", 3f); return; }
+        if (On == null) { PutDown(); Mission.SetStatus("Partner: \"Patay na ang apoy!\" It is out. I'm with you.", 3f); return; }
         if (Flat(Me.transform.position, Mate.transform.position) > Mate.leash) { PutDown(); Mission.SetStatus("Your partner leaves the hose and comes after you.", 3f); return; }
         if (Mate.Vehicle != null || !Mate.Post.HasValue) { PutDown(); return; }
         Vector3 at = On.AimFrom(Mate.transform.position + Vector3.up), to = Vector3.ProjectOnPlane(at - Mate.transform.position, Vector3.up).normalized;

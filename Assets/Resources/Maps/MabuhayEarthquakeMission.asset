@@ -24,7 +24,8 @@ MonoBehaviour:
   - A man is pinned under a wall past the San Jose bridge. Set the Kalso before the
     tractor lifts it.
   - No gas mains reported.
-  - Expect an aftershock. Stop, and hold on.
+  - Expect an aftershock. Go to open ground, get down and cover your head. In a vehicle,
+    stop and stay inside.
   timeLimit: 1080
   stormIntensity: 0
   waterRisePerMinute: 0

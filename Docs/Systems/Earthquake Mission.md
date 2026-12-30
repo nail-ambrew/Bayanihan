@@ -42,7 +42,7 @@ The mission is data: `Assets/Resources/Maps/MabuhayEarthquakeMission.asset`, cho
 ## Controls
 
 The flood's buttons, and three for the tags (1, 2 and 3 on the keyboard), shown only while a tag is given. The big one is named after what it does at that moment, with its icon: RIDE, GET OUT, CHECK, TREAT, LEAD, HOLD, CARRY, KALSO,
-LOAD, RELEASE, HAND OVER, RESET, COVER, ASK, CLEAR. With nothing to do it is pale and says ACTION. Tap it, or hold it until the bar is full, as the prompt says. The names and icons are
+LOAD, RELEASE, HAND OVER, RESET, COVER, ASK, CLEAR. With nothing to do it is pale and says ACTION. Tap it, or hold it until the bar is full; on touch, a prompt that would only repeat the lit button is hidden. The names and icons are
 one table, `HudShortPrompt.Buttons`, matched on the action's text; a new action needs a line there. The joystick says WALK or DRIVE. In a vehicle the THROW button is HOSE (hold, and drag to
 aim) or LIFT (hold); on foot with nobody along it is CALL, and beside somebody just tagged CHECK. POWER CUT asks for the line to be cut. On the keyboard: E, T and C.
 
@@ -92,6 +92,8 @@ Everybody who is hurt is judged by the player. CHECK brings up three signs, one 
 its shape. The rule stands above them. Nothing names the right tag. Walking off leaves the check, and nothing is lost. Until they are moved, the THROW button says CHECK and the tag can be changed.
 Who is not hurt still gets GREEN at once.
 
+Whoever gets out on their feet walks round the vehicle to a place of their own at the station and is written down there, after 10 s at the latest wherever they are (`LandCase.WalkIn`).
+
 A wrong tag never harms anybody: the staff look again at the handover (8 s, `HandoverPoint.RecheckSeconds`), the bonus for that person is lost, and the report says what the signs were. The signs' words are in
 `EarthquakeMissionBuilder.Signs`; they follow the person's condition, so somebody who got worse shows it. The rule is a **simplified START**: no pulse, no counting, nothing of the version for children.
 
@@ -134,8 +136,8 @@ Three pairs stand by, in Espiritu Street, A. Laurora Street and the lane at the 
 - **Guide** somebody with a green tag to the evacuation area.
 - **Clear** light rubble by hand: the gate before Mila (`HandRubble`), 4 s instead of the crew's 10. What is taken away stays away.
 
-They have no training, so they say no near a live line, a fire, the wall on Dodong before it is on its blocks, and while the ground shakes ("Delikado diyan. After you, Kuya."). In the aftershock they get down and go on afterwards.
-If the way is blocked for 3 s they set the person down there, and the message, the marker and the roster say where. They make room for a vehicle. Asking costs nothing and scores nothing; the banner and the report thank them.
+They have no training, so they say no near a live line, a fire, the wall on Dodong before it is on its blocks, and while the ground shakes ("Delikado diyan. After you, Ate."). In the aftershock they get down and go on afterwards.
+If the way is blocked for 3 s, or the ambulance has filled up when they reach it, they set the person down there, and the message, the marker and the roster say where. They make room for a vehicle. Asking costs nothing and scores nothing; the banner and the report thank them.
 The mission can be finished without them (the bot plays it both ways).
 
 **With nothing to do** neighbours live a little (`Neighbour`, in the fire too). Who has no part in anything strolls: up to `roams` metres (4; 0 = stays) from their place, along the sidewalk or up to a friend, and

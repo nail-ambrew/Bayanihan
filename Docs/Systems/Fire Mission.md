@@ -10,7 +10,7 @@ It is the third mission on land's rules: read [[Earthquake Mission]] first. Only
 ## Where it is played
 
 A. Mapalad Street from the corner of Bagumbayan to its east end, and Bagumbayan as far as the hall. The crew starts at the fire station in the east, the ambulance
-stands at the hall. A footpath joins the row and the hall: 80 m on foot, 285 m by road. `FireRoute` holds every place as metres along a street and to its side.
+stands at the hall. A footpath joins the row and the hall: 80 m on foot, 285 m by road. `FireRoute` holds every place as metres along a street and to its side. It waits with two wheels over the kerb, so that all of it stays outside Macaria's 5 m.
 
 ## How it hangs together
 
@@ -40,7 +40,10 @@ stands at the hall. A footpath joins the row and the hall: 80 m on foot, 285 m b
 - **Smoke** makes the player crouch by themselves. Without the Maskara they turn back to outside the nearest door, and it counts against a clean run.
 - **A missing item** locks out everybody whose row in the prompt names it, and no one else. A test checks all four.
 - Water that lands within 3 m of the live line shocks. So does walking into it.
-- Whoever is registered asks for the one of their household nobody has found: the map then shows where to look.
+- Whoever is registered asks for the one of their household nobody has found: the map then shows where to look. A child or teenager says Lola or Lolo to an elder.
+- Whoever has been carried out once is not held again by their home flaring up (`LandCase.HeldBy`).
+- A roof that has given its warning stays up if the home is no longer burning when it would fall.
+- Ana stops running for the door once Bimbo is out, whoever stopped her.
 
 ## Rebuilding
 

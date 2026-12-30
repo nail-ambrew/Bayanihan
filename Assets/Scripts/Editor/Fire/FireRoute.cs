@@ -54,7 +54,8 @@ public static class FireRoute
         { "Start",          M(455f, -0.4f, 90f) },
         { "Start_Partner",  M(456.6f, -1.4f, 90f) },
         { "Park_FireTruck", M(447f, 1.5f, 90f) },
-        { "Park_Ambulance", B(125f, -1.5f, 90f) },
+        // Two wheels over the kerb: all of it stays outside the 5 m round Macaria, across the street.
+        { "Park_Ambulance", B(125f, -2.7f, 90f) },
         { "Row",            M(RowAt, RowFront) },
         { "Hydrant",        M(350.6f, 2.8f) },
         // Where the truck stands best: beside the hydrant, with all that burns in reach.

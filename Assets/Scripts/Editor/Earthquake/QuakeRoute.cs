@@ -64,7 +64,7 @@ public static class QuakeRoute
     /// <summary>The residents' places, about a hundred metres from one to the next all the way round.</summary>
     public static readonly Dictionary<string, Spot> Residents = new Dictionary<string, Spot>
     {
-        { "nico",   L(684.5f, 14.8f) },         // Hebron, hiding behind the corner house: heard before he is seen
+        { "nico",   L(683.65f, 11.3f) },        // Hebron, hiding in the gap behind the corner house: heard before he is seen
         { "rosing", L(65f, -4.1f) },            // J. M. Loyola
         { "nida",   P(174f, 3.9f) },            // the lane beside the school
         { "lorna",  L(557f, -7.5f) },           // A. Laurora
@@ -108,8 +108,8 @@ public static class QuakeRoute
         // Between Mila's gate and the street.
         { "Rubble",       L(300.4f, 4.1f) },
         { "Rubble_Aside", L(296.4f, 3.9f) },
-        // Laid along the sidewalk, clear of the carriageway.
-        { "Tree_Aside", C(20.3f, -3.9f, 86f) },
+        // Laid along the sidewalk, off the house behind it, with room for the tractor on the other side.
+        { "Tree_Aside", C(20.3f, -2.9f, 86f) },
     };
 
     /// <summary>Where the aftershock closes a street to vehicles: the foot of the wall that falls across it.</summary>

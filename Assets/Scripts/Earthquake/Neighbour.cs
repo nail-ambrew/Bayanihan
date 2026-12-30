@@ -135,7 +135,8 @@ public class Neighbour : MonoBehaviour
         if (!Working)
         {
             Vector3? before = strolls ? null : goal;
-            Head(transform.position + asideTo, 2.4f);
+            // Not to a place behind a wall or a fence: they would never get there, and never be done.
+            Head(NavMesh.Raycast(transform.position, transform.position + asideTo, out var edge, NavMesh.AllAreas) ? edge.position : transform.position + asideTo, 2.4f);
             // Whoever was only standing there goes back by themselves; others are told again where to go.
             homeAt = before == null || homeAt >= 0f ? Time.time + 6f : -1f;
         }
@@ -147,8 +148,9 @@ public class Neighbour : MonoBehaviour
     {
         if (on == covering || Animator == null) return;
         covering = on;
-        if (on) Animator.Overlays = (Animator.Overlays | PoseOverlay.Cover) & ~(PoseOverlay.Carry | PoseOverlay.WaveForHelp); else Animator.Overlays &= ~PoseOverlay.Cover;
-        Animator.transform.localPosition = Vector3.down * (on ? CharacterPoses.CoverDrop(Animator) : 0f);
+        if (on) Animator.Overlays = (Animator.Overlays | PoseOverlay.Cover) & ~(PoseOverlay.Carry | PoseOverlay.WaveForHelp | PoseOverlay.Kneel); else Animator.Overlays &= ~PoseOverlay.Cover;
+        if (!on && works) Animator.Overlays |= PoseOverlay.Kneel;               // back to the rubble
+        Animator.transform.localPosition = Vector3.down * (on ? CharacterPoses.CoverDrop(Animator) : works ? CharacterPoses.KneelDrop(Animator) : 0f);
     }
 
     void Walk()
@@ -182,13 +184,18 @@ public class Neighbour : MonoBehaviour
     /// <summary>From the middle of a street that vehicles use, from anything there is a job at, and from where something can fall (metres).</summary>
     const float OffTheRoad = 2.4f, FromWork = 5f, FromEaves = 2.5f;
     const float TalksWithin = 2.6f, Strolling = 1.1f;
+    /// <summary>Away from their place longer than this, they go back to it before anything else (seconds).</summary>
+    const float AwayFor = 40f;
 
     /// <summary>Strolling about, of their own accord.</summary>
     public bool IsStrolling => strolls;
     /// <summary>Whom they are talking with, or null.</summary>
     public Neighbour TalksWith => mate;
 
-    float nextAt = -1f, giveUpAt, talkUntil, speaksUntil, nextGiveWayAt, wonders;
+    /// <summary>Time to go home: they neither stroll on nor let themselves be talked to.</summary>
+    bool HomeCalls => !atHome && !hasPart && roams > 0f && Time.time > homeBy;
+
+    float nextAt = -1f, homeBy, giveUpAt, talkUntil, speaksUntil, nextGiveWayAt, wonders;
     bool strolls, speaks, surveyed, hasPart;
     Helpers team;
     Neighbour mate;
@@ -232,7 +239,7 @@ public class Neighbour : MonoBehaviour
         }
         if (Time.time < nextAt) return;
         nextAt = Time.time + Random.Range(5f, 12f);
-        if (!StartTalk() && !hasPart && roams > 0f) Stroll();
+        if ((HomeCalls || !StartTalk()) && !hasPart && roams > 0f) Stroll();
     }
 
     void Survey()
@@ -260,7 +267,8 @@ public class Neighbour : MonoBehaviour
     {
         if (atHome) Remember();
         if (!IsFit(home)) return;               // placed close to a job or the road: they could not come back
-        if (!atHome && Flat(transform.position, home) > 1f && Random.value < 0.5f && CanWalk(home, out _, false)) { SetOff(home); homeAt = 0f; return; }
+        if (!atHome && (HomeCalls || Random.value < 0.5f) && CanWalk(home, out _, false)) { SetOff(home); homeAt = 0f; return; }
+        if (HomeCalls) return;                  // something is in the way just now
 
         var friend = All.Find(n => n != this && n.AtEase && !n.strolls && n.mate == null && Flat(n.transform.position, home) < roams + 1f && Flat(n.transform.position, transform.position) > TalksWithin);
         for (int i = 0; i < 8; i++)
@@ -281,6 +289,7 @@ public class Neighbour : MonoBehaviour
 
     void SetOff(Vector3 to)
     {
+        if (atHome) homeBy = Time.time + AwayFor;
         Head(to, Strolling);
         agent.avoidancePriority = 80;           // the crew and those who are led go first
         homeAt = -1f;
@@ -374,7 +383,7 @@ public class Neighbour : MonoBehaviour
 
     bool StartTalk()
     {
-        var other = All.Find(n => n != this && n.mate == null && !n.strolls && n.AtEase && Flat(n.transform.position, transform.position) < TalksWithin && (CanSpeak || n.CanSpeak));
+        var other = All.Find(n => n != this && n.mate == null && !n.strolls && !n.HomeCalls && n.AtEase && Flat(n.transform.position, transform.position) < TalksWithin && (CanSpeak || n.CanSpeak));
         if (other == null || Random.value > 0.7f) return false;
         mate = other;
         other.mate = this;
@@ -479,7 +488,8 @@ public class Neighbour : MonoBehaviour
 
     void Update()
     {
-        if (Animator == null || works || FootRescuer.Instance == null) return;
+        if (Animator == null || FootRescuer.Instance == null) return;
+        if (works) { Cover(Aftershock.Shaking); return; }
         Walk();
         Live(FootRescuer.Instance);
         if (Working) return;

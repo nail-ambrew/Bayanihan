@@ -118,7 +118,8 @@ public class RescueVehicle : MonoBehaviour
     {
         engine = QuakeSounds.Loop(kind == VehicleKind.Tractor ? QuakeSound.EngineTractor : kind == VehicleKind.FireTruck ? QuakeSound.EngineTruck : QuakeSound.EngineAmbulance, transform);
         siren = kind == VehicleKind.Tractor ? null : QuakeSounds.Loop(QuakeSound.Siren, transform);
-        if (Ground(transform.position, out float y, out _)) transform.position = new Vector3(transform.position.x, y, transform.position.z);
+        // On its own four wheels from the start: parked half over a kerb, some of them would hang in the air.
+        if (Corners(out float y, out var slope)) { lean = slope; transform.position = new Vector3(transform.position.x, y, transform.position.z); }
     }
 
     // ------------------------------------------------------------------ in and out
@@ -402,9 +403,11 @@ public class RescueVehicle : MonoBehaviour
         for (int i = 0; i < rearDoors.Length; i++) if (rearDoors[i] != null) rearDoors[i].localRotation = Quaternion.Euler(0f, i == 0 ? doorAngle : -doorAngle, 0f);
 
         Blink();
-        if (engine != null) QuakeSounds.Set(engine, IsDriven ? 0.16f + 0.16f * Mathf.Clamp01(Mathf.Abs(forwardSpeed) / topSpeed) : 0f, 0.75f + 0.5f * Mathf.Clamp01(Mathf.Abs(forwardSpeed) / topSpeed));
+        // Under the report time stands still with the driver at the wheel: nothing drones on there.
+        bool heard = IsDriven && !(RescueManager.Instance != null && RescueManager.Instance.GameOver);
+        if (engine != null) QuakeSounds.Set(engine, heard ? 0.16f + 0.16f * Mathf.Clamp01(Mathf.Abs(forwardSpeed) / topSpeed) : 0f, 0.75f + 0.5f * Mathf.Clamp01(Mathf.Abs(forwardSpeed) / topSpeed));
         if (IsDriven) sirenLeft -= dt;
-        if (siren != null) QuakeSounds.Set(siren, IsDriven ? 0.22f * Mathf.Clamp01(sirenLeft) : 0f, 1f);
+        if (siren != null) QuakeSounds.Set(siren, heard ? 0.22f * Mathf.Clamp01(sirenLeft) : 0f, 1f);
     }
 
     /// <summary>

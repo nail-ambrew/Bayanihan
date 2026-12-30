@@ -24,7 +24,7 @@ public class Restless : MonoBehaviour
     /// <summary>Times they ran for the door.</summary>
     public int Dashes { get; private set; }
 
-    LandCase who;
+    LandCase who, other;
     float nextAt;
     bool running;
 
@@ -39,7 +39,9 @@ public class Restless : MonoBehaviour
 
     void Update()
     {
-        if (who == null) { who = LandCase.All.Find(c => c.id == id); nextAt = Time.time + every * 0.5f; return; }
+        if (who == null) { who = LandCase.All.Find(c => c.id == id); other = LandCase.All.Find(c => c.id == after); nextAt = Time.time + every * 0.5f; return; }
+        // The one they are after is out: nothing to run for, and nothing to tell.
+        if (!Stopped && !running && other != null && other.Survivor.IsRescued) Stopped = true;
         if (Stopped || Held || running || CutsceneHold.Active || who.State != LandCase.Step.Waiting || Time.time < nextAt) return;
         StartCoroutine(Dash());
     }
@@ -66,8 +68,8 @@ public class Restless : MonoBehaviour
     public void Stop()
     {
         Stopped = true;
-        var other = LandCase.All.Find(c => c.id == after);
-        if (other != null && !other.Survivor.IsRescued) other.NarrowSearch();
+        if (other != null && other.Survivor.IsRescued) return;
+        if (other != null) other.NarrowSearch();
         LandMission.Instance.SetStatus(who.FirstName + ": " + tells, 5f);
     }
 }

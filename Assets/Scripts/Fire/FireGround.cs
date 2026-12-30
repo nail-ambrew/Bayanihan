@@ -124,8 +124,9 @@ public class FireGround : MonoBehaviour
         Say("The roof of the " + unit.title + " is going - stay clear!");
         QuakeSounds.At(QuakeSound.Creak, unit.transform.TransformPoint(unit.roofAt), 0.9f);
         yield return new WaitForSeconds(3f);
-        // Somebody walked in meanwhile: it holds until they are out again.
-        while (!IsEmpty(unit)) yield return new WaitForSeconds(1f);
+        // Somebody walked in meanwhile: it holds until they are out again. Doused in time, it stays up.
+        while (!IsEmpty(unit) && unit.Burning) yield return new WaitForSeconds(1f);
+        if (!unit.Burning) { falling = false; yield break; }
         unit.FallIn();
         Vector3 at = unit.transform.TransformPoint(unit.roofAt);
         QuakeSounds.At(QuakeSound.Collapse, at, 1f);
@@ -221,10 +222,20 @@ public class FireGround : MonoBehaviour
                 if (other == c || other.Survivor.household != c.Survivor.household || other.Survivor.Discovered || other.Survivor.IsRescued) continue;
                 other.AskedFor = true;
                 other.NarrowSearch();
-                LandMission.Instance.SetStatus(c.FirstName + ": \"Nasaan si " + other.FirstName + "?\"", 5f);
+                LandMission.Instance.SetStatus(c.FirstName + ": \"Nasaan si " + Elder(c, other) + other.FirstName + "?\"", 5f);
             }
         }
     }
+
+    /// <summary>Children and teenagers do not call an elder by the bare name: "Lola " or "Lolo ", otherwise nothing.</summary>
+    static string Elder(LandCase asks, LandCase of)
+    {
+        if (Who(of) is not { category: CharacterCategory.Elder } elder || Who(asks) is not { category: CharacterCategory.Kid or CharacterCategory.Teen }) return "";
+        // shortcut: the character library does not say who is a woman; when it gets that field, use it. These are the ones in people.json.
+        return elder.id == "C26" || elder.id == "C28" || elder.id == "C30" ? "Lola " : "Lolo ";
+    }
+
+    static CharacterEntry Who(LandCase c) => c.TryGetComponent<SurvivorVisual>(out var v) ? v.Character : null;
 
     static float Flat(Vector3 a, Vector3 b) => new Vector2(a.x - b.x, a.z - b.z).magnitude;
 

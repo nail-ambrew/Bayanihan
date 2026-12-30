@@ -133,7 +133,7 @@ public class FootRescuer : MonoBehaviour
         body.radius = 0.32f;
         body.height = 1.7f;
         body.center = Vector3.up * 0.87f;
-        body.stepOffset = 0.4f;
+        body.stepOffset = 0.45f;            // the rubble at the way out of a fallen house is up to 0.41 m high
         body.slopeLimit = 48f;
         body.skinWidth = 0.04f;
         yaw = camYaw = transform.eulerAngles.y;
