@@ -164,6 +164,7 @@ public class GameUiTests
     public IEnumerator Pausing_frees_the_mouse_so_the_menu_can_be_clicked_and_continuing_locks_it_again()
     {
         // A locked cursor sits in the middle of the screen: every click lands there and no menu button can be pressed.
+        if (Application.isBatchMode) Assert.Ignore("there is no cursor to lock or show without a window: run this one in the Editor");
         var player = Object.FindFirstObjectByType<PlayerRescuer>();
         Assert.IsNotNull(player);
         GameSettings.Touch = TouchMode.Off;     // with a mouse: the Editor's Device Simulator counts as a touchscreen, and touch never locks it

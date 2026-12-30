@@ -51,8 +51,7 @@ what it did is in the log, on lines that begin `[quake]`.
   long jobs as `Bayanihan` menu items (`unity cmd menu --path "Bayanihan/..."`).
 - Project settings changed from code (e.g. a new layer) may not be written to disk until forced; check
   `git diff ProjectSettings`.
-- In batch mode two tests fail that pass in the Editor: `GameUiTests.Pausing_frees_the_mouse…` and
-  `MabuhayGraphicsPresetTests.Low_draws_less…`. They were failing before December 2026.
+- In batch mode `GameUiTests.Pausing_frees_the_mouse…` is skipped: without a window there is no cursor to lock. Run that one in the Editor.
 - A closed lid on battery puts the Mac to sleep whatever `caffeinate` says, and every timed test then running fails. A failure
   that says "the longest 913 s" about a frame is that: run it again. `pmset -g log` shows when it slept.
 - The bots play in real time: beside another Unity run they can lose a resident they would have saved.

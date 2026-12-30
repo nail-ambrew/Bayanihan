@@ -69,7 +69,8 @@ Run on 2026-12-30, after the bug hunt over the whole game (decisions 176 to 189)
 - **EditMode:** 679 of 679.
 - **PlayMode:** the full run gave 393 of 399, 5 failed, 1 skipped (it reads a file that is only in the project). The five, all fixed and passing since: Nico
   stood inside a house (two tests), the volunteer stepped aside to where nobody can walk, and two tests were wrong themselves (one stood in a wall, one took
-  the Editor's phone simulator for a touchscreen). The map and film they touched were rebuilt, and their groups ran again: earthquake 43 of 43, fire 35 of 35, film and menu 46 of 46.
+  the Editor's phone simulator for a touchscreen; that one needs a window, and is skipped without). The map and film they touched were rebuilt, and
+  their groups ran again: earthquake 43 of 43, fire 35 of 35, film and menu 46 of 46.
 - **Playthroughs by the bot:** the fire, all ten saved with 45 s to spare; the earthquake twice (both of the test's cases), all ten with a minute to spare; the flood.
 - **Frame, at worst, at the default 60 degrees** (triangles / draw calls; budgets High 2.0 M / 3,500, Medium 800 k / 2,300, Low 200 k / 600):
 
