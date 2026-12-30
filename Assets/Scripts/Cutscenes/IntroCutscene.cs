@@ -65,7 +65,8 @@ public class IntroCutscene : MonoBehaviour
         new List<(CinemachineCamera, CinemachineVirtualCameraBase.StandbyUpdateMode)>();
     float camerasFoundAt = -1f;
     TyphoonWeather weather;
-    float stormBefore, rainScaleBefore;
+    float stormBefore, rainScaleBefore, rainVolumeBefore, windVolumeBefore;
+    const float RainUnder = 0.12f, WindUnder = 0.10f;       // the film has its own rain and wind: the map's stay under the voices
     bool lightningBefore;
     readonly List<(Rigidbody body, bool kinematic, Vector3 pos, Quaternion rot)> held = new List<(Rigidbody, bool, Vector3, Quaternion)>();
     readonly List<DebrisField> drifting = new List<DebrisField>();
@@ -187,6 +188,10 @@ public class IntroCutscene : MonoBehaviour
             lightningBefore = weather.autoLightning;
             rainScaleBefore = weather.rainRateScale;
             weather.autoLightning = false;
+            rainVolumeBefore = weather.rainVolume;
+            windVolumeBefore = weather.windVolume;
+            weather.rainVolume = RainUnder;
+            weather.windVolume = WindUnder;
         }
     }
 
@@ -372,7 +377,11 @@ public class IntroCutscene : MonoBehaviour
         float toEnd = (float)(length - t);
         float handover = Mathf.Clamp01(1f - toEnd / Mathf.Max(0.01f, lookFadeSeconds));
         if (weather != null)
+        {
             weather.rainRateScale = Mathf.Lerp(quality.rainRate / Mathf.Max(1f, weather.rainMaxRate), rainScaleBefore, handover);
+            weather.rainVolume = Mathf.Lerp(RainUnder, rainVolumeBefore, handover);
+            weather.windVolume = Mathf.Lerp(WindUnder, windVolumeBefore, handover);
+        }
         if (look != null) look.weight = 1f - handover;
         InstancedFoliage.DistanceScale = Mathf.Lerp(quality.foliageDistance, 1f, handover);
 
@@ -396,7 +405,7 @@ public class IntroCutscene : MonoBehaviour
         {
             weather.SnapIntensity(stormBefore);
             weather.autoLightning = lightningBefore;
-            weather.rainRateScale = rainScaleBefore;
+            WeatherAsBefore();
         }
         InstancedFoliage.DistanceScale = 1f;
         FloodLevel.Set(0f);
@@ -436,6 +445,13 @@ public class IntroCutscene : MonoBehaviour
         SceneManager.UnloadSceneAsync(scene);
     }
 
+    void WeatherAsBefore()
+    {
+        weather.rainRateScale = rainScaleBefore;
+        weather.rainVolume = rainVolumeBefore;
+        weather.windVolume = windVolumeBefore;
+    }
+
     void OnDestroy()
     {
         if (Current == this) Current = null;
@@ -444,6 +460,7 @@ public class IntroCutscene : MonoBehaviour
         // Unloaded mid-way, or before it began (a test, the editor): never leave the mission held.
         CutsceneHold.Release();
         if (!Started) return;
+        if (weather != null) WeatherAsBefore();
         InstancedFoliage.DistanceScale = 1f;
         FloodLevel.Set(0f);
         foreach (var field in drifting) if (field != null) field.gameObject.SetActive(true);

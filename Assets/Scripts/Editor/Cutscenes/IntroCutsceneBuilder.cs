@@ -41,6 +41,8 @@ public static class IntroCutsceneBuilder
         ("Cut_Intro_05_Handover", 49.0, 55.0),
     };
     public const double Length = 55.0;
+    /// <summary>The end of the siren's own shot (05a), and the cut from the hall to the boat.</summary>
+    const double SirenEnds = 50.8;
 
     // What the builder read from the map.
     struct Map
@@ -75,6 +77,15 @@ public static class IntroCutsceneBuilder
 
         // ---------------- read the map
         var mapScene = EditorSceneManager.OpenScene(MapScene, OpenSceneMode.Single);
+        // The sidewalks are only drawn: solid while the film is built, so nobody stands sunk in them.
+        var solidWalks = new List<MeshCollider>();
+        foreach (var walk in Object.FindObjectsByType<MeshFilter>(FindObjectsSortMode.None))
+            if (walk.name.StartsWith("Sidewalks ") && walk.GetComponent<Collider>() == null)
+            {
+                solidWalks.Add(walk.gameObject.AddComponent<MeshCollider>());
+                solidWalks[solidWalks.Count - 1].sharedMesh = walk.sharedMesh;
+            }
+        Physics.SyncTransforms();
         var map = ReadMap(out string problems);
 
         // ---------------- the intro scene, beside it
@@ -140,14 +151,14 @@ public static class IntroCutsceneBuilder
 
         // the neighbour's shanty, which gives way; the tricycle, which tips
         var up = Vector3.up;
-        var shanty = Place<IntroPropMotion>(shantyPrefab, props, map.shanty, Quaternion.LookRotation(Flat(map.nenaRoof - map.shanty)));
+        var shanty = Place<IntroPropMotion>(shantyPrefab, props, map.shanty, ShantyTurn(map, map.shanty));
         shanty.mode = IntroPropMotion.Mode.TiltAndSink;
         shanty.tiltAxis = Vector3.Cross(up, Flat(map.nenaRoof - map.shanty));        // leans away from the family's roof
         shanty.tiltDegrees = 38f; shanty.sinkMetres = 1.8f; shanty.seconds = 3.4f;
         var alongStreet = Vector3.Cross(up, map.toStreet);
-        var tricycle = Place<IntroPropMotion>(tricyclePrefab, props, map.tricycle, Quaternion.LookRotation(alongStreet));
+        var tricycle = Place<IntroPropMotion>(tricyclePrefab, props, map.tricycle, TricycleTurn(map));
         tricycle.mode = IntroPropMotion.Mode.TiltAndSink;
-        tricycle.tiltAxis = alongStreet; tricycle.tiltDegrees = 75f; tricycle.sinkMetres = 0.15f; tricycle.seconds = 1.4f;
+        tricycle.tiltAxis = alongStreet; tricycle.tiltDegrees = 75f; tricycle.edgeMetres = 0.38f; tricycle.sinkMetres = 0f; tricycle.seconds = 1.4f;      // over on its wheels, in full view
 
         // ---------------- the cast: where each actor stands in each part of the story (see IntroCutscene.castRoot)
         var cast = new GameObject("Cast").transform;
@@ -230,6 +241,14 @@ public static class IntroCutsceneBuilder
         var beaconMat = CutsceneKit.Lit("Mat_Beacon", new Color(1f, 0.95f, 0.8f), 0.1f, new Color(1f, 0.9f, 0.6f) * 6f);
         var beaconAt = map.boat + up * 2.4f;
         CutsceneKit.Part(beacon, PrimitiveType.Sphere, beaconAt, Vector3.one * 0.18f, beaconMat);
+        // The lamp is 5 pixels wide from her roof, 70 m away: a soft glow round it is what is seen. It faces her.
+        var glowMat = CutsceneKit.ParticleMaterial("Mat_BeaconGlow", additive: true);
+        glowMat.SetColor("_BaseColor", new Color(1f, 0.88f, 0.6f) * 1.6f);
+        glowMat.SetFloat("_QueueOffset", 50f);       // after the flood, which is see-through too and would be drawn over it
+        glowMat.renderQueue = (int)RenderQueue.Transparent + 50;       // what the offset comes to: URP works it out again on saving
+        CutsceneKit.Part(beacon, PrimitiveType.Quad, beaconAt, Vector3.one * 3.5f, glowMat,
+                         Quaternion.LookRotation(beaconAt - (map.nenaRoof + up * 1.9f)).eulerAngles)
+            .GetComponent<Renderer>().shadowCastingMode = ShadowCastingMode.Off;
         var beaconLight = new GameObject("BeaconLight").AddComponent<Light>();
         beaconLight.transform.SetParent(beacon, false);
         beaconLight.transform.position = beaconAt;
@@ -316,6 +335,7 @@ public static class IntroCutsceneBuilder
         FillTimeline(timeline, director, shots, timing, sources, map);
 
         // ---------------- save
+        foreach (var walk in solidWalks) Object.DestroyImmediate(walk);
         EditorSceneManager.MarkSceneDirty(scene);
         EditorSceneManager.SaveScene(scene, ScenePath);
         AddToBuildSettings();
@@ -400,10 +420,15 @@ public static class IntroCutsceneBuilder
         m.drain = Street(new Vector3(m.hall.x + 7f, 0f, hallSouth - 4f));
         m.puddle = Street(new Vector3(m.hall.x - 6f, 0f, hallSouth - 4f));
 
-        // A free patch of ground for the shanty and for the tricycle.
-        m.shanty = FreeSpot(m.nenaRoof, new Vector3(1.6f, 1.2f, 1.6f), 6f, 20f, out bool shantyFound, m.nenaRoof + Vector3.up * 2.2f);   // one the roof can see
+        // A free patch of ground for the shanty and for the tricycle, clear of the family and the cameras in front of them (shots 1b to 3a).
+        var side = Vector3.Cross(Vector3.up, m.toStreet) * 1.8f;
+        var before = new Bounds(m.home + Vector3.up * 1.5f, Vector3.up * 3f);
+        foreach (var corner in new[] { side, -side, m.toStreet * 4.8f + side, m.toStreet * 4.8f - side }) before.Encapsulate(m.home + corner);
+        filmProps.Clear();
+        filmProps.Add(before);
+        m.shanty = FreeSpot(m.nenaRoof, new Vector3(1.6f, 1.2f, 1.6f), at => ShantyTurn(m, at), 6f, 20f, out bool shantyFound, m.nenaRoof + Vector3.up * 2.2f);   // one the roof can see
         if (!shantyFound) notes.Add("no free ground for the shanty (placed anyway)");
-        m.tricycle = FreeSpot(m.home, new Vector3(1.3f, 0.7f, 0.9f), 4f, 14f, out bool tricycleFound);
+        m.tricycle = FreeSpot(m.home, new Vector3(1.1f, 0.7f, 1.3f), at => TricycleTurn(m), 4f, 20f, out bool tricycleFound);
         if (!tricycleFound) notes.Add("no free ground for the tricycle (placed anyway)");
 
         problems = string.Join(", ", notes);
@@ -484,24 +509,44 @@ public static class IntroCutsceneBuilder
         return new Vector3(near.x, -1f, near.z);
     }
 
-    /// <summary>Low ground (y about -1) near a point with nothing solid standing on it: room for a prop of this half-size.</summary>
-    static Vector3 FreeSpot(Vector3 near, Vector3 half, float minRadius, float maxRadius, out bool found, Vector3? seenFrom = null)
+    /// <summary>The room the film's own things take, which have no colliders for a raycast to find: first the family in front of their house
+    /// with the cameras on them, then each prop as <see cref="FreeSpot"/> places it.</summary>
+    static readonly List<Bounds> filmProps = new List<Bounds>();
+
+    /// <summary>The room a prop of this half-size takes on the ground whichever way it is turned, with 0.25 m to spare.</summary>
+    static Bounds PropRoom(Vector3 ground, Vector3 half)
+    {
+        float across = 2f * (new Vector2(half.x, half.z).magnitude + 0.25f);
+        return new Bounds(ground + Vector3.up * 1.5f, new Vector3(across, 3f, across));
+    }
+
+    static Quaternion ShantyTurn(Map m, Vector3 at) => Quaternion.LookRotation(Flat(m.nenaRoof - at));
+    static Quaternion TricycleTurn(Map m) => Quaternion.LookRotation(Vector3.Cross(Vector3.up, m.toStreet));
+
+    /// <summary>Low ground (y about -1) near a point with nothing solid and no other film prop on it: room for a prop of this half-size,
+    /// turned the way <paramref name="turn"/> says. The room is then taken.</summary>
+    static Vector3 FreeSpot(Vector3 near, Vector3 half, System.Func<Vector3, Quaternion> turn, float minRadius, float maxRadius, out bool found, Vector3? seenFrom = null)
     {
         for (float r = minRadius; r <= maxRadius; r += 1.5f)
-        for (int a = 0; a < 360; a += 30)
+        for (int a = 0; a < 360; a += 15)
         {
             var at = near + Quaternion.Euler(0, a, 0) * Vector3.forward * r;
             var g = Ground(at + Vector3.up * 3f, 60f, out var on);
             if (on == null || g.y > -0.6f || g.y < -1.3f) continue;
-            var blockers = Physics.OverlapBox(g + Vector3.up * (half.y + 0.1f), half, Quaternion.identity, ~0, QueryTriggerInteraction.Ignore)
-                                  .Where(c => !IsWaterOrBoat(c) && !c.GetComponentsInParent<Transform>(true).Any(t => t.name == "Roads" || t.name == "Terrain"));
+            var room = PropRoom(g, half);
+            if (filmProps.Any(p => p.Intersects(room))) continue;
+            var blockers = Physics.OverlapBox(g + Vector3.up * (half.y + 0.1f), half, turn(g), ~0, QueryTriggerInteraction.Ignore)
+                                  .Where(c => !IsWaterOrBoat(c) && !c.GetComponentsInParent<Transform>(true).Any(t => t.name == "Roads" || t.name == "Terrain" || t.name.StartsWith("Sidewalks ")));
             if (blockers.Any()) continue;
             if (seenFrom.HasValue && Blocked(seenFrom.Value, g + Vector3.up * (half.y + 0.3f))) continue;
+            filmProps.Add(room);
             found = true;
             return g;
         }
         found = false;
-        return Ground(near + Vector3.forward * minRadius + Vector3.up * 3f, 60f);
+        var anyway = Ground(near + Vector3.forward * minRadius + Vector3.up * 3f, 60f);
+        filmProps.Add(PropRoom(anyway, half));
+        return anyway;
     }
 
     // ------------------------------------------------------------------ keeping cameras out of walls
@@ -516,12 +561,15 @@ public static class IntroCutsceneBuilder
         return false;
     }
 
-    /// <summary>Inside a wall, or with a wall between the camera and what it looks at.</summary>
+    /// <summary>Inside a wall or a film prop, or with one between the camera and what it looks at.</summary>
     static bool Blocked(Vector3 camera, Vector3 target)
     {
         if (InSolid(camera)) return true;
         var d = target - camera;
         float dist = d.magnitude;
+        // What a shot looks at may be a prop itself.
+        foreach (var p in filmProps)
+            if (p.Contains(camera) || (!p.Contains(target) && p.IntersectRay(new Ray(camera, d), out float near) && near < dist)) return true;
         if (dist < 1f) return false;
         foreach (var h in Physics.RaycastAll(camera, d / dist, dist - 0.6f, ~0, QueryTriggerInteraction.Ignore))
             if (!IsWaterOrBoat(h.collider)) return true;
@@ -591,6 +639,11 @@ public static class IntroCutsceneBuilder
         var street = m.toStreet;
         var streetSide = Vector3.Cross(up, street);
         var familyMid = nenaHome + street * 0.2f + up * 1.1f;
+        // The tricycle from the side away from the family, who are still in the street. Then their room is free again: their own shots stand in it.
+        var tricycleEye = m.tricycle + up * 0.6f;
+        var away = Vector3.Dot(m.tricycle - m.home, streetSide) < 0f ? -streetSide : streetSide;
+        var triFrom = FreeSide(tricycleEye, 6.5f, 1.7f, away, -away, street, -street);
+        filmProps.RemoveAt(0);
 
         // ---- 1 Before the storm
         // High over the roofs towards the hall at dusk, then in on the family, then on Lola Nena and her photo.
@@ -606,8 +659,6 @@ public static class IntroCutsceneBuilder
             CutsceneKit.Focus(focus, "F_TinRoof", m.tessaRoof + new Vector3(1.5f, -0.2f, 1.5f)), 40f);
         Add("Shot_02b_RiverAerial", 14.5, 17.5, OnMap(new Vector3(-30f, 60f, -170f)), OnMap(new Vector3(15f, 52f, -235f)),
             CutsceneKit.Focus(focus, "F_River", OnMap(new Vector3(70f, -1f, -410f))), 55f);
-        var tricycleEye = m.tricycle + up * 0.6f;
-        var triFrom = FreeSide(tricycleEye, 6.5f, 1.7f, streetSide, -streetSide, street, -street);
         Add("Shot_02c_TricycleTips", 17.5, 19.5, triFrom, Vector3.Lerp(triFrom, tricycleEye, 0.15f), tricycle, 48f);
         var dogSide = Flat(m.home - m.dog);
         Add("Shot_02d_DogOnRoof", 19.5, 22.0, m.dog + dogSide * 4.5f + up * 1.2f, m.dog + dogSide * 3.6f + up * 0.9f,
@@ -645,10 +696,10 @@ public static class IntroCutsceneBuilder
             CutsceneKit.Focus(focus, "F_Beacon", beaconAt), 28f);
 
         // ---- 5 Handover: the siren on the hall and the title, the boat goes, a swing round it, and down behind it into play
-        Add("Shot_05a_HallSiren", 49.0, 50.8, siren.position + new Vector3(-5f, 1.6f, -6.5f), siren.position + new Vector3(-4f, 1.2f, -5.2f), siren, 45f);
+        Add("Shot_05a_HallSiren", 49.0, SirenEnds, siren.position + new Vector3(-5f, 1.6f, -6.5f), siren.position + new Vector3(-4f, 1.2f, -5.2f), siren, 45f);
         var boatEye = m.boat + up * 0.8f;
         var fBoat = CutsceneKit.Focus(focus, "F_Boat", boatEye);
-        Add("Shot_05b_BoatLaunch", 50.8, 52.8, m.boat + f * 7f + right * 2f + up * 1.2f, m.boat + f * 5f + right * 1.5f + up * 1.0f, fBoat, 45f);
+        Add("Shot_05b_BoatLaunch", SirenEnds, 52.8, m.boat + f * 7f + right * 2f + up * 1.2f, m.boat + f * 5f + right * 1.5f + up * 1.0f, fBoat, 45f);
         Add("Shot_05c_SwingAround", 52.8, 53.8, m.boat + right * 6f + up * 2f, m.boat - f * 4f + right * 4f + up * 3f, fBoat, 50f);
         var settleFrom = m.boat - f * 6f + right * 2f + up * 3.5f;
         Add("Shot_05d_SettleIntoPlay", 53.8, Length, settleFrom, settleFrom, null, 60f, false);
@@ -778,13 +829,14 @@ public static class IntroCutsceneBuilder
         }
         CutsceneKit.Audio(timeline, director, "Rain Light", src["RainLight"], a.rainLight, 0.5, 15.0, 1.5, 2.0, true, 0.7f);
         CutsceneKit.Audio(timeline, director, "Tin Drips", src["TinDrips"], a.tinDrips, 10.0, 14.0, 0.5, 1.5, true, 0.6f);
-        CutsceneKit.Audio(timeline, director, "Rain Heavy", src["RainHeavy"], a.rainHeavy, 12.0, Length - 12.0, 2.0, 2.0, true, 0.75f);
-        CutsceneKit.Audio(timeline, director, "Water Rush", src["WaterRush"], a.waterRush, 13.0, Length - 13.0, 2.5, 2.0, true, 0.6f);
+        // Rain, water and siren stay under the voices: the Captain's line at 40 s has all three behind it.
+        CutsceneKit.Audio(timeline, director, "Rain Heavy", src["RainHeavy"], a.rainHeavy, 12.0, Length - 12.0, 2.0, 2.0, true, 0.25f);
+        CutsceneKit.Audio(timeline, director, "Water Rush", src["WaterRush"], a.waterRush, 13.0, Length - 13.0, 2.5, 2.0, true, 0.30f);
         CutsceneKit.Audio(timeline, director, "Wind", src["Wind"], a.wind, 4.0, Length - 4.0, 3.0, 2.0, true, 0.45f);
-        CutsceneKit.Audio(timeline, director, "Siren", src["Siren"], a.siren, 40.0, 9.0, 0.3, 1.5, true, 0.5f);
+        CutsceneKit.Audio(timeline, director, "Siren", src["Siren"], a.siren, 40.0, SirenEnds - 40.0, 0.3, 0.5, true, 0.10f);
         // The music: a quiet bed from the family's last quiet minute through the tragedy, then the rising cue for the hope.
         CutsceneKit.Audio(timeline, director, "Music Bed", src["Bed"], a.musicBed, 6.0, 36.0, 4.0, 3.0, true, 0.5f);
-        CutsceneKit.Audio(timeline, director, "Music Cue", src["Music"], a.musicCue, 41.0, Length - 41.0, 3.0, 1.5, false, 0.9f, a.musicCueStart);
+        CutsceneKit.Audio(timeline, director, "Music Cue", src["Music"], a.musicCue, 41.0, Length - 41.0, 5.0, 1.5, false, 0.9f, a.musicCueStart);
 
         // Beats and cues.
         for (int i = 0; i < Beats.Length; i++) CutsceneKit.Emit(timeline, SignalFolder, "Beat_" + (i + 1), Beats[i].start + 0.01);
@@ -796,7 +848,7 @@ public static class IntroCutsceneBuilder
         Cue("Cast_Hide_RoofJoy", 31.5); Cue("Cast_Show_WaterJoy", 31.5); Cue("Cue_JoySplash", 31.5);
         Cue("Cast_Hide_RoofBen", 32.5);
         Cue("Cast_Show_PostBen", 34.0);
-        Cue("Cast_Show_Hall", 40.0);
+        Cue("Cast_Show_Hall", 40.0); Cue("Cast_Hide_Hall", SirenEnds);      // C21 is in the boat from here
         Cue("Cast_Show_Beacon", 46.0); Cue("Cast_Hide_Beacon", 49.0);
         // the weather and the sounds of the storm
         Cue("Cue_PowerOut", 13.0);
@@ -814,7 +866,7 @@ public static class IntroCutsceneBuilder
         // hope
         Cue("Cue_Siren_On", 40.0);
         Cue("Cue_Debris", 41.0);
-        Cue("Cue_Siren_Off", 49.0);
+        Cue("Cue_Siren_Off", SirenEnds);
         Cue("Cue_TitleHit", 50.2);
         Cue("Cue_Splash", 51.0);
         Cue("Cue_Whoosh", 51.2);

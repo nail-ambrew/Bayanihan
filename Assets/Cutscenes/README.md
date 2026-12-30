@@ -33,7 +33,8 @@ and his mother Lola Nena packing to leave; Lola Nena will not go without the fam
 the creek overflows, a tricycle goes over, neighbours shout to get to the roof, the dog barks. *Tragedy* (22-40 s): the water is at the door,
 the family is on the roof, Joy asks if anyone is coming, the photo slips away, the neighbour's shanty gives way and Joy is carried off; Ben,
 clinging to a post, shouts for her; Lola Nena, alone, asks God if anyone is still coming. Nothing is shown of anyone being hurt.
-*Hope* (40-49 s): the Captain at the Barangay Hall radio calls the teams out; the crew load the boat; Lola Nena sees a light far off.
+*Hope* (40-49 s): the Captain (C40, the barangay tanod) calls the teams out from the Barangay Hall's upper floor, above the flood, with the crew
+and their gear beside him; Lola Nena sees a light far off.
 *Handover* (49-55 s): "Kapit lang po. Parating na kami.", the title card, the boat sets out from the hall into play. The three family
 members end the film where the mission finds them (Nena on her roof, Ben on his post, Joy adrift), and the crew's start is the
 Barangay Hall (`RescueBase_Spawn`). Dialogue is Tagalog with English under it.
@@ -64,7 +65,7 @@ Lightning never flashes more than **3 times a second** (`FlashLimiter`).
   each beat), and the shot times in `MakeShots` (each `Add(name, start, end, ...)`). The flood level and storm clips,
   the spoken lines (`Lines`) and the cues (who is where, the photo, the shanty) are in `FillTimeline`. Then Bayanihan >
   Cutscenes > Build Intro. Every shot's camera is kept out of walls by the builder (`Clear`: it raises a camera that is inside a house
-  or cannot see its subject); the build log lists any shot it could not fix. Keep the film under about 57 s: `CutsceneHold` lets go
+  or a film prop, or cannot see its subject); the build log lists any shot it could not fix. Keep the film under about 57 s: `CutsceneHold` lets go
   60 s (`MaxSeconds`) after the film has started.
 - **Menu**: edit `Shots`, the `Add(...)` calls and `StillFrame` in `MenuCinematicBuilder.cs`, then Build Menu Cinematic.
 - For a one-off try-out you can drag clips in the Timeline window (Window > Sequencing > Timeline, select the
@@ -115,8 +116,9 @@ so nothing is scaled twice. The intro lowers the background music (`MusicPlayer.
 
 Signals in `Intro/Signals` are acted on by `CutsceneCueReceiver` by name: `Cue_Lightning`, `Cue_Thunder`,
 `Cue_TitleHit`, `Cue_Letterbox_In/_Out`, `Cue_Splash`, `Cue_Whoosh`, `Cue_Siren_On/_Off`, `Cue_Music_Duck/_Unduck`, and
-`Cue_Debris`. `Beat_1`..`Beat_5` mark the intro's beats. `IntroCutscene` acts on `Cast_Show_<group>` / `Cast_Hide_<group>`
-(HomeAll, RoofNena, RoofBen, RoofJoy, WaterJoy, PostBen, Hall, Beacon), `Cue_PowerOut`, `Cue_PhotoDrop`, `Cue_ShantyFall`,
+`Cue_Debris`. `Beat_1`..`Beat_5` mark the intro's beats. `Cast_Show_<group>` / `Cast_Hide_<group>`
+(HomeAll, RoofNena, RoofBen, RoofJoy, WaterJoy, PostBen, Hall, Beacon) say who is where: `IntroCutscene` reads them off the Timeline by the
+film's time, not as they go by, so the right people are there after a jump too. It acts on `Cue_PowerOut`, `Cue_PhotoDrop`, `Cue_ShantyFall`,
 `Cue_TricycleTip`, `Cue_Creak`, `Cue_DogBark` and `Cue_JoySplash`. Add a signal with a new name and listen to
 `CutsceneCueReceiver.Cue` to hang your own action on it.
 

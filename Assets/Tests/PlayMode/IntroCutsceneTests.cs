@@ -278,6 +278,29 @@ public class IntroCutsceneTests
     }
 
     [UnityTest]
+    public IEnumerator An_intro_that_comes_too_late_does_not_play_over_the_mission()
+    {
+        yield return MabuhayTestHelpers.LoadMabuhay();
+        bool arrived = false;
+        UnityEngine.Events.UnityAction<Scene, LoadSceneMode> seen = (s, m) => arrived |= s.name == IntroFlow.SceneName;
+        SceneManager.sceneLoaded += seen;
+        IntroFlow.Begin();
+        IntroFlow.Abort("a test");                      // the time is up while its scene is still loading
+        yield return WaitUntil(() => arrived, 30f, "the film's scene");
+        SceneManager.sceneLoaded -= seen;
+
+        float clock = RescueManager.Instance.TimeLeft;
+        for (int frame = 0; frame < 30; frame++)
+        {
+            Assert.IsFalse(CutsceneHold.Active, "the mission is stopped again for a film that came too late");
+            Assert.IsFalse(Intro != null && Intro.Started, "it plays over the mission");
+            yield return null;
+        }
+        yield return WaitUntil(() => !SceneManager.GetSceneByName(IntroFlow.SceneName).isLoaded, 10f, "it to be put away");
+        Assert.Less(RescueManager.Instance.TimeLeft, clock, "the mission goes on");
+    }
+
+    [UnityTest]
     public IEnumerator If_the_intro_never_starts_the_mission_starts_anyway()
     {
         yield return MabuhayTestHelpers.LoadMabuhay();
