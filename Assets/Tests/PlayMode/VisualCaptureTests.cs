@@ -573,7 +573,7 @@ public class VisualCaptureTests
         yield return SceneManager.LoadSceneAsync(MapChoice.MabuhayScene, LoadSceneMode.Single);
         yield return null;
         yield return WaitUntil(() => IntroCutscene.Current != null && IntroCutscene.Current.Started, 30f, "the intro film");
-        yield return Film("intro", IntroCutscene.Current.manager.Director, 2f, 5f, 8f, 11f, 14f, 18f, 21f, 25f, 30f, 35f, 39f, 43f, 47f, 51f);
+        yield return Film("intro", IntroCutscene.Current.manager.Director, 2f, 4f, 7f, 11f, 14f, 18f, 19f, 23f, 26f, 31f, 32f, 35f, 41f, 43f, 45f, 47.5f, 50f, 51f, 53f, 54.5f);
         IntroFlow.Disarm();
         CutsceneHold.Release();
         FloodLevel.Set(0f);
@@ -583,6 +583,9 @@ public class VisualCaptureTests
 
     static IEnumerator Film(string film, UnityEngine.Playables.PlayableDirector director, params float[] times)
     {
+#if UNITY_EDITOR
+        UnityEditor.ShaderUtil.allowAsyncCompilation = false;       // no stand-in colours in a picture while a shader compiles
+#endif
         var rt = new RenderTexture(Width, Height, 24, RenderTextureFormat.ARGB32);
         foreach (float at in times)
         {

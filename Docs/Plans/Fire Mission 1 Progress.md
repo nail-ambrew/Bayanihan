@@ -12,9 +12,9 @@ Before anything was changed, all 507 EditMode tests passed.
 | 4 | The row | Done |
 | 5 | Fire and water | Done |
 | 6 | Rescues | Done |
-| 7 | Burnt houses, street, effects, sound | In work |
-| 8 | HUD, text, balance | In work |
-| 9 | Performance and final checks | |
+| 7 | Burnt houses, street, effects, sound | Done |
+| 8 | HUD, text, balance | Done |
+| 9 | Performance and final checks | Done, except on a real phone |
 
 ## 1. Data and flow
 
@@ -61,3 +61,24 @@ Before anything was changed, all 507 EditMode tests passed.
 Two rounds of art review, by an agent that built none of it. Fixed: rooms too dark on a phone, flames that hung in the air, a jet nobody saw, hard soot edges, plants on the
 footpath, job markers over people, the mask in front of the camera, the camera inside a burnt shack. The crew wears turnout gear, and the partner a black helmet
 ([[People]]: the new cast came in at the same time, at the owner's request).
+
+## 9. Performance and final checks
+
+Run on 2026-12-30, after the bug hunt over the whole game (decisions 176 to 189).
+
+- **EditMode:** 679 of 679.
+- **PlayMode:** the full run gave 393 of 399, 5 failed, 1 skipped (it reads a file that is only in the project). The five, all fixed and passing since: Nico
+  stood inside a house (two tests), the volunteer stepped aside to where nobody can walk, and two tests were wrong themselves (one stood in a wall, one took
+  the Editor's phone simulator for a touchscreen). The map and film they touched were rebuilt, and their groups ran again: earthquake 43 of 43, fire 35 of 35, film and menu 46 of 46.
+- **Playthroughs by the bot:** the fire, all ten saved with 45 s to spare; the earthquake twice (both of the test's cases), all ten with a minute to spare; the flood.
+- **Frame, at worst, at the default 60 degrees** (triangles / draw calls; budgets High 2.0 M / 3,500, Medium 800 k / 2,300, Low 200 k / 600):
+
+| Map | Low | Medium | High |
+|---|---|---|---|
+| Mabuhay, fire | 185,961 / 342 | 738,805 / 1,193 | 1,611,213 / 1,886 |
+| Mabuhay, earthquake | 173,607 / 483 | 706,436 / 1,760 | 1,787,310 / 3,143 |
+| Mabuhay, flood | 184,932 / 398 | 595,050 / 1,313 | 1,403,541 / 2,289 |
+| Manila | 164,547 / 475 | 414,049 / 987 | 636,539 / 1,462 |
+
+- **Over budget:** with FOV set to 110, up to 238 k on Low and 1.04 M on Medium ([[UI and Settings]]).
+- **Not checked:** frame rate, heat and memory on a real phone; signing in with a real account; how the mission feels to a person.
