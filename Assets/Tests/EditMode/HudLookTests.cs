@@ -50,6 +50,15 @@ public class HudLookTests
             Assert.GreaterOrEqual(UiTheme.Contrast(UiTheme.On(fill), fill), 4.5f, ColorUtility.ToHtmlStringRGB(fill));
         foreach (var fill in new[] { UiTheme.Cream, UiTheme.CreamLight, UiTheme.Paper, UiTheme.White, UiTheme.Green })
             Assert.GreaterOrEqual(UiTheme.Contrast(UiTheme.OrangeBurnt, fill), 4.5f, "orange words on " + ColorUtility.ToHtmlStringRGB(fill));
+        foreach (var words in new[] { UiTheme.OkInk, UiTheme.Danger, UiTheme.InkSoft })
+            Assert.GreaterOrEqual(UiTheme.Contrast(words, UiTheme.Paper), 4.5f, "the report's lines on paper, " + ColorUtility.ToHtmlStringRGB(words));
         Assert.AreEqual(21f, UiTheme.Contrast(Color.black, Color.white), 0.01f);
+    }
+
+    [Test]
+    public void Only_the_nearest_few_marks_reach_the_minimaps_rim()
+    {
+        Assert.AreEqual(float.MaxValue, GameHud.Reach(new List<float> { 90f, 70f }, 2), "room for all");
+        Assert.AreEqual(80f, GameHud.Reach(new List<float> { 300f, 80f, 120f, 70f }, 2), "the two nearest: 70 and 80 m");
     }
 }

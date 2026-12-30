@@ -27,6 +27,7 @@ public class TouchControls : MonoBehaviour
     RectTransform root, joystickRoot, buttonsRoot;
     TouchButton main, throwButton, light, radio, powerCut;
     readonly TouchButton[] tags = new TouchButton[3];
+    TouchButton[] round;        // all but the tags
     /// <summary>The tags' row stands over the big button, which stays for TREAT (HUD units from the bottom).</summary>
     const float TagsAt = 118f, TagSize = 56f;
     public const float TagsTop = TagsAt + TagSize;
@@ -57,8 +58,8 @@ public class TouchControls : MonoBehaviour
     public IEnumerable<RectTransform> Shown()
     {
         if (GameSettings.ShowTouchControls) yield return joystickRoot;
-        foreach (var b in new[] { main, throwButton, powerCut, light, radio, tags[0], tags[1], tags[2] })
-            if (b.Visible) yield return (RectTransform)b.transform;
+        foreach (var b in round) if (b.Visible) yield return (RectTransform)b.transform;
+        foreach (var b in tags) if (b.Visible) yield return (RectTransform)b.transform;
     }
 
     void OnEnable() => all.Add(this);
@@ -109,6 +110,7 @@ public class TouchControls : MonoBehaviour
             radio = TouchButton.Create(rt, "RADIO", TouchAction.Radio, 44f, UiTheme.HudPill, art.FlatItemIcon(RescueItemId.Radio), "Q");
         }
 
+        round = new[] { main, throwButton, powerCut, light, radio };
         throwButton.MakeStick();
         // A shape and a word on each, so nobody has to tell the colours apart.
         var shapes = new[] { UiKit.Circle(), UiKit.Triangle(), UiKit.Rounded(2f) };
@@ -142,9 +144,9 @@ public class TouchControls : MonoBehaviour
             Vector2 side = joyLeft ? UiKit.Right : UiKit.Left;
             Place(light, side, new Vector2(-16 * s, 18));
             Place(radio, side, new Vector2(-72 * s, 18));
-            if (LandMission.Instance != null && !joyLeft)
+            if (!joyLeft)
             {
-                // Half-way up the left side is the minimap, with the vehicle markers under it: over CALL there is room.
+                // Half-way up the left side is the minimap, with the hazard pill under it: over THROW and CUT there is room.
                 Place(radio, btnCorner, new Vector2(124f, 118f));
                 Place(light, btnCorner, new Vector2(176f, 118f));
             }
@@ -179,11 +181,12 @@ public class TouchControls : MonoBehaviour
         SetShown(lookGroup, touchOn);
         SetShown(stickGroup, touchOn);
 
+        // Before the searches: on land there is no boat, and they would look through the whole scene every frame.
+        if (LandMission.Instance != null) { OnLand(LandMission.Instance); return; }
+
         if (player == null) player = FindFirstObjectByType<PlayerRescuer>();
         if (boatRescue == null) boatRescue = FindFirstObjectByType<BoatRescue>();
         if (tools == null) tools = FindFirstObjectByType<BoatTools>();
-
-        if (LandMission.Instance != null) { OnLand(LandMission.Instance); return; }
 
         bool aboard = player == null || player.IsMounted;
         Name(RescueManager.Instance != null ? RescueManager.Instance.MainAction : null);
@@ -195,7 +198,7 @@ public class TouchControls : MonoBehaviour
         powerCut.Show(tools != null && tools.ZoneToCut != null && aboard);
         light.SetOn(tools != null && tools.FlashlightOn);
         radio.SetCooldown(tools != null ? tools.RadioCooldown01 : 0f);
-        if (!classic) foreach (var b in new[] { main, throwButton, powerCut, light, radio }) b.ShowKey(!touchOn);
+        if (!classic) foreach (var b in round) b.ShowKey(!touchOn);
     }
 
     /// <summary>On foot or driving: THROW is the hose or the lift, and the flashlight button is the headlights in a vehicle.</summary>
@@ -228,7 +231,7 @@ public class TouchControls : MonoBehaviour
         radio.Show(!checking && LoadoutState.Has(RescueItemId.Radio));
         radio.SetCooldown(land.RadioCooldown01);
         powerCut.Show(!checking && land.ZoneToCut != null);
-        if (!classic) foreach (var b in new[] { main, throwButton, powerCut, light, radio }) b.ShowKey(!GameSettings.ShowTouchControls);
+        if (!classic) foreach (var b in round) b.ShowKey(!GameSettings.ShowTouchControls);
     }
 
     /// <summary>The big button says what a press would do now. Pale = nothing.</summary>
@@ -512,7 +515,7 @@ public class Joystick : MonoBehaviour, IPointerDownHandler, IDragHandler, IPoint
     TMP_Text word;
     const float DeadZone = 0.12f;
     const int NoFinger = int.MinValue;
-    int finger = NoFinger;
+    int finger = NoFinger, touch;
 
     /// <summary>True while a finger holds the stick.</summary>
     public bool IsHeld => finger != NoFinger;
@@ -561,7 +564,9 @@ public class Joystick : MonoBehaviour, IPointerDownHandler, IDragHandler, IPoint
 
     public void OnPointerDown(PointerEventData e)
     {
-        if (IsHeld) return;                 // already held by another finger
+        // Held by another finger already; unless that one is gone without a word, as with TouchButton.
+        if (IsHeld && InputHelper.FingerDown(touch)) return;
+        touch = InputHelper.Finger(e);
         finger = e.pointerId;
         Steer(e);
     }
@@ -601,14 +606,19 @@ public class Joystick : MonoBehaviour, IPointerDownHandler, IDragHandler, IPoint
 /// <summary>The empty part of the screen: one finger drags the camera round, two fingers pinch to zoom.</summary>
 public class LookArea : MonoBehaviour, IPointerDownHandler, IPointerUpHandler, IDragHandler
 {
-    readonly Dictionary<int, Vector2> fingers = new Dictionary<int, Vector2>();
+    readonly Dictionary<int, (Vector2 at, int touch)> fingers = new Dictionary<int, (Vector2 at, int touch)>();
+    readonly List<int> gone = new List<int>();
     float pinchDistance = -1f;
     /// <summary>Screen pixels of pinch for one zoom step (one notch of a mouse wheel).</summary>
     const float PixelsPerZoomStep = 90f;
 
     public void OnPointerDown(PointerEventData e)
     {
-        fingers[e.pointerId] = e.position;
+        // One that went without a word (a mouse or a pen can cause it) would turn every later drag into a pinch.
+        gone.Clear();
+        foreach (var f in fingers) if (!InputHelper.FingerDown(f.Value.touch)) gone.Add(f.Key);
+        foreach (int f in gone) fingers.Remove(f);
+        fingers[e.pointerId] = (e.position, InputHelper.Finger(e));
         TouchInput.LookHeld = true;
         pinchDistance = -1f;
     }
@@ -622,12 +632,12 @@ public class LookArea : MonoBehaviour, IPointerDownHandler, IPointerUpHandler, I
 
     public void OnDrag(PointerEventData e)
     {
-        fingers[e.pointerId] = e.position;
+        fingers[e.pointerId] = (e.position, InputHelper.Finger(e));
         if (fingers.Count >= 2)
         {
             var it = fingers.Values.GetEnumerator();
-            it.MoveNext(); var a = it.Current;
-            it.MoveNext(); var b = it.Current;
+            it.MoveNext(); var a = it.Current.at;
+            it.MoveNext(); var b = it.Current.at;
             float d = Vector2.Distance(a, b);
             if (pinchDistance > 0f) TouchInput.AddZoom((d - pinchDistance) / PixelsPerZoomStep);
             pinchDistance = d;

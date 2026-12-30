@@ -33,6 +33,8 @@ public static class UiTheme
     public static readonly Color Placeholder = Hex(0x9A, 0x9A, 0x9A);
     public static readonly Color Error       = Hex(0xD2, 0x2E, 0x26);
     public static readonly Color Ok          = Hex(0x3F, 0x8C, 0x25);
+    /// <summary>Good news in words on paper, where Ok is too pale to read (3.3:1). Bad news there is Danger.</summary>
+    public static readonly Color OkInk       = Hex(0x2C, 0x6A, 0x19);
     /// <summary>The blurred dim behind the pause menu and its dialogs.</summary>
     public static readonly Color Scrim       = new Color(0.08f, 0.06f, 0.05f, 0.72f);
     /// <summary>The see-through orange of the Mission Complete board.</summary>
@@ -67,8 +69,8 @@ public static class UiTheme
     /// <summary>NEXT (green) and BACK (peach), bottom corners of the selection screens.</summary>
     public static readonly Color NextGreen   = Hex(0x85, 0xFF, 0x58);
     public static readonly Color BackPeach   = Hex(0xFF, 0xBD, 0x7C);
-    /// <summary>The smallest thing a thumb is asked to hit, in Figma units: 24 = 48 px at the 2x reference.</summary>
-    public const float MinTouch = 24f;
+    /// <summary>How tall a thing is under a fingertip where there is room, in Figma units, whatever is drawn there (UiKit.TouchArea).</summary>
+    public const float MinTouch = 34f;
 
     // ------------------------------------------------------------------ type sizes
     // The frame is a phone's screen in points, so these are points on the phone. The Figma file set body text at 8

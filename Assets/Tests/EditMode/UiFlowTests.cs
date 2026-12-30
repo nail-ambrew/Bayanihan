@@ -60,7 +60,7 @@ public class UiFlowTests
     [Test]
     public void An_email_in_the_username_box_gets_a_clear_message()
     {
-        StringAssert.Contains("username", AccountRules.CheckLogin("juan@example.com", "Secret#2026"));
+        StringAssert.Contains("username", AccountRules.CheckLogin("juan.delacruz@example.com", "Secret#2026"));
         Assert.IsNull(AccountRules.CheckLogin("juan", "Secret#2026"));
     }
 
@@ -152,6 +152,11 @@ public class UiFlowTests
         StringAssert.Contains("1 need a Floatie, 2 need a Rope, 1 are hurt (First-Aid Kit).", text);
         StringAssert.Contains("evacuation center", text);
         StringAssert.Contains("within 8:00", text);
+        mission.reports = new[] { "A cable is down.", "  ", "The water is rising." };
+        Assert.AreEqual("• A cable is down.\n• The water is rising.", LoadoutScreen.Reports(mission), "what dispatch has heard, for the briefing");
+        Assert.AreEqual("", LoadoutScreen.Reports(null));
+        mission.onLand = true;
+        StringAssert.Contains("Rescue all 3 residents.", LoadoutScreen.Objectives(mission), "they are not all along one street");
         UnityEngine.Object.DestroyImmediate(mission);
 
         StringAssert.Contains("time limit", LoadoutScreen.Objectives(null), "with no mission, the Figma objectives");

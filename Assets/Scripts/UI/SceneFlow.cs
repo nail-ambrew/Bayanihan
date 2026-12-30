@@ -140,7 +140,7 @@ public static class LoadingTips
         "Slow down to come alongside. Nobody can be pulled aboard from a speeding boat.",
         "A live wire in the water stops your engine. Pack the Radio and call for the power to be cut.",
         "People on roofs and behind debris need a line. Throw the Floatie or the Rope.",
-        "Nobody is safe until their name is written at the evacuation centre.",
+        "Nobody is safe until their name is written at the evacuation center.",
         "Without the Rope packed, a swimmer has no tether back to the boat."
     };
 

@@ -3,7 +3,7 @@ using UnityEngine.UI;
 
 /// <summary>
 /// The Figma "Pause" frames: the game stops behind a dark band on the left with the logo and
-/// CONTINUE, RESTART, SETTINGS, ABORT. Restart and Abort ask first ("Are you sure to restart the operation?" NO / YES).
+/// CONTINUE, RESTART, HOW TO PLAY, SETTINGS, ABORT. Restart and Abort ask first ("Are you sure you want to restart the operation?" NO / YES).
 /// Opened by the pause button, Esc, or Android's Back. Made by <see cref="GameHud"/>.
 /// </summary>
 public class PauseMenu : MonoBehaviour
@@ -44,7 +44,8 @@ public class PauseMenu : MonoBehaviour
         var col = UiKit.MenuColumn(safe, new Vector2(70, -102), 38f, 12f, 170f);
         UiKit.MenuItem(col, "CONTINUE", Close, 38f, 170f);
         UiKit.MenuItem(col, "RESTART", AskRestart, 38f, 170f);
-        UiKit.MenuItem(col, "SETTINGS", OpenSettings, 38f, 170f);
+        UiKit.MenuItem(col, "HOW TO PLAY", () => Open(MenuPages.HowToPlay(safe, ClosePage, 245f)), 38f, 170f);
+        UiKit.MenuItem(col, "SETTINGS", () => Open(MenuPages.Settings(safe, ClosePage, null, 245f)), 38f, 170f);
         UiKit.MenuItem(col, "ABORT", AskAbort, 38f, 170f);
     }
 
@@ -87,20 +88,20 @@ public class PauseMenu : MonoBehaviour
     public void Toggle()
     {
         if (!IsOpen) { Open(); return; }
-        if (dialog != null) { Destroy(dialog); dialog = null; return; }
+        if (dialog != null) { Destroy(dialog); dialog = null; UiMenuItem.ClearHighlight(); return; }
         if (page != null) { ClosePage(); return; }
         UiSound.Play(UiSoundKind.PauseClose);
         Close();
     }
 
-    void OpenSettings()
+    void Open(GameObject next)
     {
         if (page != null) Destroy(page);
-        page = MenuPages.Settings(safe, ClosePage, null, 245f);
-        UiMotion.Of(page).Enter(slideFrom: new Vector2(60f, 0f));
+        page = next;
+        UiMotion.Of(next).Enter(slideFrom: new Vector2(60f, 0f));
     }
 
-    /// <summary>The settings page's back arrow: back to the pause menu, nothing lit.</summary>
+    /// <summary>The page's back arrow: back to the pause menu, nothing lit.</summary>
     void ClosePage()
     {
         if (page != null) Destroy(page);
@@ -111,7 +112,7 @@ public class PauseMenu : MonoBehaviour
     void AskRestart()
     {
         if (dialog != null) return;
-        dialog = UiKit.Confirm(safe, "Are you sure to restart the operation?",
+        dialog = UiKit.Confirm(safe, "Are you sure you want to restart the operation?",
             ("NO", () => { dialog = null; UiMenuItem.ClearHighlight(); }),
             ("YES", () => { dialog = null; if (manager != null) manager.Restart(); else SceneFlow.Reload(); }));
     }
@@ -119,7 +120,7 @@ public class PauseMenu : MonoBehaviour
     void AskAbort()
     {
         if (dialog != null) return;
-        dialog = UiKit.Confirm(safe, "Are you sure to abort the operation?",
+        dialog = UiKit.Confirm(safe, "Are you sure you want to abort the operation?",
             ("NO", () => { dialog = null; UiMenuItem.ClearHighlight(); }),
             ("YES", () => { dialog = null; if (manager != null) manager.ExitToMenu(); else SceneFlow.Load(SceneFlow.Home); }));
     }

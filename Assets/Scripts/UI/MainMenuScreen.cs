@@ -61,7 +61,7 @@ public class MainMenuScreen : MonoBehaviour
     {
         if (!InputHelper.BackPressed()) return;
         if (selection != null) selection.Back();
-        else if (dialog != null) { Destroy(dialog); dialog = null; }
+        else if (dialog != null) CloseDialog();
         else if (page != null) ClosePage();
         else AskQuit();
     }
@@ -79,6 +79,14 @@ public class MainMenuScreen : MonoBehaviour
     {
         if (page != null) Destroy(page);
         page = null;
+        UiMenuItem.ClearHighlight();
+    }
+
+    /// <summary>CANCEL and Esc: the question goes and QUIT is no longer lit.</summary>
+    void CloseDialog()
+    {
+        if (dialog != null) Destroy(dialog);
+        dialog = null;
         UiMenuItem.ClearHighlight();
     }
 
@@ -103,7 +111,7 @@ public class MainMenuScreen : MonoBehaviour
         dialog = UiKit.Choices(safe,
             ("Return to Login", ButtonStyle.Secondary, () => { dialog = null; SignOut(); }),
             ("Exit Game", ButtonStyle.Secondary, () => { dialog = null; Exit(); }),
-            ("CANCEL", ButtonStyle.Primary, () => dialog = null));
+            ("CANCEL", ButtonStyle.Primary, CloseDialog));
     }
 
     bool signingOut;

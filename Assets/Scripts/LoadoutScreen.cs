@@ -56,7 +56,7 @@ public class LoadoutScreen : MonoBehaviour
     readonly List<MapButton> mapButtons = new List<MapButton>();
     readonly Slot[] slots = new Slot[RescueItems.Slots];
     MissionDefinition mission;
-    TMP_Text titleText, briefText, metaText, objectivesText, launchLabel;
+    TMP_Text titleText, briefText, metaText, reportsHead, reportsText, objectivesText, launchLabel;
     ScrollRect briefingScroll;
     RectTransform safe;
     /// <summary>The 3D packing stage on the LOADOUT card (the bag, the rescuer, the pack meter).</summary>
@@ -100,7 +100,7 @@ public class LoadoutScreen : MonoBehaviour
 
     /// <summary>
     /// What the crew has to do, from the mission itself so it cannot disagree with the level: who is out there and
-    /// where, what to pack for them, the evacuation centre, the hazards and the clock.
+    /// where, what to pack for them, the evacuation center, the hazards and the clock.
     /// </summary>
     public static string Objectives(MissionDefinition m)
     {
@@ -133,9 +133,18 @@ public class LoadoutScreen : MonoBehaviour
         return "• " + string.Join("\n• ", lines);
     }
 
+    /// <summary>What dispatch has heard besides who is out there: the hazards, mostly. Empty when there is nothing.</summary>
+    public static string Reports(MissionDefinition m)
+    {
+        var lines = new List<string>();
+        if (m != null && m.reports != null)
+            foreach (var r in m.reports) if (!string.IsNullOrWhiteSpace(r)) lines.Add("• " + r.Trim());
+        return string.Join("\n", lines);
+    }
+
     static string LandObjectives(MissionDefinition m)
     {
-        var lines = new List<string> { "Rescue all " + m.residents.Count + " residents along the street." };
+        var lines = new List<string> { "Rescue all " + m.residents.Count + " residents." };
         var needs = new List<string>();
         Add(needs, m.CountNeeding(Need.FirstAid), "are hurt (First-Aid Kit)");
         Add(needs, m.CountNeeding(Need.Stretcher), "cannot walk (Stretcher)");
@@ -276,6 +285,12 @@ public class LoadoutScreen : MonoBehaviour
         if (briefText != null) briefText.text = missionBriefing;
         if (metaText != null) metaText.text = missionMeta;
         if (objectivesText != null) objectivesText.text = Objectives(mission);
+        if (reportsText != null)
+        {
+            reportsText.text = Reports(mission);
+            reportsHead.gameObject.SetActive(reportsText.text.Length > 0);
+            reportsText.gameObject.SetActive(reportsText.text.Length > 0);
+        }
         if (briefingScroll != null) briefingScroll.verticalNormalizedPosition = 1f;     // a new map's briefing starts at the top
         RefreshMaps();
     }
@@ -451,6 +466,10 @@ public class LoadoutScreen : MonoBehaviour
         metaText.Shrink(8);
         var line = UiKit.Image("Line", content, UiTheme.Rule);
         line.gameObject.AddComponent<LayoutElement>().preferredHeight = UiTheme.RuleThickness;
+        reportsHead = UiKit.Paragraph(content, "REPORTS", UiTheme.BodySize, UiTheme.Ink, heading: true);
+        reportsHead.name = "ReportsHead";
+        reportsText = UiKit.Paragraph(content, "", UiTheme.SmallSize, UiTheme.Ink);
+        reportsText.name = "Reports";
         var objHead = UiKit.Paragraph(content, "OBJECTIVES", UiTheme.BodySize, UiTheme.Ink, heading: true);
         objHead.name = "ObjectivesHead";
         objectivesText = UiKit.Paragraph(content, "", UiTheme.SmallSize, UiTheme.Ink);
@@ -491,6 +510,7 @@ public class LoadoutScreen : MonoBehaviour
             var rt = (RectTransform)b.transform;
             rt.gameObject.name = "Map_" + map.id;
             UiKit.Place(rt, UiKit.TopRight, new Vector2(-6 - (MapChoice.All.Count - 1 - i) * (w + 4), -5), new Vector2(w, 14));
+            UiKit.TouchArea(rt, new Vector2(2f, 10f));       // over the box's edge and the title: neither takes a tap
             var outline = b.gameObject.AddComponent<Outline>();
             outline.effectColor = UiTheme.OrangeBurnt;
             outline.enabled = false;

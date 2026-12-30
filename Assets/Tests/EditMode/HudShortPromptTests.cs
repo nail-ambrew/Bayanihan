@@ -29,7 +29,7 @@ public class HudShortPromptTests
     [TestCase("Joy Dela Cruz: too fast to throw - ease off", PromptGlyph.Warning, "Slow")]
     [TestCase("Joy Dela Cruz: the boat is full", PromptGlyph.Boat, "Full")]
     [TestCase("Boat full! Go to the evacuation center", PromptGlyph.Boat, "Full")]
-    [TestCase("Boat is full - drop residents at the evacuation centre.", PromptGlyph.Boat, "Full")]
+    [TestCase("Boat is full - drop residents at the evacuation center.", PromptGlyph.Boat, "Full")]
     [TestCase("Slow down and come alongside", PromptGlyph.Warning, "Slow")]
     [TestCase("Slow right down to let them off.", PromptGlyph.Warning, "Slow")]
     [TestCase("Too close, too fast - you nearly ran them down.", PromptGlyph.Warning, "Slow")]
@@ -88,7 +88,7 @@ public class HudShortPromptTests
     [TestCase("Radio: somebody is inside the small circle. Go there and call.")]
     [TestCase("Radio: Aftershock! Get to open ground!")]
     [TestCase("Open ground is 9 m away")]
-    [TestCase("\"Delikado diyan. After you, Kuya.\" There is a live line.")]
+    [TestCase("\"Delikado diyan. After you, Ate.\" There is a live line.")]
     [TestCase("The neighbours cannot get through. Dodong waits there for you.")]
     [TestCase("The gate is clear. Salamat!")]
     [TestCase("The neighbours can help. Go up to them and ask.")]
@@ -136,6 +136,32 @@ public class HudShortPromptTests
     {
         Assert.AreEqual(word, HudShortPrompt.Button(action, out var g), action);
         Assert.AreEqual(glyph, g, action);
+    }
+
+    // On a touch screen the first of these stay away, because the lit button says it already.
+    [TestCase("Tap RESCUE to rescue", false, true)]
+    [TestCase("Hold TREAT to treat and rescue", false, true)]
+    [TestCase("Tap SWIM to leave the boat", false, true)]
+    [TestCase("Hold HELP OFF to help Ben Dela Cruz off the boat", false, false)]      // says to hold
+    [TestCase("Boat full! Go to the evacuation center", false, false)]
+    [TestCase("Hold TREAT to treat Tonyo", true, true)]
+    [TestCase("Tap LEAD to lead Tonyo out", true, true)]
+    [TestCase("Hold CONNECT to connect the hydrant - tap to get out", true, false)]   // says what a tap does
+    [TestCase("Open ground is 9 m away", true, false)]
+    public void A_prompt_that_only_repeats_the_button_is_told_from_one_that_does_not(string line, bool onLand, bool repeats)
+    {
+        var go = new GameObject("land");
+        var instance = typeof(LandMission).GetProperty("Instance");
+        try
+        {
+            if (onLand) instance.SetValue(null, go.AddComponent<LandMission>());      // OnEnable does not run outside Play mode
+            Assert.AreEqual(repeats, HudShortPrompt.RepeatsTheButton(line), line);
+        }
+        finally
+        {
+            instance.SetValue(null, null);
+            Object.DestroyImmediate(go);
+        }
     }
 
     [Test]

@@ -192,6 +192,17 @@ public static class HudShortPrompt
         return word;
     }
 
+    /// <summary>
+    /// Whether a prompt says no more than the lit button under the thumb does, so that on a touch screen it can stay away. On land that
+    /// is any line the button is named after (the view is worth more there); on the water only one whose short form is that very word.
+    /// </summary>
+    public static bool RepeatsTheButton(string line)
+    {
+        string word = Button(line, out _);
+        if (word == NoAction || line.Contains(" - tap ")) return false;
+        return LandMission.Instance != null || (TryShorten(line, out _, out var said) && string.Equals(said, word, System.StringComparison.OrdinalIgnoreCase));
+    }
+
     static bool InFire => FireGround.Instance != null;
 
     static readonly Regex Number = new Regex(@"\d+");

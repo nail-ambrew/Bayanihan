@@ -54,6 +54,8 @@ public class MissionCompleteScreen : MonoBehaviour
         UiKit.MenuItem(col, "QUIT", manager.ExitToMenu, 36f, 170f);
 
         board = BuildStats();
+        // Esc and Android's Back leave the report for the results first.
+        manager.CloseFullReport = () => { if (report == null) return false; ToggleReport(); return true; };
     }
 
     string Heading()
@@ -239,9 +241,9 @@ public class MissionCompleteScreen : MonoBehaviour
     {
         switch (tone)
         {
-            case ReportTone.Good:    return UiTheme.Ok;
+            case ReportTone.Good:    return UiTheme.OkInk;
             case ReportTone.Warning: return UiTheme.OrangeBurnt;
-            case ReportTone.Bad:     return UiTheme.Error;
+            case ReportTone.Bad:     return UiTheme.Danger;
             case ReportTone.Dim:     return UiTheme.InkSoft;
             default:                 return UiTheme.Ink;
         }

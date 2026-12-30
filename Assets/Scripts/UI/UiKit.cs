@@ -397,7 +397,12 @@ public static class UiKit
         float titleSide = close != null ? 40f : 12f;     // clear of the back arrow, and centred all the same
         Inset(titleText.rectTransform, titleSide, 10, titleSide, 335 - 44);
         // A board can always be closed by tapping, not only with Esc or Android's back key: iOS has neither.
-        if (close != null) BackButton(board.transform, TopLeft, new Vector2(6, -8), close, 18f, UiTheme.On(UiTheme.Board)).name = "Close";
+        if (close != null)
+        {
+            var back = BackButton(board.transform, TopLeft, new Vector2(6, -8), close, 18f, UiTheme.On(UiTheme.Board));
+            back.name = "Close";
+            TouchArea(back.transform, new Vector2(2f, 2f));
+        }
 
         var paper = Panel("Card", board.transform, UiTheme.Paper, UiTheme.RadiusPanel);
         Inset(paper.rectTransform, side, 56, side, 17);
@@ -504,6 +509,16 @@ public static class UiKit
         return field;
     }
 
+    /// <summary>Lets a small button or slider take a finger this far outside what is drawn of it, on each side.</summary>
+    public static void TouchArea(Transform control, Vector2 beyond)
+    {
+        var hit = Image("Hit", control, new Color(0, 0, 0, 0));
+        hit.raycastTarget = true;
+        Inset(hit.rectTransform, -beyond.x, -beyond.y, -beyond.x, -beyond.y);
+        hit.transform.SetAsFirstSibling();
+        hit.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
+    }
+
     // ------------------------------------------------------------------ settings widgets
     /// <summary>A labelled slider, 0..1 unless told otherwise.</summary>
     public static Slider Slider(Transform parent, string caption, float value, UnityAction<float> onChange, float min = 0f, float max = 1f)
@@ -518,6 +533,9 @@ public static class UiKit
         area.anchorMax = new Vector2(1, 0.5f);
         area.offsetMin = new Vector2(118, -6);
         area.offsetMax = new Vector2(-4, 6);
+
+        // The whole height of the row takes the finger: beside a bar this thin it would scroll the page instead.
+        TouchArea(area, new Vector2(6f, 10f));
 
         // a 6-high bar: rounded at half its height, a true pill
         var track = Panel("Track", area, UiTheme.Fade(UiTheme.Ink, 0.8f), UiTheme.RadiusSmall);
@@ -609,7 +627,7 @@ public static class UiKit
         UiMotion.Of(scrim.gameObject).Enter(from: 1f);
 
         var q = Label("Question", scrim.transform, question, UiTheme.MenuSize, UiTheme.White, TextAnchor.MiddleCenter, heading: true);
-        Place(q.rectTransform, Center, new Vector2(0, 26), new Vector2(420, 40));
+        Place(q.rectTransform, Center, new Vector2(0, 26), new Vector2(560, 40));
 
         // The Figma NO / YES buttons are 97 x 32, 16 apart.
         const float answerW = 97f, answerH = 32f, gap = 16f;
@@ -645,7 +663,7 @@ public static class UiKit
         scrim.raycastTarget = true;
         UiMotion.Of(scrim.gameObject).Enter(from: 1f);
         var column = Rect("Column", scrim.transform);
-        Place(column, Center, Vector2.zero, new Vector2(186, choices.Length * 30f));
+        Place(column, Center, Vector2.zero, new Vector2(186, choices.Length * (UiTheme.MinTouch + 7f) - 7f));
         var v = column.gameObject.AddComponent<VerticalLayoutGroup>();
         v.spacing = 7;
         v.childControlWidth = true;
@@ -686,6 +704,7 @@ public static class UiKit
         var go = scrim.gameObject;
         var ok = Button(card.transform, button, ButtonStyle.Primary, () => { UnityEngine.Object.Destroy(go); onClose?.Invoke(); });
         Place((RectTransform)ok.transform, Bottom, new Vector2(0, 10), new Vector2(150, 22));
+        TouchArea(ok.transform, new Vector2(6f, 6f));
         return go;
     }
 

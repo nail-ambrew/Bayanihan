@@ -77,7 +77,8 @@ public class GameHud : MonoBehaviour
     RawImage streets;
     Rect streetsWorld;
     readonly List<Image> mapMarks = new List<Image>();
-    int marksUsed;
+    readonly List<MapMark> marks = new List<MapMark>();     // this frame's, before the rim is thinned out
+    readonly List<float> distances = new List<float>();
     Image hazardPill;
     TMP_Text hazardText;
     float rosterTop = 42f, rosterLeft = 12f;
@@ -94,7 +95,7 @@ public class GameHud : MonoBehaviour
     // In a fire only: this frame's job markers, chosen from once all are known, and the chips of whoever is only remembered.
     readonly List<FireHud.Tag> jobs = new List<FireHud.Tag>();
     readonly Pool<FireHud.Disc> discs = new Pool<FireHud.Disc>();
-    readonly List<Chip> names = new List<Chip>();
+    readonly List<(Survivor who, Vector2 at, float away)> names = new List<(Survivor who, Vector2 at, float away)>();
     readonly List<Rect> people = new List<Rect>();      // the residents' cards among taken
     RectTransform subtitle;
     readonly Vector3[] worldCorners = new Vector3[4];
@@ -175,8 +176,8 @@ public class GameHud : MonoBehaviour
         if (fade == null) return;
         bool held = CutsceneHold.Active;
         fade.alpha = held ? 0f : Mathf.MoveTowards(fade.alpha, 1f, Time.unscaledDeltaTime / FadeInSeconds);
-        fade.blocksRaycasts = !held;
-        fade.interactable = !held;
+        // Only once it can be seen in full: the big button lies under SKIP, and a second tap there would press it.
+        fade.blocksRaycasts = fade.interactable = fade.alpha >= 1f;
     }
 
     void Update()
@@ -185,9 +186,12 @@ public class GameHud : MonoBehaviour
         if (manager == null || manager.Roster == null || hud == null) return;
         if (CutsceneHold.Active) return;           // Esc skips the cutscene; it must not also open the pause menu
         if (cam == null) cam = Camera.main;
-        if (tools == null) tools = FindFirstObjectByType<BoatTools>();
-        if (throwing == null) throwing = FindFirstObjectByType<BoatRescue>();
-        if (swimming == null) swimming = FindFirstObjectByType<SwimRescue>();
+        if (land == null)       // on land there is no boat, and these would look through the whole scene every frame
+        {
+            if (tools == null) tools = FindFirstObjectByType<BoatTools>();
+            if (throwing == null) throwing = FindFirstObjectByType<BoatRescue>();
+            if (swimming == null) swimming = FindFirstObjectByType<SwimRescue>();
+        }
 
         // Esc / Android back: pause, or close what is open.
         if (!manager.GameOver && !SceneFlow.IsLoading && InputHelper.BackPressed()) pause.Toggle();
@@ -295,8 +299,8 @@ public class GameHud : MonoBehaviour
 
     /// <summary>
     /// A north-up radar under the chips: the player's arrow in the middle, a red "!" for each resident found and not yet
-    /// safe, a red triangle for each live wire, green for the hall; anything out of range sits on the edge, pointing the
-    /// way. Under them the streets and buildings, one small picture made here and slid about after (no second camera, so
+    /// safe, a red triangle for each live wire, green for the hall; the next goal and the nearest few out of range sit on the
+    /// edge, pointing the way. Under them the streets and buildings, one small picture made here and slid about after (no second camera, so
     /// it costs a phone next to nothing); a map without a layout keeps the plain ground.
     /// Under it, the nearest live wire as a pill: a red triangle and "Wire 26m".
     /// </summary>
@@ -363,7 +367,7 @@ public class GameHud : MonoBehaviour
         playerArrow.localRotation = Quaternion.Euler(0, 0, -cam.transform.eulerAngles.y);
         float half = (MapSize - 6f) * 0.5f - 5f;
         float scale = half / Mathf.Max(1f, land != null ? landMinimapRange : minimapRange);
-        marksUsed = 0;
+        marks.Clear();
         if (streets != null)
             UiKit.Place(streets.rectTransform, UiKit.Center, (streetsWorld.center - new Vector2(me.x, me.z)) * scale, streetsWorld.size * scale);
 
@@ -377,14 +381,12 @@ public class GameHud : MonoBehaviour
                 SearchCircle(s.GetComponent<LandCase>(), me, scale, half);
                 continue;
             }
-            var dot = s.Discovered ? Mark(UiKit.Circle(), UiTheme.Danger, "!", 10f) : Mark(UiKit.Circle(), UiTheme.Warning, "?", 10f);
-            dot.rectTransform.anchoredPosition = MapPoint(s.transform.position - me, scale, half);
+            Mark(UiKit.Circle(), UiTheme.Danger, "!", 10f, s.transform.position - me, scale, half);
         }
         foreach (var zone in LiveWireZone.All)
         {
             if (zone == null || !zone.IsLive) continue;
-            var tri = Mark(UiKit.Triangle(), UiTheme.Danger, null, 9f);
-            tri.rectTransform.anchoredPosition = MapPoint(zone.transform.position - me, scale, half);
+            Mark(UiKit.Triangle(), UiTheme.Danger, null, 9f, zone.transform.position - me, scale, half);
         }
         if (land != null)
         {
@@ -395,23 +397,23 @@ public class GameHud : MonoBehaviour
                 // Two that are off the same edge of the map: one above the other.
                 if (at.x >= half && Mathf.Abs(at.y - last) < 13f) at.y = last + (at.y >= last ? 13f : -13f);
                 if (at.x >= half) last = at.y;
-                Mark(UiKit.Rounded(2f), h.takes == Triage.Red ? UiTheme.Error : UiTheme.Ok, h.shortName.Substring(0, 1), 11f).rectTransform.anchoredPosition = at;
+                bool goal = false;          // somebody with the crew goes there
+                foreach (var c in LandCase.All) if (c.Carrier == null && h.Takes(c.GoesTo) && (c.InTow || c.State == LandCase.Step.Loaded)) goal = true;
+                Mark(UiKit.Rounded(2f), h.takes == Triage.Red ? UiTheme.Error : UiTheme.Ok, h.shortName.Substring(0, 1), 11f, h.transform.position - me, scale, half, goal, at: at);
             }
             if (ClosedStreet.IsClosed)
-                Mark(UiKit.Rounded(2f), UiTheme.Danger, "X", 11f).rectTransform.anchoredPosition = MapPoint(ClosedStreet.Instance.transform.position - me, scale, half);
+                Mark(UiKit.Rounded(2f), UiTheme.Danger, "X", 11f, ClosedStreet.Instance.transform.position - me, scale, half);
             foreach (var v in RescueVehicle.All)
-                if (!v.IsDriven) Mark(QuakeIcons.Of(v.kind), UiTheme.White, null, 8f).rectTransform.anchoredPosition = MapPoint(v.transform.position - me, scale, half);
+                if (!v.IsDriven) Mark(QuakeIcons.Of(v.kind), UiTheme.White, null, 8f, v.transform.position - me, scale, half);
                 else if (land.NextJob.text != null)     // its next job, by the tool it takes
-                    Mark(GlyphSprite(v.Arm != null ? PromptGlyph.Lift : v.Hose != null ? PromptGlyph.Water : PromptGlyph.FirstAid), UiTheme.Notice, null, 13f)
-                        .rectTransform.anchoredPosition = MapPoint(land.NextJob.at - me, scale, half);
+                    Mark(GlyphSprite(v.Arm != null ? PromptGlyph.Lift : v.Hose != null ? PromptGlyph.Water : PromptGlyph.FirstAid), UiTheme.Notice, null, 13f,
+                         land.NextJob.at - me, scale, half, true);
         }
         if (manager.Evac != null)
         {
-            var hall = Mark(UiKit.Rounded(2f), UiTheme.Ok, null, 9f);
-            hall.rectTransform.anchoredPosition = MapPoint(manager.Evac.transform.position - me, scale, half);
+            Mark(UiKit.Rounded(2f), UiTheme.Ok, null, 9f, manager.Evac.transform.position - me, scale, half, true);
         }
-        for (int i = marksUsed; i < mapMarks.Count; i++) mapMarks[i].gameObject.SetActive(false);
-        playerArrow.SetAsLastSibling();
+        DrawMarks();
 
         // The nearest live wire, as the pill under the map.
         LiveWireZone nearest = null;
@@ -434,45 +436,82 @@ public class GameHud : MonoBehaviour
         if (!c.IsUnfound) return;               // a baby in arms
         Vector2 at = new Vector2(c.SearchCentre.x - me.x, c.SearchCentre.z - me.z) * scale;
         bool onMap = Mathf.Max(Mathf.Abs(at.x), Mathf.Abs(at.y)) < half - c.SearchRadius * scale;
-        // Off the map, or across its edge: a small mark there.
-        var ring = Mark(UiKit.Circle(), onMap ? UiTheme.Fade(UiTheme.Orange, 0.55f) : UiTheme.Warning, "?", onMap ? c.SearchRadius * 2f * scale : 10f);
-        // Through a see-through circle the white edge would show as a pale fill.
-        ring.GetComponent<Outline>().enabled = !onMap;
-        ring.rectTransform.anchoredPosition = MapPoint(c.SearchCentre - me, scale, half);
-        if (!c.AskedFor) return;
+        // Off the map, or across its edge: a small mark there. Through a see-through circle the white edge would show as a pale fill.
+        Mark(UiKit.Circle(), onMap ? UiTheme.Fade(UiTheme.Orange, 0.55f) : UiTheme.Warning, c.AskedFor ? null : "?", onMap ? c.SearchRadius * 2f * scale : 10f,
+             c.SearchCentre - me, scale, half, edge: !onMap);
         // Their family misses them: a solid mark that stands out from the circles of the others.
-        ring.GetComponentInChildren<TMP_Text>().text = "";
-        var asked = Mark(UiKit.Circle(), UiTheme.Target, "?", 13f);
-        asked.GetComponentInChildren<TMP_Text>().color = UiTheme.Ink;
-        asked.rectTransform.anchoredPosition = MapPoint(c.SearchCentre - me, scale, half);
+        if (c.AskedFor) Mark(UiKit.Circle(), UiTheme.Target, "?", 13f, c.SearchCentre - me, scale, half, true, ink: UiTheme.Ink);
     }
 
     /// <summary>A world offset on the north-up map, kept inside its edge.</summary>
     static Vector2 MapPoint(Vector3 offset, float scale, float half) =>
         new Vector2(Mathf.Clamp(offset.x * scale, -half, half), Mathf.Clamp(offset.z * scale, -half, half));
 
-    Image Mark(Sprite shape, Color colour, string glyph, float size)
+    struct MapMark
     {
-        Image m;
-        if (marksUsed < mapMarks.Count) m = mapMarks[marksUsed];
-        else
+        public Sprite shape;
+        public Color colour, ink;
+        public string glyph;
+        public float size, away;
+        public Vector2 at;
+        /// <summary>Out of range, so it sits on the rim, and not where the crew is going: only the nearest few of these are drawn.</summary>
+        public bool spare;
+        public bool edge;
+    }
+
+    /// <summary>How many marks may sit on the minimap's rim beside the next goal, and names over people out of sight on a touch screen.</summary>
+    public const int RimMarks = 4, NamesShown = 3;
+
+    /// <param name="goal">Where the crew is going next: on the rim it always shows.</param>
+    /// <param name="at">Where to draw it, if not simply at its <paramref name="offset"/> from the player.</param>
+    void Mark(Sprite shape, Color colour, string glyph, float size, Vector3 offset, float scale, float half, bool goal = false, bool edge = true, Color? ink = null, Vector2? at = null)
+    {
+        bool rim = Mathf.Max(Mathf.Abs(offset.x), Mathf.Abs(offset.z)) * scale >= half;
+        marks.Add(new MapMark { shape = shape, colour = colour, ink = ink ?? UiTheme.White, glyph = glyph ?? "", size = size, away = new Vector2(offset.x, offset.z).magnitude,
+                                at = at ?? MapPoint(offset, scale, half), spare = rim && !goal, edge = edge });
+    }
+
+    /// <summary>
+    /// Draws this frame's marks, each once in its final state: an outline or a letter that is changed back and forth is a mesh built
+    /// anew every frame.
+    /// </summary>
+    void DrawMarks()
+    {
+        distances.Clear();
+        foreach (var m in marks) if (m.spare) distances.Add(m.away);
+        float reach = Reach(distances, RimMarks);
+        int used = 0;
+        foreach (var mark in marks)
         {
-            m = UiKit.Image("Mark", mapDots, Color.white);
-            m.raycastTarget = false;
-            UiKit.Edge(m, UiTheme.White);       // red on a brown street is nearly the same grey
-            UiKit.Stretch(UiKit.Label("Glyph", m.transform, "", UiTheme.HudTiny, UiTheme.White, TextAnchor.MiddleCenter, heading: true).rectTransform);
-            mapMarks.Add(m);
+            if (mark.spare && mark.away > reach) continue;
+            if (used == mapMarks.Count)
+            {
+                var made = UiKit.Image("Mark", mapDots, Color.white);
+                made.raycastTarget = false;
+                UiKit.Edge(made, UiTheme.White);       // red on a brown street is nearly the same grey
+                UiKit.Stretch(UiKit.Label("Glyph", made.transform, "", UiTheme.HudTiny, UiTheme.White, TextAnchor.MiddleCenter, heading: true).rectTransform);
+                mapMarks.Add(made);
+                playerArrow.SetAsLastSibling();
+            }
+            var m = mapMarks[used++];
+            m.gameObject.SetActive(true);
+            m.GetComponent<Outline>().enabled = mark.edge;
+            m.sprite = mark.shape;
+            m.color = mark.colour;
+            UiKit.Place(m.rectTransform, UiKit.Center, mark.at, new Vector2(mark.size, mark.size));
+            var letter = m.GetComponentInChildren<TMP_Text>();
+            letter.text = mark.glyph;
+            letter.color = mark.ink;
         }
-        marksUsed++;
-        m.gameObject.SetActive(true);
-        m.GetComponent<Outline>().enabled = true;
-        m.sprite = shape;
-        m.color = colour;
-        UiKit.Place(m.rectTransform, UiKit.Center, Vector2.zero, new Vector2(size, size));
-        var letter = m.GetComponentInChildren<TMP_Text>();
-        letter.text = glyph ?? "";
-        letter.color = UiTheme.White;
-        return m;
+        for (int i = used; i < mapMarks.Count; i++) mapMarks[i].gameObject.SetActive(false);
+    }
+
+    /// <summary>How far away the <paramref name="few"/> nearest of these go: whatever is farther does not show. Sorts the list.</summary>
+    public static float Reach(List<float> away, int few)
+    {
+        if (away.Count <= few) return float.MaxValue;
+        away.Sort();
+        return away[few - 1];
     }
 
     // ------------------------------------------------------------------ roster
@@ -498,6 +537,7 @@ public class GameHud : MonoBehaviour
         head.rectTransform.offsetMax = Vector2.zero;
         var fold = head.gameObject.AddComponent<Button>();
         fold.onClick.AddListener(() => rosterFolded = !rosterFolded);
+        UiKit.TouchArea(head.transform, new Vector2(2f, 4f));       // 26 HUD units, a fingertip once zoomed
         rosterHead = UiKit.Label("Label", head.transform, "ROSTER", UiTheme.HudText, UiTheme.On(UiTheme.OrangeDeep), TextAnchor.MiddleLeft, heading: true);
         UiKit.Inset(rosterHead.rectTransform, 7, 0, 7, 0);
 
@@ -555,7 +595,7 @@ public class GameHud : MonoBehaviour
             row.pip.color = done ? UiTheme.Ok : known ? TagColour(s) : UiTheme.Placeholder;
             row.name.color = done ? UiTheme.Fade(UiTheme.Ink, 0.5f) : UiTheme.Ink;
             row.status.text = StatusText(r, known, manager.Desk);
-            row.status.color = tagged && s.IsCritical && !done ? UiTheme.Error : UiTheme.InkSoft;
+            row.status.color = tagged && s.IsCritical && !done ? UiTheme.Danger : UiTheme.InkSoft;
         }
     }
 
@@ -740,6 +780,8 @@ public class GameHud : MonoBehaviour
     void RefreshPrompts()
     {
         int used = 0;
+        // Under a thumb the view of the person or the door is worth more than a line that says what the lit button there says already.
+        bool thumbs = !classic && GameSettings.ShowTouchControls;
         if (land != null)
         {
             bool shaking = Aftershock.Shaking && !manager.GameOver, warned = Aftershock.Warning && !manager.GameOver;
@@ -749,10 +791,8 @@ public class GameHud : MonoBehaviour
             else if (warned) alarm.text.text = !land.SafeSpot.HasValue ? "AFTERSHOCK! STOP" : land.InTheOpen ? "AFTERSHOCK! TAKE COVER" : "AFTERSHOCK! GO TO OPEN GROUND";
             if (!manager.GameOver)
             {
-                // Round one burning row the view is worth more than a line that says what the lit button under the thumb says already.
-                bool thumbs = fire != null && GameSettings.ShowTouchControls && land.Check == null;
                 string says = land.Prompt(out var landTone);
-                if (says != null && !(thumbs && landTone == PromptTone.Normal && !says.Contains(" - tap "))) Set(used++, says, landTone);
+                if (says != null && !(thumbs && landTone == PromptTone.Normal && HudShortPrompt.RepeatsTheButton(says))) Set(used++, says, landTone);
                 if (land.Listening.Line != null) Set(used++, land.Listening.Line, PromptTone.Notice);
                 bool lifting = FootRescuer.Instance != null && FootRescuer.Instance.IsMounted && FootRescuer.Instance.Vehicle.Arm != null && FootRescuer.Instance.Vehicle.Arm.Stepping != null;
                 if (land.Status != null && !(lifting && land.IsBriefing)) Set(used++, land.Status, land.StatusTone);
@@ -765,13 +805,13 @@ public class GameHud : MonoBehaviour
         {
             // Most urgent nearest the middle of the screen: the power cut, the throw, the swimmer, then the boat.
             string boatSays = manager.BoatPrompt(out var tone);
-            if (boatSays != null) Set(used++, boatSays, tone);
-            else if (manager.PlayerPrompt != null) Set(used++, manager.PlayerPrompt, PromptTone.Normal);
+            string line = boatSays ?? manager.PlayerPrompt;
+            if (line != null && !(thumbs && tone == PromptTone.Normal && HudShortPrompt.RepeatsTheButton(line))) Set(used++, line, tone);
             if (swimming != null && swimming.Prompt != null && manager.player != null && !manager.player.IsMounted)
                 Set(used++, swimming.Prompt, swimming.PromptIsWarning ? PromptTone.Warning : PromptTone.Normal);
             if (throwing != null && throwing.Prompt != null && (throwing.Target != null || throwing.Aiming) && manager.boat != null && manager.boat.IsPlayerAboard && !Unloading)
                 Set(used++, throwing.Prompt, throwing.PromptIsWarning ? PromptTone.Warning : PromptTone.Normal);
-            if (tools != null && tools.PowerPrompt != null)
+            if (tools != null && tools.PowerPrompt != null && !(thumbs && tools.ZoneToCut != null && manager.boat != null && manager.boat.IsPlayerAboard))
                 Set(used++, tools.PowerPrompt, tools.PowerPromptIsWarning ? PromptTone.Warning : PromptTone.Notice);
         }
         for (int i = used; i < prompts.Length; i++) prompts[i].back.gameObject.SetActive(false);
@@ -917,9 +957,13 @@ public class GameHud : MonoBehaviour
                     if (s.InView == (pass == 0)) continue;
                     if (s.InView) ResidentMarker(s); else KnownMarker(s);
                 }
-            // Ten people round one row: where a card, a button or the map is already, a name only remembered can wait.
-            foreach (var chip in names)
+            // Nearest first. On a phone they lie over the doors and the people: a few will do, fewer with cards on show.
+            names.Sort((a, b) => a.away.CompareTo(b.away));
+            int room = GameSettings.ShowTouchControls ? Mathf.Max(1, NamesShown - people.Count) : names.Count;
+            for (int i = 0; i < names.Count && i < room; i++)
             {
+                // Ten people round one row: where a card, a button or the map is already, a name only remembered can wait.
+                var chip = NameChip(names[i].who, names[i].at, names[i].away);
                 var rt = (RectTransform)chip.transform;
                 var r = new Rect(rt.anchoredPosition - rt.sizeDelta * 0.5f, rt.sizeDelta);
                 if (Hits(r, out _)) chip.gameObject.SetActive(false); else taken.Add(r);
@@ -1059,10 +1103,15 @@ public class GameHud : MonoBehaviour
         float distance = Vector3.Distance(cam.transform.position, s.transform.position);
         if (distance > knownMarkerRange) return;
         if (!ToLocal(s.SightPoint + Vector3.up * 0.7f, out var at)) return;
+        if (classic) NameChip(s, at, distance); else names.Add((s, at, distance));
+    }
+
+    Chip NameChip(Survivor s, Vector2 at, float distance)
+    {
         var chip = chips.Next(markers, Chip.Create);
         chip.Show(FirstName(s) + " · " + distance.ToString("0") + " m", at,
             UiTheme.Fade(UiTheme.HudPanel, 0.6f), UiTheme.White, TagColour(s));
-        if (fire != null) names.Add(chip);
+        return chip;
     }
 
     void Hazards()
@@ -1482,7 +1531,7 @@ public class GameHud : MonoBehaviour
 
             // The vehicle this takes next, at the end of the name.
             var onLand = s.situation.OnLand() ? s.GetComponent<LandCase>() : null;
-            var holds = onLand != null ? Obstacle.Holding(onLand.id) : null;
+            var holds = onLand != null && !s.InCare ? Obstacle.Holding(onLand.id) : null;     // nothing holds whoever the crew has with them
             var needed = holds != null && holds.ClearedBy != VehicleKind.None ? holds.ClearedBy : onLand != null && onLand.NeedsAmbulance ? VehicleKind.Ambulance : VehicleKind.None;
             if (needed == VehicleKind.None && vehicle == null) return;
             if (vehicle == null)
