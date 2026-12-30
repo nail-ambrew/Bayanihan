@@ -82,9 +82,16 @@ public class SimpleBoat : MonoBehaviour
     public bool IsFull => Passengers >= capacity;
     /// <summary>0 with no evacuees aboard, 1 with every seat taken.</summary>
     public float Load01 => capacity > 0 ? Mathf.Clamp01((float)Passengers / capacity) : 0f;
-    /// <summary>Bumped on every unload. A resident still mid-hop when the boat empties carries a stale
-    /// epoch and is dropped, so Passengers and the visible riders can't drift apart.</summary>
-    public int BoardingEpoch { get; private set; }
+    /// <summary>
+    /// The hall the boat is lying alongside, slow enough to let people off. Set by the EvacuationCenter; null anywhere else.
+    /// While it is set, E (RESCUE) helps the next person ashore.
+    /// </summary>
+    public EvacuationCenter Berth { get; set; }
+    /// <summary>At the hall with people aboard, but still too fast to let them off. Set by the EvacuationCenter.</summary>
+    public bool ComingAlongside { get; set; }
+    /// <summary>What there is to watch ashore: people being registered and going in. Null when nothing is.
+    /// While it is set the boat is held against the current, unless the throttle is open. Set by the EvacuationCenter.</summary>
+    public Vector3? ShoreView { get; set; }
 
     /// <summary>Set by PlayerRescuer. With nobody at the helm the boat ignores driving and rescue input.</summary>
     public bool IsPlayerAboard { get; set; }
@@ -172,6 +179,9 @@ public class SimpleBoat : MonoBehaviour
         // Motor movement, wake and spray
         if (GetComponent<BoatEffects>() == null) gameObject.AddComponent<BoatEffects>();
 
+        // Keeps the water out of it, to look at
+        if (GetComponent<BoatHull>() == null) gameObject.AddComponent<BoatHull>();
+
         // Throwing a line to somebody out of reach
         if (GetComponent<BoatRescue>() == null) gameObject.AddComponent<BoatRescue>();
 
@@ -193,8 +203,10 @@ public class SimpleBoat : MonoBehaviour
         input.y = Mathf.MoveTowards(input.y, rawInput.y, step);
 
         if (IsPlayerAboard) HandleRescueInput();
-        else { CurrentTarget = null; TooFastToRescue = false; ResetHold(); }
+        else { CurrentTarget = null; TooFastToRescue = false; ResetHold(); riders.Help(false); }
     }
+
+    const float AgroundSpeed = 2f, AgroundDrag = 8f;        // m/s, m/s²
 
     void FixedUpdate()
     {
@@ -204,7 +216,16 @@ public class SimpleBoat : MonoBehaviour
         rb.mass = Mathf.MoveTowards(rb.mass, hullMass + personMass * PeopleAboard, 200f * dt);
 
         float sub = buoyancy != null ? buoyancy.Submerged : 1f;
-        if (sub < 0.05f) return; // propeller out of the water - no control
+        if (sub < 0.05f)
+        {
+            // Propeller out of the water: no control. The hull drags on dry ground, or at full speed she would slide over the
+            // levee and out of the map. Never quite to a stop, so a slope still brings her back down to the water.
+            Vector3 sliding = rb.linearVelocity;
+            Vector2 flat = new Vector2(sliding.x, sliding.z);
+            float slower = Mathf.MoveTowards(flat.magnitude, AgroundSpeed, AgroundDrag * dt);
+            if (slower < flat.magnitude) { flat = flat.normalized * slower; rb.linearVelocity = new Vector3(flat.x, sliding.y, flat.y); }
+            return;
+        }
 
         float grip = Mathf.Clamp01(sub * 2f); // weaker control when only partly in the water
 
@@ -225,7 +246,9 @@ public class SimpleBoat : MonoBehaviour
         // to the flow and the flow is added back at the end - so with the throttle shut the boat drifts.
         // With the player overboard and a crew member at the helm, the crew hold her where she was left.
         bool crewHoldingStation = !IsPlayerAboard && riders != null && riders.HasHelmCrew;
-        Vector3 flow = crewHoldingStation ? Vector3.zero : FloodCurrent.Sample(rb.position);
+        // Alongside the hall somebody has a line round a post, until the player opens the throttle again.
+        bool madeFast = ShoreView != null && input.sqrMagnitude < 0.01f;
+        Vector3 flow = crewHoldingStation || madeFast ? Vector3.zero : FloodCurrent.Sample(rb.position);
 
         Vector3 v = rb.linearVelocity;
         var throughWater = new Vector3(v.x - flow.x, 0f, v.z - flow.z);
@@ -437,6 +460,12 @@ public class SimpleBoat : MonoBehaviour
 
     void HandleRescueInput()
     {
+        if (Berth != null) { HelpAshore(); return; }
+        riders.Help(false);
+        // The press that helped the last one off must not also put the player over the side.
+        // Nor must a press that comes a moment too early, before the boat has slowed down.
+        if (ComingAlongside || Time.time < lastHelpedAt + 1f) InteractConsumedThisFrame = true;
+
         nearby.RemoveAll(s => s == null || s.IsRescued);
         CurrentTarget = NearestNearby();
         TooFastToRescue = false;
@@ -447,7 +476,7 @@ public class SimpleBoat : MonoBehaviour
         if (IsFull)
         {
             ResetHold();
-            if (pressed) { SetStatus("Boat is full - drop residents at the evacuation centre."); InteractConsumedThisFrame = true; }
+            if (pressed) { SetStatus("Boat is full - drop residents at the evacuation center."); InteractConsumedThisFrame = true; }
             return;
         }
 
@@ -504,9 +533,37 @@ public class SimpleBoat : MonoBehaviour
         }
     }
 
+    const float HelpAshoreSeconds = 1f;  // hold E this long to help one person off the boat
+    float lastHelpedAt = -10f;
+
+    /// <summary>
+    /// Alongside the hall: hold E and the player gives the next person a hand up and off the boat. Keep holding and the one
+    /// after follows. They are ashore, not yet safe; the desk sees to that.
+    /// </summary>
+    void HelpAshore()
+    {
+        InteractConsumedThisFrame = true;       // E is for this here, not for stepping off
+        CurrentTarget = null;
+        TooFastToRescue = false;
+
+        bool helping = Time.time >= interactReadyAt && InputHelper.InteractHeld() && riders.NextAshore != null;
+        riders.Help(helping);
+        if (!helping) { ResetHold(); return; }
+
+        holdTimer += Time.deltaTime;
+        HoldProgress01 = Mathf.Clamp01(holdTimer / HelpAshoreSeconds);
+        if (holdTimer < HelpAshoreSeconds) return;
+
+        ResetHold();
+        lastHelpedAt = Time.time;
+        Passengers--;
+        var who = riders.StepOff(Berth);
+        if (RescueManager.Instance != null) RescueManager.Instance.OnDroppedOff(who);
+    }
+
     void PickUp(Survivor s)
     {
-        if (IsFull) { SetStatus("Boat is full - drop residents at the evacuation centre."); return; }
+        if (IsFull) { SetStatus("Boat is full - drop residents at the evacuation center."); return; }
         nearby.Remove(s);
         passedTooClose.Remove(s);
         Passengers++;          // counted now, not when the hop lands, so capacity holds while they're in the air
@@ -523,7 +580,7 @@ public class SimpleBoat : MonoBehaviour
         reason = null;
         if (s == null || s.IsRescued) return false;
         if (treating == s) return true;                      // already being seen to
-        if (IsFull) { reason = "Boat is full - drop residents at the evacuation centre."; return false; }
+        if (IsFull) { reason = "Boat is full - drop residents at the evacuation center."; return false; }
         if (!s.CanBeRescued(out reason)) return false;
         if (RelativeSpeedTo(s) > maxPickupSpeed) { reason = "The boat is moving too fast to take them aboard."; return false; }
 
@@ -560,20 +617,5 @@ public class SimpleBoat : MonoBehaviour
         HoldProgress01 = 0f;
         treating = null;
         if (s != null && !s.IsRescued) PickUp(s);
-    }
-
-    /// <summary>
-    /// Called by the EvacuationCenter. Returns how many people were dropped off; <paramref name="residents"/> is
-    /// filled with who they were, and <paramref name="onLanded"/> is called for each as they stand ashore.
-    /// </summary>
-    public int DropOffAll(Collider evacuationZone = null, List<Survivor> residents = null,
-                          System.Action<Survivor, Transform> onLanded = null)
-    {
-        int n = Passengers;
-        if (n <= 0) return 0;
-        Passengers = 0;
-        BoardingEpoch++;
-        GetComponent<BoatPassengers>()?.UnloadAll(evacuationZone, residents, onLanded);
-        return n;
     }
 }

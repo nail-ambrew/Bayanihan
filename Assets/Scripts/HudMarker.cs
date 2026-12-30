@@ -18,7 +18,7 @@ public static class HudMarker
     /// <summary>As above, with separate margins for the left/right and top/bottom edges.</summary>
     public static Vector2 ScreenPosition(Camera cam, Vector3 world, float marginX, float marginY)
     {
-        float w = Screen.width, h = Screen.height;
+        float w = cam.pixelWidth, h = cam.pixelHeight;
         Vector3 sp = cam.WorldToScreenPoint(world);
 
         bool inView = sp.z > 0f && sp.x >= marginX && sp.x <= w - marginX && sp.y >= marginY && sp.y <= h - marginY;

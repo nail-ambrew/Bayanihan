@@ -6,14 +6,17 @@ using UnityEngine;
 
 /// <summary>
 /// Builds Assets/Resources/CharacterLibrary.asset from the imported character model: one entry per character,
-/// with its four clips wired up. Run it after (re)importing filipino_characters_30.glb.
+/// with its clips and measures. Run it after (re)importing People/bayanihan_people.glb; without that file it takes the
+/// old model of 30 people. It asks nothing, so a batch run can call Rebuild.
 ///
 /// Everything is derived from the model's own naming, so adding characters to the .glb means re-running this
-/// and nothing else: character nodes are "C##_Category_Description" and clips are "C##_Idle/Walk/Float/Swim".
+/// and nothing else: character nodes are "C##_Category_Description" and clips are "C##_Idle/Walk/Run/Talk...".
+/// How far they step, how tall they are and where the mouth is comes from people.json beside the model.
 /// </summary>
 public static class CharacterLibraryBuilder
 {
-    const string DefaultModelPath = "Assets/3D Models/filipino_characters_30.glb";
+    /// <summary>The team's own people, and the 30 from before.</summary>
+    const string ModelPath = "Assets/3D Models/People/bayanihan_people.glb", OldModelPath = "Assets/3D Models/filipino_characters_30.glb";
     const string LibraryFolder = "Assets/Resources";
     static string LibraryPath => LibraryFolder + "/" + CharacterLibrary.ResourceName + ".asset";
 
@@ -23,11 +26,10 @@ public static class CharacterLibraryBuilder
         var modelPath = ResolveModelPath();
         if (modelPath == null)
         {
-            EditorUtility.DisplayDialog("Rebuild Character Library",
-                "Couldn't find the character model.\n\nSelect the .glb in the Project window and run this again, " +
-                "or put it at:\n" + DefaultModelPath, "OK");
+            Debug.LogError("CharacterLibraryBuilder: there is no character model. Put it at " + ModelPath + ".");
             return;
         }
+        ImportAsLegacy(modelPath);
 
         var model = AssetDatabase.LoadAssetAtPath<GameObject>(modelPath);
         if (model == null)
@@ -57,6 +59,7 @@ public static class CharacterLibraryBuilder
             Debug.LogWarning("CharacterLibraryBuilder: no animation clips in " + modelPath +
                              ". Check the importer's Animation Method is Legacy, not None.", model);
 
+        var measures = Measures(modelPath);
         var library = LoadOrCreateLibrary();
         library.sourceModel = model;
         library.characters = new List<CharacterEntry>();
@@ -74,7 +77,23 @@ public static class CharacterLibraryBuilder
                 walk = Clip(clips, id, "Walk"),
                 floating = Clip(clips, id, "Float"),
                 swim = Clip(clips, id, "Swim"),
+                run = Clip(clips, id, "Run"),
+                idleB = Clip(clips, id, "IdleB"),
+                talk = Clip(clips, id, "Talk"),
             };
+            if (measures.TryGetValue(id, out var m))
+            {
+                entry.stride = m.stride;
+                entry.runStride = m.runStride;
+                entry.height = m.height;
+                // The importer turns glTF's right-handed X round.
+                if (m.mouth != null && m.mouth.Length == 3) entry.mouth = new Vector3(-m.mouth[0], m.mouth[1], m.mouth[2]);
+                if (m.torso != null) entry.torso = m.torso.Select(r => new Vector4(r[0], r[1], r[2], r[3])).ToArray();
+                entry.shoulder = m.shoulder;
+            }
+            else if (measures.Count > 0) Debug.LogWarning("CharacterLibraryBuilder: people.json does not know " + id + ".", model);
+            if (modelPath == ModelPath && (entry.walk == null || entry.floating == null || entry.swim == null || entry.run == null || entry.idleB == null || entry.talk == null))
+                Debug.LogWarning("CharacterLibraryBuilder: " + node + " has not got all seven clips.", model);
             entry.hipsBindingPath = HipsBindingPath(entry.idle, id);
 
             if (!entry.IsComplete)
@@ -88,8 +107,7 @@ public static class CharacterLibraryBuilder
 
         EditorUtility.SetDirty(library);
         AssetDatabase.SaveAssets();
-        Selection.activeObject = library;
-        EditorGUIUtility.PingObject(library);
+        if (!Application.isBatchMode) { Selection.activeObject = library; EditorGUIUtility.PingObject(library); }
 
         var byCategory = library.characters.GroupBy(c => c.category)
                                 .Select(g => g.Key + " " + g.Count())
@@ -105,13 +123,8 @@ public static class CharacterLibraryBuilder
     // ------------------------------------------------------------------ helpers
     static string ResolveModelPath()
     {
-        // Prefer whatever model the user has selected, so this also works for a renamed or moved .glb.
-        foreach (var obj in Selection.objects)
-        {
-            var path = AssetDatabase.GetAssetPath(obj);
-            if (!string.IsNullOrEmpty(path) && IsModel(path)) return path;
-        }
-        if (File.Exists(DefaultModelPath)) return DefaultModelPath;
+        if (File.Exists(ModelPath)) return ModelPath;
+        if (File.Exists(OldModelPath)) return OldModelPath;
 
         // Last resort: any model in the project that contains character-shaped nodes.
         foreach (var guid in AssetDatabase.FindAssets("t:GameObject"))
@@ -122,6 +135,35 @@ public static class CharacterLibraryBuilder
             if (go != null && CharacterNodes(go.transform).Any()) return path;
         }
         return null;
+    }
+
+    /// <summary>A new .glb is imported with Mecanim clips, which cannot be sampled. glTFast keeps the choice in its importer: 1 is Legacy.</summary>
+    static void ImportAsLegacy(string path)
+    {
+        var importer = AssetImporter.GetAtPath(path);
+        if (importer == null) return;
+        var settings = new SerializedObject(importer);
+        var method = settings.FindProperty("importSettings.animationMethod");
+        if (method == null || method.intValue == 1) return;
+        method.intValue = 1;
+        settings.ApplyModifiedPropertiesWithoutUndo();
+        EditorUtility.SetDirty(importer);
+        importer.SaveAndReimport();
+    }
+
+    /// <summary>What people.json says of one person: metres in one round of the walk and the run, how tall, the mouth from the Head bone in glTF's axes, and what a life vest goes round.</summary>
+    class Measure
+    {
+        public float stride, runStride, height, shoulder;
+        public float[] mouth = null;
+        public float[][] torso = null;
+    }
+
+    /// <summary>people.json beside the model, by id: { "C01": { "stride": 1.1, "runStride": 1.9, "height": 1.2, "mouth": [0, 0.07, 0.1] }, ... }. Empty if there is none.</summary>
+    static Dictionary<string, Measure> Measures(string modelPath)
+    {
+        var path = Path.GetDirectoryName(modelPath) + "/people.json";
+        return File.Exists(path) ? Newtonsoft.Json.JsonConvert.DeserializeObject<Dictionary<string, Measure>>(File.ReadAllText(path)) : new Dictionary<string, Measure>();
     }
 
     static bool IsModel(string path)
@@ -138,7 +180,7 @@ public static class CharacterLibraryBuilder
             var n = t.name;
             if (n.Length < 4 || n[0] != 'C' || !char.IsDigit(n[1]) || !char.IsDigit(n[2]) || n[3] != '_') continue;
             if (n.IndexOf('_') != 3) continue;
-            if (n.EndsWith("_mesh")) continue;                     // the skinned mesh child, not the character
+            if (n.Contains("_mesh")) continue;                     // a skinned mesh child (C07_mesh, C07_mesh_LOD1), not the character
             if (t.GetComponentsInChildren<SkinnedMeshRenderer>(true).Length == 0) continue;
             yield return n;
         }

@@ -30,10 +30,37 @@ public static class ResidentSpawner
         survivor.household = spec.household;
         survivor.situation = spec.situation;
         survivor.needs = spec.needs;
+        survivor.category = spec.category;
+
+        if (spec.situation.OnLand())
+        {
+            var onLand = go.AddComponent<LandCase>();
+            onLand.id = spec.id;
+            onLand.carriedBy = spec.carriedBy;
+            onLand.vehicles = spec.vehicles;
+            onLand.overcome = spec.overcome;
+            onLand.note = spec.note;
+            onLand.call = spec.call;
+            onLand.signs = spec.signs;
+            onLand.answersWithin = spec.answersWithin;
+            if (!string.IsNullOrEmpty(spec.carriedBy))
+            {
+                go.SetActive(true);                     // a baby in arms: no character of their own
+                return survivor;
+            }
+        }
 
         var visual = go.AddComponent<SurvivorVisual>();
         if (!string.IsNullOrEmpty(spec.characterId)) visual.characterOverride = spec.characterId;
         else visual.categories = new[] { spec.category };
+
+        if (spec.situation.OnLand())
+        {
+            visual.followWaves = false;
+            visual.poseOverride = RestingPoseMode.Standing;
+            visual.randomFacing = false;                // the way their anchor faces: to the street, or the door
+            visual.drift = DriftMode.Never;
+        }
 
         switch (spec.situation)
         {

@@ -1,15 +1,9 @@
-using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>Small things the effects need and nothing in the project supplies: a soft dot, a flat disc, a plain
 /// unlit material. Built in code so there is nothing to import.</summary>
 public static class ProceduralArt
 {
-    static readonly Dictionary<Color, Material> shared = new Dictionary<Color, Material>();
-
-    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-    static void ResetStatics() { shared.Clear(); }
-
     /// <summary>A round, soft-edged white dot with a smooth fall-off. The default square sprite reads as blocks.</summary>
     public static Texture2D SoftDot(int size = 32)
     {
@@ -94,22 +88,20 @@ public static class ProceduralArt
         return material;
     }
 
-    /// <summary>A plain lit material of one colour, for props.</summary>
-    public static Material Lit(Color colour)
+    /// <summary>The same for what lies on the flood: foam, splashes, the danger disc. It is not drawn inside the boat.</summary>
+    public static Material OnWater(Color colour, Texture texture = null)
     {
-        var shader = Shader.Find("Universal Render Pipeline/Lit");
-        var material = new Material(shader != null ? shader : Shader.Find("Standard")) { color = colour };
-        material.SetFloat("_Smoothness", 0.15f);
+        var material = new Material(Resources.Load<Material>("Looks/OnWater")) { color = colour };
+        if (texture != null) material.mainTexture = texture;
         return material;
     }
 
-    /// <summary>One lit material per colour, shared by every prop of that colour (a debris pile is dozens of pieces).</summary>
-    public static Material SharedLit(Color colour)
+    /// <summary>A plain lit material of one colour, for props.</summary>
+    public static Material Lit(Color colour)
     {
-        if (shared.TryGetValue(colour, out var material) && material != null) return material;
-        material = Lit(colour);
-        material.hideFlags = HideFlags.HideAndDontSave;
-        shared[colour] = material;
+        var shader = Shader.Find("Bayanihan/Surface");      // wet and muddy like the street around it
+        var material = new Material(shader != null ? shader : Shader.Find("Standard")) { color = colour };
+        material.SetFloat("_Smoothness", 0.15f);
         return material;
     }
 }

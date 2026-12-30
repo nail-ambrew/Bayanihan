@@ -316,7 +316,7 @@ public static class BarangayMockBuilder
         switch (k)
         {
             case AreaKind.Residential:   return new Color(0.62f, 0.70f, 0.52f);
-            case AreaKind.Commercial:    return new Color(0.78f, 0.66f, 0.66f);
+            case AreaKind.Commercial:    return new Color(0.36f, 0.29f, 0.21f);      // wet soil: this ground shows in the game
             case AreaKind.Industrial:    return new Color(0.66f, 0.63f, 0.72f);
             case AreaKind.Institutional: return new Color(0.60f, 0.72f, 0.74f);
             case AreaKind.Green:         return new Color(0.45f, 0.62f, 0.38f);
@@ -377,8 +377,7 @@ public static class BarangayMockBuilder
                 case PlacementKind.Banner:
                     if (!c.settings.landmarks) break;
                     var pole = Flat(Key("landmarks", "banner", p.colour));
-                    MapGeometry.Extrude(Square(p.position, 0.5f), 0f, p.height, pole);
-                    MapGeometry.Extrude(RectangleRing(p.position + new Vector2(2.75f, 0f), 5f, 0.3f), p.height - 3f, 3f, pole);
+                    Flag(p.position, p.height, pole);
                     if (c.settings.signs) Sign(c, p.position, p.height + 4f, p.label, p.colour, 2.2f);
                     break;
 
@@ -450,6 +449,13 @@ public static class BarangayMockBuilder
         MapGeometry.Extrude(outline, roofY, 0.25f, b);
         foreach (var corner in MapGeometry.MinimumRectangle(outline).Corners())
             MapGeometry.Extrude(Square(corner, 0.35f), 0f, roofY, b);
+    }
+
+    /// <summary>An evacuation flag: a thin pole and a hanging cloth, two metres by one and a half.</summary>
+    public static void Flag(Vector2 at, float height, MapGeometry.MeshBuffers into)
+    {
+        MapGeometry.Extrude(Square(at, 0.12f), 0f, height, into);
+        MapGeometry.Extrude(RectangleRing(at + new Vector2(1.06f, 0f), 2f, 0.04f), height - 1.7f, 1.5f, into);
     }
 
     static List<Vector2> Square(Vector2 centre, float side) => RectangleRing(centre, side, side);

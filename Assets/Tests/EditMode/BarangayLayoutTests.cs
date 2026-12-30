@@ -270,7 +270,7 @@ public class BarangayLayoutTests
     }
 
     [Test]
-    public void The_pawnshop_and_the_barangay_outpost_are_listed_though_nobody_knows_where_they_are()
+    public void The_pawnshop_and_the_barangay_outpost_stand_where_the_owner_confirmed()
     {
         var layout = Shipped();
         var pawn = layout.Landmarks(LandmarkCategory.Pawnshop).SingleOrDefault();
@@ -280,10 +280,12 @@ public class BarangayLayoutTests
         StringAssert.Contains("Lhuillier", pawn.name);
         foreach (var l in new[] { pawn, outpost })
         {
-            Assert.IsFalse(l.positionKnown, l.Label + " has no position in OpenStreetMap, and none was made up");
+            Assert.IsTrue(l.positionKnown, l.Label + " has a confirmed position");
+            StringAssert.Contains("confirmed by the owner", l.source, l.Label + " should say who confirmed it");
             Assert.IsFalse(l.IsEvacuationSite, l.Label + " is not an evacuation site");
-            Assert.IsFalse(string.IsNullOrWhiteSpace(l.note), l.Label + " should say how to find it");
         }
+        Assert.Less(Vector2.Distance(pawn.position, new Vector2(-3f, -99f)), 1f, "at the corner of Hebron and Loyola");
+        Assert.Less(Vector2.Distance(outpost.position, new Vector2(-18.7f, -145f)), 1f, "beside The Feast");
         Assert.IsTrue(outpost.Essential, "the outpost is part of the response");
         Assert.IsFalse(pawn.Essential);
     }

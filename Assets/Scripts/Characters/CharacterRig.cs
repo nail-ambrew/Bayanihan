@@ -2,11 +2,11 @@ using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
-/// Spawns one person out of the 30-character model.
+/// Spawns one person out of the character model, which holds everybody.
 ///
 /// The model keeps every character self-contained (C07_Teen_NavyHoodie > C07_Hips + C07_mesh) and its clips only
-/// touch bones inside that character, so extracting somebody is just "lift this node out and zero its position" -
-/// no cancelling of grid offsets, no destroying 29 siblings per spawn.
+/// touch bones inside that character, so extracting somebody is just "copy this node and zero its position" -
+/// no cancelling of grid offsets, no destroying everybody else per spawn.
 ///
 /// The catch is that an imported clip's channel paths are relative to whichever object Unity treats as the
 /// animation root, and that depends on the importer. So the first time a character is spawned we rebuild their
@@ -88,28 +88,18 @@ public static class CharacterRig
             return null;
         }
 
-        var instance = Object.Instantiate(library.sourceModel);
-        instance.SetActive(true);
-
-        // Whichever Animation Method the model imports with, glTFast puts a live Animator or Animation on it.
-        // An enabled one rewrites the skeleton to its own state every frame and silently undoes everything
-        // SampleAnimation does - which looks exactly like "the animations aren't applied". Disable rather than
-        // destroy: Destroy is deferred to end of frame, and the first clone is taken in this same frame.
-        foreach (var a in instance.GetComponentsInChildren<Animator>(true)) a.enabled = false;
-        foreach (var a in instance.GetComponentsInChildren<Animation>(true)) a.enabled = false;
-
-        var character = FindDeep(instance.transform, entry.nodeName);
-        if (character == null)
+        var source = FindDeep(library.sourceModel.transform, entry.nodeName);
+        if (source == null)
         {
             Debug.LogWarning("CharacterRig: node '" + entry.nodeName + "' is not in " + library.sourceModel.name + ".");
-            Object.Destroy(instance);
             return null;
         }
 
-        // Rebuild the character's original transform path on a fresh root, then lift the character into it.
+        // Rebuild the character's original transform path on a fresh root, then copy the character into it: this one only,
+        // since the model holds fifty people and a map asks for thirty of them one after the other.
         // Keeping the path intact is what lets an imported clip's channel paths still resolve.
         var chain = new List<Transform>();
-        for (Transform t = character.parent; t != null; t = t.parent) chain.Add(t);
+        for (Transform t = source.parent; t != null; t = t.parent) chain.Add(t);
         chain.Reverse();
 
         var root = new GameObject(entry.id + "_Rig");
@@ -125,9 +115,13 @@ public static class CharacterRig
             tip = node.transform;
         }
 
-        character.SetParent(tip, false);
+        var character = Object.Instantiate(source.gameObject, tip, false).transform;
+        character.name = source.name;                  // without "(Clone)": the clips go by it
         character.localPosition = Vector3.zero;        // drop the studio grid offset
         character.localRotation = Quaternion.identity;
+
+        foreach (var r in root.GetComponentsInChildren<Renderer>(true)) PeopleLook.Dress(r);
+        AddLevels(root, character, entry);             // before anything is sampled: it measures them as they rest
 
         if (library.stripNodeNames != null)
         {
@@ -138,8 +132,10 @@ public static class CharacterRig
             }
         }
 
-        Object.Destroy(instance);                      // the other 29 go with it
-
+        // Whichever Animation Method the model imports with, an enabled Animator or Animation rewrites the skeleton to its
+        // own state every frame and silently undoes everything SampleAnimation does - which looks exactly like "the
+        // animations aren't applied". Disable rather than destroy: Destroy is deferred to end of frame, and the first
+        // clone is taken in this same frame.
         foreach (var a in root.GetComponentsInChildren<Animator>(true)) a.enabled = false;
         foreach (var a in root.GetComponentsInChildren<Animation>(true)) a.enabled = false;
 
@@ -152,6 +148,60 @@ public static class CharacterRig
         root.SetActive(false);
         templates[entry.id] = template;
         return template;
+    }
+
+    // ------------------------------------------------------------------ levels of detail
+    /// <summary>
+    /// The least share of the screen's height at which the full mesh and the middle one are drawn. With the LOD bias of LOW (0.27)
+    /// and the camera on foot, a grown-up is full up to 5 m, which holds the player, and middling up to 14 m; on HIGH (0.65) up to 12 and 34 m.
+    /// </summary>
+    static readonly float[] LevelFrom = { 0.07f, 0.025f };
+
+    /// <summary>
+    /// One LODGroup over C07_mesh, C07_mesh_LOD1 and C07_mesh_LOD2, on the root. The last is never dropped by itself: nobody who has to
+    /// be rescued may vanish. The old model has one mesh a person and is left as it is.
+    /// </summary>
+    public static void AddLevels(GameObject root, Transform character, CharacterEntry entry)
+    {
+        var meshes = new List<SkinnedMeshRenderer>();
+        for (int i = 0; i <= LevelFrom.Length; i++)
+        {
+            var at = FindDeep(character, entry.Bone(i == 0 ? "mesh" : "mesh_LOD" + i));
+            var r = at != null ? at.GetComponentInChildren<SkinnedMeshRenderer>(true) : null;
+            if (r != null) meshes.Add(r);
+        }
+        var hips = FindDeep(character, entry.Bone("Hips"));
+        if (meshes.Count < 2 || hips == null) return;
+
+        foreach (var r in meshes)
+        {
+            // The importer lets a mesh be skinned while it is off the screen, to measure it: three times over, with three levels. Instead
+            // each gets one box round the hips, deep enough for somebody who kneels or curls up.
+            var box = r.sharedMesh.bounds;
+            box.center = hips.InverseTransformPoint(r.transform.TransformPoint(box.center));
+            box.extents = new Vector3(box.extents.x, box.extents.y, Mathf.Max(box.extents.z, 0.7f));
+            r.rootBone = hips;
+            r.localBounds = box;
+            r.updateWhenOffscreen = false;
+        }
+
+        var levels = new LOD[meshes.Count];
+        for (int i = 0; i < levels.Length; i++) levels[i] = new LOD(i < levels.Length - 1 ? LevelFrom[i] : 0f, new Renderer[] { meshes[i] });
+        var group = root.AddComponent<LODGroup>();
+        group.SetLODs(levels);
+        float tall = entry.height > 0f ? entry.height : 1.6f;
+        group.localReferencePoint = Vector3.up * (tall * 0.5f);
+        group.size = tall;
+    }
+
+    /// <summary>Stops drawing this person once they cover less than <paramref name="share"/> of the screen's height, whatever levels they have.</summary>
+    public static void DropFarOff(CharacterAnimator person, float share)
+    {
+        var group = person.GetComponent<LODGroup>();
+        if (group == null) { GameplayQuality.DropFarOff(person.gameObject, share); return; }
+        var levels = group.GetLODs();
+        levels[levels.Length - 1].screenRelativeTransitionHeight = share;
+        group.SetLODs(levels);
     }
 
     /// <summary>

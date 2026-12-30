@@ -18,6 +18,7 @@ project, is in `Assets/Scenes/Maps/MabuhayMock.unity` (see "The placeholder map"
 | `fetch_mabuhay_osm.py` | Refreshes the GeoJSON from OpenStreetMap. Standard-library Python only. |
 | `raw/overpass-mabuhay.json` | The raw OpenStreetMap answer the GeoJSON was built from, so `--offline` can rebuild it exactly. |
 | `mabuhay-layout.svg` | A printable map exported from Unity, with names, a legend and a scale bar. |
+| `mabuhay-street-plan.json` | Which house or shop model stands where along the photographed streets, and which suit the other streets. From the 3D Asset Creator; read by `RowBuilder`. Positions are measured along OpenStreetMap's streets (© OpenStreetMap contributors). |
 | `mabuhay-elevation.json` | Ground height above sea level every 30 m around the map (SRTM 30 m via OpenTopoData). Read by `TerrainBuilder`. |
 | `fetch_mabuhay_elevation.py` | Refreshes it. Only the grid's coordinates are sent. `--offline` rebuilds it from `raw/opentopodata-mabuhay.json`. |
 
@@ -55,8 +56,8 @@ Each landmark has a category (`LandmarkCategory`), so a level can swap in a pref
 | **Bank** | BDO, Metrobank | From OpenStreetMap |
 | **Grocery** (supermarkets, groceries, convenience stores) | WalterMart Supermarket, 7-Eleven, Dali, Amipar Enterprises | From OpenStreetMap |
 | Market (malls, marketplaces) | WalterMart (the mall) | From OpenStreetMap |
-| **Pawnshop** | M Lhuillier pawnshop | **Unknown**: not in OpenStreetMap |
-| **Barangay outpost** | The tanod outpost | **Unknown**: not in OpenStreetMap |
+| **Pawnshop** | M Lhuillier pawnshop | J. M. Loyola Street, at the corner with Hebron Street (confirmed by the project owner) |
+| **Barangay outpost** | The tanod outpost | Hebron Street, beside The Feast (confirmed by the project owner) |
 
 **Positions given by hand.** A landmark's entry under `landmarks` in `mabuhay-overrides.json` can carry `lat` and `lon`. That position wins over OpenStreetMap's, for a place OSM has in the wrong spot. The Feast Carmona is one: OSM had it about 300 m from Hebron Street, and the project owner gave its real spot by Mabuhay Elementary School (19 Nov 2026).
 
@@ -64,7 +65,7 @@ Each landmark has a category (`LandmarkCategory`), so a level can swap in a pref
 - **The Feast Carmona:** Hebron Street, 1.5 m back from its edge.
 - **The Iglesia ni Cristo:** Purificacion Street, moved to its lot's edge on that side, with a paved forecourt kept clear of houses out to the street.
 
-The four bold categories are new. A place with an unknown position is listed in the layout but not drawn. The printable map lists it under "Not yet located". To place one, give its `lat` and `lon` in `mabuhay-overrides.json` (ask the barangay hall for the outpost), run the script with `--offline`, then rebuild the layout in Unity.
+The four bold categories are new. A place with an unknown position is listed in the layout but not drawn. The printable map lists it under "Not yet located". To place one, give its `lat` and `lon` in `mabuhay-overrides.json` run the script with `--offline`, then rebuild the layout in Unity.
 
 ## Evacuation sites: not yet confirmed
 
@@ -115,7 +116,7 @@ evacuation site (**orange = not yet confirmed**, green once it is). The meshes (
   size, otherwise a block. A school or a mall is *grounds*: a flat slab with its buildings on it, the school's as school
   blocks. A bank, pharmacy or grocery in a small building turns it into a shop house; in a big shared building it adds a
   sign. A landmark with no building at all gets a shop house of its own.
-- Landmarks with no known position (the pawnshop, the outpost, the DPWH evacuation centre) are left off the map, and the
+- Landmarks with no known position (the DPWH evacuation centre) are left off the map, and the
   build log says so.
 
 The **Console** shows a line for every landmark after a build ("Mabuhay Barangay Hall: Hall_Barangay67 model fitted at
@@ -165,6 +166,8 @@ The flood-rescue mission can be played on this map, in `Assets/Scenes/Maps/Mabuh
 **Where things are.** Everything is placed from the layout's streets and the map's own colliders, never from how the models look, so swapping the final models in and rebuilding puts the posts, roofs and hazards back. The hall (0, 0) faces Bagumbayan Street, the evacuation drop-off is on the street in front of it, and the boat starts 112 m along the street, just west of the drop-off and facing the residents (the `RescueBase_Spawn` marker under `Mission Anchors` holds that pose). The live wire crosses the street at about 86 m, and the debris jam is in the A. Mapalad Street lane, 47 m west of the hall. J. M. Loyola Street is a long way from the hall by water, so the mission stays on Bagumbayan Street and the lane.
 
 **Checks.** `MabuhaySmokeTests`, `MabuhayLevelTests`, `MabuhayFlowTests` and `MapChoiceFlowTests` run in PlayMode. `MapChoiceTests`, `MabuhayMissionTests` and `BoatReachTests` run in EditMode. The level tests ask the physics engine where a boat can go (`BoatReach`), so they hold whatever the map is built from.
+
+**Roads.** The last step of the build, `RoadClearer` (also **Bayanihan > Roads > Clear the Carriageways**), presses down what comes up through a road and moves the corners of plain blocks off it. **Bayanihan > Roads > Check the Map** (`MapCheck`) then walks every named street and names each hole, blocked lane, step, missing part and buried or floating house; `MapCheckTests` keeps both maps at none.
 
 **The keyboard bot.** `MabuhayBotTests.The_bot_rescues_all_ten_residents_with_real_key_input_and_the_report_appears` plays the whole mission with a virtual keyboard. It is explicit, so run it by name with the Game view showing:
 

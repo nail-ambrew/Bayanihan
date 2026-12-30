@@ -29,6 +29,29 @@ public static class InputHelper
     /// <summary>"Hold E" or "Hold RESCUE".</summary>
     public static string Hold(string key, string button) => "Hold " + Key(key, button);
 
+    /// <summary>Which finger is behind this pointer, for <see cref="FingerDown"/>; 0 = a mouse, or it cannot be told.</summary>
+    public static int Finger(UnityEngine.EventSystems.PointerEventData pointer)
+    {
+#if ENABLE_INPUT_SYSTEM
+        return pointer is UnityEngine.InputSystem.UI.ExtendedPointerEventData touch ? touch.touchId : 0;
+#else
+        return 0;
+#endif
+    }
+
+    /// <summary>Whether that finger is still on the screen. True when it cannot be told.</summary>
+    public static bool FingerDown(int finger)
+    {
+#if ENABLE_INPUT_SYSTEM
+        if (finger == 0 || Touchscreen.current == null) return true;
+        foreach (var t in Touchscreen.current.touches)
+            if (t.touchId.ReadValue() == finger && t.press.isPressed) return true;
+        return false;
+#else
+        return true;
+#endif
+    }
+
     /// <summary>x = steer (A/D, arrows or the joystick), y = throttle (W/S, arrows or the joystick).</summary>
     public static Vector2 Move()
     {
@@ -71,8 +94,33 @@ public static class InputHelper
     /// <summary>T or the throw button (throw a line to somebody in reach).</summary>
     public static bool ThrowPressed() => Pressed(TouchAction.Throw, KeyT);
 
+    /// <summary>T or the throw button held down (aiming a throw).</summary>
+    public static bool ThrowHeld()
+    {
+        if (GameplayLocked) return false;
+        if (TouchInput.Held(TouchAction.Throw)) return true;
+#if ENABLE_INPUT_SYSTEM
+        return Keyboard.current != null && Keyboard.current.tKey.isPressed;
+#else
+        return Input.GetKey(KeyCode.T);
+#endif
+    }
+
+    /// <summary>Mouse movement this frame in pixels, scaled by the look-sensitivity setting: moves the aim while T is held.</summary>
+    public static Vector2 AimDelta()
+    {
+#if ENABLE_INPUT_SYSTEM
+        return Mouse.current != null ? Mouse.current.delta.ReadValue() * GameSettings.LookSensitivity : Vector2.zero;
+#else
+        return new Vector2(Input.GetAxisRaw("Mouse X"), Input.GetAxisRaw("Mouse Y")) * GameSettings.LookSensitivity;
+#endif
+    }
+
     /// <summary>C or the power-cut button (radio for a live wire to be cut).</summary>
     public static bool PowerCutPressed() => Pressed(TouchAction.PowerCut, KeyC);
+
+    /// <summary>1, 2 or 3, or one of the three tags on screen, while somebody is being checked.</summary>
+    public static bool TagPressed(Triage tag) => Pressed(TouchAction.TagGreen + (int)tag, Key1 + (int)tag);
 
     /// <summary>V pressed this frame: switch the swimmer between first and third person.</summary>
     public static bool ViewTogglePressed()
@@ -131,7 +179,7 @@ public static class InputHelper
     }
 
     // ------------------------------------------------------------------ keys
-    const int KeyE = 0, KeyF = 1, KeyQ = 2, KeyT = 3, KeyC = 4;
+    const int KeyE = 0, KeyF = 1, KeyQ = 2, KeyT = 3, KeyC = 4, Key1 = 5;
 
     static bool Pressed(TouchAction action, int key)
     {
@@ -146,6 +194,9 @@ public static class InputHelper
             case KeyF: return k.fKey.wasPressedThisFrame;
             case KeyQ: return k.qKey.wasPressedThisFrame;
             case KeyT: return k.tKey.wasPressedThisFrame;
+            case Key1: return k.digit1Key.wasPressedThisFrame;
+            case Key1 + 1: return k.digit2Key.wasPressedThisFrame;
+            case Key1 + 2: return k.digit3Key.wasPressedThisFrame;
             default:   return k.cKey.wasPressedThisFrame;
         }
 #else
@@ -155,6 +206,9 @@ public static class InputHelper
             case KeyF: return Input.GetKeyDown(KeyCode.F);
             case KeyQ: return Input.GetKeyDown(KeyCode.Q);
             case KeyT: return Input.GetKeyDown(KeyCode.T);
+            case Key1:
+            case Key1 + 1:
+            case Key1 + 2: return Input.GetKeyDown(KeyCode.Alpha1 + (key - Key1));
             default:   return Input.GetKeyDown(KeyCode.C);
         }
 #endif

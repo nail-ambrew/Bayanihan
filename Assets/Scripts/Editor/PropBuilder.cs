@@ -10,8 +10,7 @@ using UnityEngine.SceneManagement;
 /// <item>jeepneys parked at the kerb of the wider streets, stranded half under the flood;</item>
 /// <item>loose corrugated sheets leaning on the walls of the shacks;</item>
 /// <item>buckets set out on roofs above the water;</item>
-/// <item>stacks of hollow blocks and rubble piles beside houses, and barriers closing the roads on the levee;</item>
-/// <item>evacuees and rescuers waiting on the hall's porch, and onlookers on the levee.</item>
+/// <item>stacks of hollow blocks and rubble piles beside houses, and barriers closing the roads on the levee.</item>
 /// </list>
 /// Everything is placed by asking the physics engine where the walls, roofs and floors are, so it fits whatever the map builder
 /// made. Nothing goes in the two mission streets, on the boat's start, the hall's landing, a resident or a hazard. Same seed,
@@ -100,9 +99,6 @@ public static class PropBuilder
         PlaceRoofBuckets(c, Holder(c, "Buckets"), houses);
         PlaceConcrete(c, Holder(c, "Concrete"), houses);
         PlaceLeveeBarriers(c, Holder(c, "Levee barriers"), settings);
-        var people = Holder(c, "People");
-        PlacePorchCrowd(c, people);
-        PlaceLeveeOnlookers(c, people, settings);
 
         return "Props: " + string.Join(", ", c.counts.OrderBy(kv => kv.Key).Select(kv => kv.Value + " " + kv.Key)) + ".";
     }
@@ -418,73 +414,5 @@ public static class PropBuilder
         if (Mathf.Approximately(on.x, crest.xMax)) return Vector2.right;
         if (Mathf.Approximately(on.y, crest.yMin)) return Vector2.down;
         return Vector2.up;
-    }
-
-    // ------------------------------------------------------------------ people
-
-    /// <summary>
-    /// The ones already brought in, and the responders, waiting on whatever dry floor is in front of the hall: anywhere within 14 m
-    /// of the landing that is level, above the water and has room to stand, but not on the landing itself (the boat unloads there).
-    /// </summary>
-    static void PlacePorchCrowd(Context c, Transform parent)
-    {
-        var evac = Object.FindFirstObjectByType<EvacuationCenter>();
-        if (evac == null || evac.landingArea == null || c.lib.people.Count == 0) return;
-        var landing = evac.landingArea;
-        Vector2 l = new Vector2(landing.position.x, landing.position.z);
-        Vector2 street = new Vector2(evac.transform.position.x, evac.transform.position.z);
-
-        var spots = new List<Vector3>();
-        for (float x = -14f; x <= 14f; x += 0.9f)
-            for (float z = -14f; z <= 14f; z += 0.9f)
-            {
-                Vector2 p = l + new Vector2(x, z);
-                Vector3 local = landing.InverseTransformPoint(new Vector3(p.x, landing.position.y, p.y));
-                if (Mathf.Abs(local.x) < evac.landingAreaSize.x * 0.5f + 1f && Mathf.Abs(local.z) < evac.landingAreaSize.y * 0.5f + 1.5f) continue;
-                if (!Floor(p, 12f, out var floor) || floor.normal.y < 0.9f) continue;
-                if (floor.point.y < WaterY + 0.25f || floor.point.y > WaterY + 3f) continue;
-                if (!RoomToStand(floor.point)) continue;
-                spots.Add(floor.point);
-            }
-
-        // Nearest the landing first, and not shoulder to shoulder.
-        var taken = new List<Vector3>();
-        var crowd = new List<GameObject>(c.lib.rescuers);
-        crowd.AddRange(c.lib.people.OrderBy(_ => c.random.Next()));
-        foreach (var spot in spots.OrderBy(s => Vector2.Distance(new Vector2(s.x, s.z), l) + c.R() * 2f))
-        {
-            if (taken.Count >= c.lib.porchPeople || taken.Count >= crowd.Count) break;
-            if (taken.Any(t => Vector3.Distance(t, spot) < 0.85f)) continue;
-            Vector2 look = street - new Vector2(spot.x, spot.z);
-            float yaw = MapGeometry.Heading(look.sqrMagnitude > 0.01f ? look.normalized : Vector2.up) + (c.R() - 0.5f) * 50f;
-            Put(c, parent, crowd[taken.Count], spot, Quaternion.Euler(0f, yaw, 0f), "people on dry ground by the hall");
-            taken.Add(spot);
-        }
-    }
-
-    /// <summary>Little groups on the levee's crest watching the flood, along the sides nearest the hall and the boat's start.</summary>
-    static void PlaceLeveeOnlookers(Context c, Transform parent, BarangayMockSettings settings)
-    {
-        if (c.lib.people.Count == 0) return;
-        var crest = Crest(settings, c.layout);
-        var focus = c.keepClear.Select(k => k.centre).ToList();
-        if (focus.Count == 0) focus.Add(crest.center);
-
-        for (int g = 0; g < c.lib.leveeGroups; g++)
-        {
-            Vector2 target = focus[g % focus.Count] + new Vector2(c.R() - 0.5f, c.R() - 0.5f) * 160f;
-            NearestOnCrest(crest, target, out Vector2 on, out Vector2 along);
-            Vector2 outward = OutwardOf(crest, on);
-            int n = 2 + c.random.Next(3);
-            for (int i = 0; i < n; i++)
-            {
-                Vector2 p = on + along * (i * 0.9f + (c.R() - 0.5f) * 0.4f) + outward * (0.9f + c.R() * 0.8f);
-                Vector3 feet = new Vector3(p.x, MabuhayLevelBuilder.LeveeCrestY, p.y);
-                if (Floor(p, MabuhayLevelBuilder.LeveeCrestY + 3f, out var floor)) feet.y = floor.point.y;
-                if (!RoomToStand(feet)) continue;
-                float yaw = MapGeometry.Heading(-outward) + (c.R() - 0.5f) * 60f;
-                Put(c, parent, c.Pick(c.lib.people), feet, Quaternion.Euler(0f, yaw, 0f), "onlookers on the levee");
-            }
-        }
     }
 }

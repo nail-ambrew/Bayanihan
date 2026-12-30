@@ -50,7 +50,7 @@ public class MenuParallax : MonoBehaviour
     }
 
     /// <summary>A full-screen vignette behind the menu's UI and over the picture.</summary>
-    public static Image Vignette(Transform canvasRoot, float strength = 0.55f)
+    public static Image Vignette(Transform canvasRoot, float strength = 0.82f)
     {
         var img = UiKit.Image("Vignette", canvasRoot, new Color(0, 0, 0, strength), VignetteSprite());
         UiKit.Stretch(img.rectTransform);
@@ -71,9 +71,9 @@ public class MenuParallax : MonoBehaviour
         {
             float dx = (x + 0.5f) / n * 2f - 1f, dy = (y + 0.5f) / n * 2f - 1f;
             float d = Mathf.Sqrt(dx * dx * 0.8f + dy * dy);
-            float a = Mathf.SmoothStep(0.45f, 1.25f, d);
-            // the menu sits on the left: a little more shade there, so the white words read over any frame
-            a = Mathf.Clamp01(a + Mathf.SmoothStep(0.2f, -1f, dx) * 0.35f);
+            float a = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.6f, 1.9f, d));
+            // the menu sits on the left: full shade there, so the white words read even over a pale wall
+            a = Mathf.Clamp01(a + Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.15f, -0.4f, dx)));
             tex.SetPixel(x, y, new Color(0, 0, 0, a));
         }
         tex.Apply();

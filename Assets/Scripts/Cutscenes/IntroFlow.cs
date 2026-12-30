@@ -9,7 +9,8 @@ using UnityEngine.SceneManagement;
 /// Scene_IntroCutscene loads on top of it. The cutscene plays over the real, fully loaded map and hands it back
 /// (<see cref="IntroCutscene"/>), so skipping is instant.
 ///
-/// If the intro cannot load or never starts, the mission starts anyway after <see cref="StartTimeout"/> seconds.
+/// If the intro cannot load or never starts, the mission starts anyway after <see cref="StartTimeout"/> seconds,
+/// and an intro that turns up after that is put away unseen.
 /// </summary>
 public static class IntroFlow
 {
@@ -48,6 +49,7 @@ public static class IntroFlow
     /// <summary>Holds the mission that has just loaded and loads the intro over it.</summary>
     public static void Begin()
     {
+        SceneManager.sceneLoaded -= PutAwayLate;
         CutsceneHold.Begin();
         MusicPlayer.Duck(0f, 0.05f);
         ScreenFade.Out(0f);                   // black under the loading screen until the first shot
@@ -62,7 +64,13 @@ public static class IntroFlow
         while (Time.unscaledTime < until)
         {
             if (IntroCutscene.Current != null && IntroCutscene.Current.Started) yield break;
-            if (!CutsceneHold.Active) yield break;          // ended some other way
+            if (!CutsceneHold.Active)
+            {
+                // Ended some other way, such as another scene loaded before the first shot: nobody else lifts the black.
+                MusicPlayer.Unduck(1f);
+                ScreenFade.In(0.4f);
+                yield break;
+            }
             yield return null;
         }
         Abort("the intro did not start within " + StartTimeout + " s");
@@ -75,6 +83,26 @@ public static class IntroFlow
         CutsceneHold.Release();
         MusicPlayer.Unduck(1f);
         ScreenFade.In(0.4f);
+
+        // Loaded but not started, or still on its way: it must not play over the mission that has begun.
+        var intro = SceneManager.GetSceneByName(SceneName);
+        SceneManager.sceneLoaded -= PutAwayLate;
+        if (intro.isLoaded) PutAway(intro);
+        else SceneManager.sceneLoaded += PutAwayLate;
+    }
+
+    static void PutAwayLate(Scene scene, LoadSceneMode mode)
+    {
+        if (mode != LoadSceneMode.Additive || scene.name != SceneName) return;
+        SceneManager.sceneLoaded -= PutAwayLate;
+        PutAway(scene);
+    }
+
+    /// <summary>Switched off at once, before anything in it has started, so its cameras never go live while it unloads.</summary>
+    static void PutAway(Scene intro)
+    {
+        foreach (var root in intro.GetRootGameObjects()) root.SetActive(false);
+        SceneManager.UnloadSceneAsync(intro);
     }
 
     static RunnerHost runner;
@@ -96,5 +124,6 @@ public static class IntroFlow
         Armed = false;
         runner = null;
         SceneManager.sceneLoaded -= OnLoaded;
+        SceneManager.sceneLoaded -= PutAwayLate;
     }
 }

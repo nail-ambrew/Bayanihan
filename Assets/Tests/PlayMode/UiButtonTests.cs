@@ -191,6 +191,20 @@ public class UiButtonTests
         var safe = Safe("MainMenuCanvas");
         Tap("Menu_SETTINGS", safe);
         yield return null;
+        // A slider takes the finger over the whole height of its row, not only on its thin bar.
+        var slider = Find("Slider_MASTER VOLUME", safe).GetComponentInChildren<Slider>();
+        Canvas.ForceUpdateCanvases();
+        var row = new Vector3[4];
+        ((RectTransform)slider.transform.parent).GetWorldCorners(row);
+        var es = UnityEngine.EventSystems.EventSystem.current;
+        foreach (float up in new[] { 0.1f, 0.9f })
+        {
+            var hits = new System.Collections.Generic.List<UnityEngine.EventSystems.RaycastResult>();
+            es.RaycastAll(new UnityEngine.EventSystems.PointerEventData(es) { position = new Vector2(Mathf.Lerp(row[0].x, row[2].x, 0.7f), Mathf.Lerp(row[0].y, row[2].y, up)) }, hits);
+            Assert.IsNotEmpty(hits);
+            Assert.AreSame(slider, hits[0].gameObject.GetComponentInParent<Slider>(), "a finger " + up + " of the way up the row");
+        }
+
         var graphics = Find("Choice_GRAPHICS", safe);
         Tap("Button_LOW", graphics);
         Assert.AreEqual(0, GameSettings.Quality, "LOW");
@@ -241,6 +255,7 @@ public class UiButtonTests
         Tap("Button_CANCEL", dialog);
         yield return null;
         Assert.IsNull(Find("Choices", safe), "CANCEL closes the dialog");
+        Assert.IsNull(UiMenuItem.Highlighted, "and QUIT is no longer lit");
         Assert.AreEqual(SceneFlow.MainMenu, SceneManager.GetActiveScene().name, "and the player is still in the menu");
     }
 
@@ -292,6 +307,13 @@ public class UiButtonTests
         yield return null;
         Assert.IsNull(Find("Board", root), "its back arrow closes it");
         Assert.IsTrue(GamePause.IsPaused, "the game stays paused");
+
+        Tap("Menu_HOW TO PLAY", root);
+        yield return null;
+        Assert.AreEqual("HOW TO PLAY", Find("Board", root).Find("Title").GetComponent<TMP_Text>().text, "the guide opens in the mission too");
+        Tap("Close", Find("Board", root));
+        yield return null;
+        Assert.IsNull(Find("Board", root), "its back arrow closes it");
 
         foreach (var item in new[] { "Menu_RESTART", "Menu_ABORT" })
         {
@@ -358,5 +380,15 @@ public class UiButtonTests
         Assert.IsNull(Find("Report", root), "the report's back arrow closes it");
         Assert.IsTrue(Find("Board", root).gameObject.activeSelf, "the stats are back");
         Assert.AreEqual("FULL REPORT", ReportLabel().text);
+
+        // Esc and Android's Back do the same, and leave the results alone when no report is open.
+        var back = RescueManager.Instance.CloseFullReport;
+        Assert.IsFalse(back(), "no report is open: Back goes on to the loadout");
+        Tap("Menu_FULL REPORT", root);
+        yield return null;
+        Assert.IsTrue(back(), "Back closes the report");
+        yield return null;
+        Assert.IsNull(Find("Report", root));
+        Assert.IsTrue(Find("Board", root).gameObject.activeSelf, "and the results are back");
     }
 }

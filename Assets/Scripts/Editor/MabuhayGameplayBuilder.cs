@@ -101,6 +101,8 @@ public static class MabuhayGameplayBuilder
         // The houses and shops in continuous rows along every street, in place of one house per outline: before the
         // level, so the residents find their roofs on them.
         string rows = RowBuilder.Build(scene, settings);
+        // The asset creator's models that have spots of their own, before anything is laid out round them.
+        rows += " " + PlacedAssetBuilder.Build(scene, settings);
 
         var mission = MabuhayMissionBuilder.Build();
         var level = MabuhayLevelBuilder.Build(scene, settings, mission);
@@ -114,7 +116,7 @@ public static class MabuhayGameplayBuilder
         string infill = rows + " " + reopened + " taken out again to keep the boat's ways open. " + RowBuilder.Census(scene, settings);
         // Last: the plants keep clear of the boat's start, the hall, the residents and the hazards the level has just laid out.
         string foliage = FoliageBuilder.Build(scene, settings, FoliageBuilder.KeepClearOf(scene));
-        // Then the jeepneys, roof sheets, buckets, concrete and people, which look for room among the houses and the plants.
+        // Then the jeepneys, roof sheets, buckets and concrete, which look for room among the houses and the plants.
         string props = PropBuilder.Build(scene, settings, FoliageBuilder.KeepClearOf(scene));
         // Very last: the real lie of the land. Everything above was laid out flat; this bends and lifts it all onto the
         // terrain, keeping the mission's route at the depth it was laid out for.
@@ -122,9 +124,16 @@ public static class MabuhayGameplayBuilder
         // The terrain makes some lanes too shallow for the boat: open the ways again on the finished ground.
         int reopenedOnTerrain = RowBuilder.KeepReach(scene, settings);
         terrain += " " + reopenedOnTerrain + " more row units taken out to keep the boat's ways open on the terrain. " + RowBuilder.Census(scene, settings);
-        // Sorted by category (Terrain, Roads, Residential, Commercial, Landmarks) and the NavMesh baked: nothing may be
-        // built after this.
+        terrain += " " + MabuhayLevelBuilder.KeepJamShut(scene, settings);
+        // Sorted by category (Terrain, Roads, Residential, Commercial, Landmarks) and the NavMesh baked: only the
+        // look and the roadsides come after this.
         terrain += "\n" + MapFinisher.Finish(scene, settings);
+        terrain += "\n" + LookBuilder.DressMap();
+        // The walls, kerbs and lines along the roads, where the finished map leaves room; it bakes the NavMesh again.
+        terrain += "\n" + RoadsideBuilder.Build(scene, settings);
+        terrain += "\n" + RoadClearer.Clear(scene, settings);
+        // The plants of the open ground go in last, between all of that. Nothing solid, so the NavMesh stands.
+        terrain += "\n" + GreeneryBuilder.Build(scene, settings);
 
         EditorSceneManager.MarkSceneDirty(scene);
         EditorSceneManager.SaveScene(scene);
@@ -149,33 +158,8 @@ public static class MabuhayGameplayBuilder
             mat = from != null ? new Material(from) : new Material(Shader.Find("Universal Render Pipeline/Lit"));
             AssetDatabase.CreateAsset(mat, MurkyWaterPath);
         }
-        // The stylised muddy flood (Assets/Cutscenes/Shared/Shaders/FloodWater.shader): the same water in play and in
-        // the intro cutscene, so the hand-over has no pop. The Lit settings below are kept for when it is missing.
-        var flood = Shader.Find("Bayanihan/FloodWater");
-        if (flood != null)
-        {
-            mat.shader = flood;
-            mat.SetColor("_BaseColor", new Color(0.48f, 0.42f, 0.30f, 0.6f));
-            mat.SetColor("_DeepColor", new Color(0.27f, 0.22f, 0.14f, 0.88f));
-            mat.SetFloat("_Surface", 1f);
-        }
-        else
-        {
-            mat.SetColor("_BaseColor", new Color(0.42f, 0.40f, 0.30f, 0.62f));
-            mat.SetFloat("_Surface", 1f);                              // transparent
-            mat.SetFloat("_Blend", 0f);                                // alpha
-            mat.SetFloat("_SrcBlend", (float)UnityEngine.Rendering.BlendMode.SrcAlpha);
-            mat.SetFloat("_DstBlend", (float)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
-            mat.SetFloat("_SrcBlendAlpha", (float)UnityEngine.Rendering.BlendMode.One);
-            mat.SetFloat("_DstBlendAlpha", (float)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
-            mat.SetFloat("_ZWrite", 0f);
-            mat.SetFloat("_Smoothness", 0.78f);
-            mat.SetOverrideTag("RenderType", "Transparent");
-            mat.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
-            mat.DisableKeyword("_ALPHATEST_ON");
-        }
-        mat.renderQueue = (int)UnityEngine.Rendering.RenderQueue.Transparent;
-        EditorUtility.SetDirty(mat);
+        // The same water in play and in the intro cutscene, so the hand-over has no pop.
+        LookBuilder.Flood(mat);
         if (water != null)
             foreach (var r in water.GetComponentsInChildren<MeshRenderer>(true))
             {

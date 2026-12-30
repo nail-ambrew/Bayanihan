@@ -23,6 +23,13 @@ public static class FlashLimiter
         return true;
     }
 
+    /// <summary>
+    /// 0..1, for a light that wavers: two slow waves added up, so by construction it has no more than two peaks a second,
+    /// whatever the frame rate. With Reduce Motion it stands in the middle. Give it Time.time, which stops with the game.
+    /// </summary>
+    public static float Waver(float time) => GameSettings.ReduceMotion ? 0.5f
+        : 0.5f + 0.3f * Mathf.Sin(time * 2f * Mathf.PI * 0.9f) + 0.2f * Mathf.Sin(time * 2f * Mathf.PI * 1.7f + 1f);
+
     /// <summary>Flashes allowed in the last second.</summary>
     public static int InLastSecond
     {

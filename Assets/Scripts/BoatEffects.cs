@@ -16,10 +16,10 @@ public class BoatEffects : MonoBehaviour
 
     [Header("Wake and spray")]
     [Tooltip("Wake particles per second at top speed.")]
-    public float wakeRate = 70f;
+    public float wakeRate = 130f;
     [Tooltip("Bow spray particles per second at top speed. Spray only starts above half speed.")]
     public float sprayRate = 60f;
-    public Color foamColor = new Color(0.9f, 0.94f, 0.95f, 0.7f);
+    public Color foamColor = new Color(0.84f, 0.78f, 0.67f, 0.3f);
     [Tooltip("How far above the water surface the wake foam lies (metres). The waves are a few centimetres high.")]
     public float wakeHeight = 0.08f;
     [Tooltip("How far above the water surface the bow spray starts (metres).")]
@@ -31,6 +31,7 @@ public class BoatEffects : MonoBehaviour
     Transform motor;
     Quaternion motorRest;
     ParticleSystem wake, spray;
+    Vector3 wakeRest, sprayRest;        // where on the hull they belong
     Material foamMaterial;
     Texture2D foamTexture;
 
@@ -41,21 +42,20 @@ public class BoatEffects : MonoBehaviour
         motor = CharacterRig.FindDeep(transform, motorName);
         if (motor != null) motorRest = motor.localRotation;
 
-        var shader = Shader.Find("Sprites/Default");     // simple unlit alpha shader, works in URP
-        if (shader != null)
-        {
-            foamTexture = SoftDot();
-            foamMaterial = new Material(shader) { mainTexture = foamTexture };
-        }
+        foamTexture = Lace();
+        foamMaterial = ProceduralArt.OnWater(Color.white, foamTexture);
+        foamMaterial.renderQueue = 3005;        // after the water, or it is painted over
 
         var box = GetComponent<BoxCollider>();
         float halfLength = box != null ? Mathf.Abs(Vector3.Dot(box.size * 0.5f, boat.LocalBow)) : 2f;
         Vector3 centre = box != null ? box.center : Vector3.zero;
 
         // The wake is foam lying flat on the water behind the stern; the spray is thrown up and out at the bow.
-        wake = BuildFoam("Wake", centre - boat.LocalBow * halfLength, 1.8f, new Vector2(0.45f, 0.8f),
-                         new Vector2(0.15f, 0.45f), 0f, 0.3f, 0f, ParticleSystemRenderMode.HorizontalBillboard);
-        spray = BuildFoam("BowSpray", centre + boat.LocalBow * halfLength, 0.62f, new Vector2(0.18f, 0.34f),
+        wakeRest = centre - boat.LocalBow * halfLength;
+        sprayRest = centre + boat.LocalBow * halfLength;
+        wake = BuildFoam("Wake", wakeRest, 2.8f, new Vector2(1.1f, 2f),
+                         new Vector2(0.2f, 0.6f), 0f, 0.55f, 0f, ParticleSystemRenderMode.HorizontalBillboard);
+        spray = BuildFoam("BowSpray", sprayRest, 0.62f, new Vector2(0.18f, 0.34f),
                           sprayLift, 1f, 0.5f, 42f, ParticleSystemRenderMode.Billboard);
     }
 
@@ -65,13 +65,13 @@ public class BoatEffects : MonoBehaviour
         if (foamTexture != null) Destroy(foamTexture);
     }
 
-    /// <summary>A round, soft-edged dot. The default square sprite reads as blocks of cotton wool.</summary>
-    static Texture2D SoftDot()
+    /// <summary>A soft-edged patch with holes in it, like foam breaking up on muddy water. A plain dot reads as cotton wool.</summary>
+    static Texture2D Lace()
     {
-        const int n = 32;
+        const int n = 64;
         var tex = new Texture2D(n, n, TextureFormat.RGBA32, false)
         {
-            name = "FoamDot",
+            name = "FoamLace",
             wrapMode = TextureWrapMode.Clamp,
             hideFlags = HideFlags.HideAndDontSave
         };
@@ -81,7 +81,10 @@ public class BoatEffects : MonoBehaviour
             {
                 float dx = (x + 0.5f) / n * 2f - 1f, dy = (y + 0.5f) / n * 2f - 1f;
                 float edge = Mathf.Clamp01(1f - Mathf.Sqrt(dx * dx + dy * dy));
-                tex.SetPixel(x, y, new Color(1f, 1f, 1f, edge * edge * (3f - 2f * edge)));
+                float u = (float)x / n, v = (float)y / n;
+                float veins = 1f - Mathf.Abs(Mathf.PerlinNoise(u * 7f + 3f, v * 7f + 9f) * 2f - 1f);     // thin bright lines between bubbles
+                float holes = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.35f, 1.05f, veins * 0.8f + Mathf.PerlinNoise(u * 19f, v * 19f) * 0.35f));
+                tex.SetPixel(x, y, new Color(1f, 1f, 1f, edge * (2f - edge) * holes));
             }
         }
         tex.Apply();
@@ -106,6 +109,7 @@ public class BoatEffects : MonoBehaviour
         main.startSpeed = new ParticleSystem.MinMaxCurve(speed.x, speed.y);
         main.startSize = new ParticleSystem.MinMaxCurve(size.x, size.y);
         main.startColor = foamColor;
+        main.startRotation = new ParticleSystem.MinMaxCurve(0f, Mathf.PI * 2f);
         main.gravityModifier = gravity;
         main.simulationSpace = ParticleSystemSimulationSpace.World;    // left behind on the water, not dragged along
         main.maxParticles = 400;
@@ -157,7 +161,7 @@ public class BoatEffects : MonoBehaviour
         renderer.renderMode = mode;
         renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
         renderer.receiveShadows = false;
-        if (foamMaterial != null) renderer.sharedMaterial = foamMaterial;
+        renderer.sharedMaterial = foamMaterial;
 
         ps.Play();
         return ps;
@@ -170,36 +174,38 @@ public class BoatEffects : MonoBehaviour
 
         float speed01 = Mathf.Clamp01(Mathf.Abs(boat.ForwardSpeed) / Mathf.Max(boat.maxSpeed, 0.01f));
 
+        // Big see-through sprites are what a phone is slowest at: a good two fifths of them on Low.
+        float share = Mathf.Lerp(0.3f, 1f, GameplayQuality.Applied.foliageDensity);
         if (wake != null)
         {
             var emission = wake.emission;
-            emission.rateOverTime = speed01 > 0.08f ? wakeRate * speed01 : 0f;
+            emission.rateOverTime = speed01 > 0.08f ? wakeRate * speed01 * share : 0f;
         }
         if (spray != null)
         {
             var emission = spray.emission;
-            emission.rateOverTime = boat.ForwardSpeed > boat.maxSpeed * 0.5f ? sprayRate * speed01 : 0f;
+            emission.rateOverTime = boat.ForwardSpeed > boat.maxSpeed * 0.5f ? sprayRate * speed01 * share : 0f;
         }
     }
 
     void LateUpdate()
     {
-        RideTheWater(wake, wakeHeight);
-        RideTheWater(spray, sprayHeight);
+        RideTheWater(wake, wakeRest, wakeHeight);
+        RideTheWater(spray, sprayRest, sprayHeight);
     }
 
     /// <summary>
     /// The hull's origin sits a little below the surface and pitches with the waves, so an emitter fixed to it ends up
     /// under the water - which is where the bow spray used to start, and why it could not be seen.
+    /// It starts from its place on the hull every time: lifted from where it was last frame, it crept along a pitching boat.
     /// </summary>
-    static void RideTheWater(ParticleSystem ps, float lift)
+    void RideTheWater(ParticleSystem ps, Vector3 rest, float lift)
     {
         var water = WaterSurface.Instance;
         if (ps == null || water == null) return;
 
-        Transform t = ps.transform;
-        Vector3 p = t.position;
+        Vector3 p = transform.TransformPoint(rest);
         p.y = water.GetHeight(p) + lift;
-        t.position = p;
+        ps.transform.position = p;
     }
 }

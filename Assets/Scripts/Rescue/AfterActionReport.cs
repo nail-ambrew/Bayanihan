@@ -61,6 +61,18 @@ public class ReportInput
     public bool hasLoadout = true;
     public IReadOnlyList<PackUse> pack = new List<PackUse>();
     public Func<RescueItemId, bool> isPacked = id => true;
+    /// <summary>A mission on foot and with vehicles: no boat, hull, swims or lines in the words.</summary>
+    public bool onLand;
+    /// <summary>People who cannot walk are carried in arms here, not on a stretcher.</summary>
+    public bool carryInArms;
+    /// <summary>What gives a falling piece away, as advice.</summary>
+    public string debrisSign = "watch for trickling dust";
+    /// <summary>What became of the houses and the water in a fire, one line each. Null in the other missions.</summary>
+    public IReadOnlyList<string> fireGround;
+    /// <summary>What the crew decided on land. Null on the water.</summary>
+    public CrewDecisions crew;
+    /// <summary>One line of real advice that ends the report. Empty = none.</summary>
+    public string advice;
 }
 
 /// <summary>
@@ -92,10 +104,19 @@ public static class AfterActionReport
 
         sections.Add(ScoreSection(input));
         sections.Add(Priority(input));
+        if (input.fireGround != null)
+        {
+            var fire = new ReportSection("THE FIRE", 1);
+            foreach (string line in input.fireGround) fire.Add(line);
+            sections.Add(fire);
+        }
+        var decisions = Decisions(input);
+        if (decisions != null) sections.Add(decisions);
         sections.Add(Safety(input));
         var waits = Waits(input);
         if (waits != null) sections.Add(waits);
         sections.Add(Pack(input));
+        if (!string.IsNullOrEmpty(input.advice)) sections.Add(new ReportSection("REMEMBER", 1).Add(input.advice, ReportTone.Good));
         return sections;
     }
 
@@ -140,9 +161,9 @@ public static class AfterActionReport
         s.Add(i.timeUp
             ? "Time ran out at " + Clock(i.timeLimit) + "."
             : "Everybody was safe in " + Clock(i.elapsed) + " of " + Clock(i.timeLimit) + ".", i.timeUp ? ReportTone.Warning : ReportTone.Good);
-        if (aboard > 0) s.Add(aboard + " still on the boat when the mission ended.", ReportTone.Warning);
-        if (ashore > 0) s.Add(ashore + " at the hall, not yet registered.", ReportTone.Warning);
-        if (out_ > 0) s.Add(out_ + " never made it aboard.", ReportTone.Bad);
+        if (aboard > 0) s.Add(aboard + (i.onLand ? " still with the crew when the mission ended." : " still on the boat when the mission ended."), ReportTone.Warning);
+        if (ashore > 0) s.Add(ashore + (i.onLand ? " handed over, not yet registered." : " at the hall, not yet registered."), ReportTone.Warning);
+        if (out_ > 0) s.Add(out_ + (i.onLand ? " never reached safety." : " never made it aboard."), ReportTone.Bad);
         return s;
     }
 
@@ -156,37 +177,52 @@ public static class AfterActionReport
             {
                 case ResidentStatus.Registered:
                 {
-                    string how = r.broughtBySwimmer ? "swum in" : r.broughtByLine ? "on a line" : "by boat";
+                    string how = i.onLand ? OnLand(r) : r.broughtBySwimmer ? "swum in" : r.broughtByLine ? "on a line" : "by boat";
                     string critical = r.criticalWhenPickedUp ? " - critical, half marks" : "";
-                    s.AddResident(name + " - " + how + ", safe " + Clock(r.registeredAt) + " - +" + r.points + critical,
-                                  r.criticalWhenPickedUp ? ReportTone.Warning : ReportTone.Good, r.tagWhenPickedUp);
+                    s.AddResident(name + " - " + how + ", safe " + Clock(r.registeredAt) + " - +" + r.points + critical + (r.WrongTag ? " - wrong tag" : ""),
+                                  r.criticalWhenPickedUp || r.WrongTag ? ReportTone.Warning : ReportTone.Good, r.tagWhenPickedUp);
                     break;
                 }
                 case ResidentStatus.Aboard:
-                    s.AddResident(name + " - still on the boat", ReportTone.Warning, r.tagWhenPickedUp);
+                    s.AddResident(name + (i.onLand ? " - still with the crew" : " - still on the boat"), ReportTone.Warning, r.tagWhenPickedUp);
                     break;
                 case ResidentStatus.Ashore:
-                    s.AddResident(name + " - at the hall, not registered", ReportTone.Warning, r.tagWhenPickedUp);
+                    s.AddResident(name + (i.onLand ? " - handed over, not registered" : " - at the hall, not registered"), ReportTone.Warning, r.tagWhenPickedUp);
                     break;
                 default:
-                    s.AddResident(name + " - " + WhyNot(r, i.isPacked), ReportTone.Bad, r.endTag);
+                    s.AddResident(name + " - " + WhyNot(r, i.isPacked, i.onLand, i.carryInArms), ReportTone.Bad, r.endTag);
                     break;
             }
         }
         return s;
     }
 
+    /// <summary>"by ambulance, on the stretcher, freed by the tractor".</summary>
+    static string OnLand(ResidentRecord r)
+    {
+        string how = r.cameIn == VehicleKind.Ambulance ? "by ambulance" : r.cameIn == VehicleKind.FireTruck ? "by fire truck" : "on foot";
+        if (r.byStretcher) how += ", on the stretcher";
+        if ((r.freedBy & VehicleKind.Tractor) != 0) how += ", freed by the tractor";
+        if ((r.freedBy & VehicleKind.FireTruck) != 0) how += ", freed by the fire truck";
+        return how;
+    }
+
     /// <summary>Why somebody was not got out: what the pack lacked, a wire left live, or just not enough time.</summary>
-    public static string WhyNot(ResidentRecord r, Func<RescueItemId, bool> isPacked)
+    public static string WhyNot(ResidentRecord r, Func<RescueItemId, bool> isPacked, bool onLand = false, bool carryInArms = false)
     {
         var missing = new List<string>();
         if ((r.needs & Need.Lifebuoy) != 0 && !isPacked(RescueItemId.Lifebuoy)) missing.Add("a Floatie");
         if ((r.needs & Need.Rope) != 0 && !isPacked(RescueItemId.Rope)) missing.Add("a Rope");
-        if (((r.needs & Need.FirstAid) != 0 || r.endCritical) && !isPacked(RescueItemId.FirstAid)) missing.Add("a First-Aid Kit");
+        if (((r.needs & Need.FirstAid) != 0 || (r.endCritical && !onLand)) && !isPacked(RescueItemId.FirstAid)) missing.Add("a First-Aid Kit");
+        if (((r.needs & Need.Stretcher) != 0 || (r.endCritical && onLand && !carryInArms)) && !isPacked(RescueItemId.Stretcher)) missing.Add("a Stretcher");
+        if ((r.needs & Need.Wedge) != 0 && !isPacked(RescueItemId.Wedge)) missing.Add("a Kalso");
+        if ((r.needs & Need.Radio) != 0 && !isPacked(RescueItemId.Radio)) missing.Add("a Radio");
+        if ((r.needs & Need.Mask) != 0 && !isPacked(RescueItemId.Mask)) missing.Add("a Maskara");
+        if ((r.needs & Need.Crowbar) != 0 && !isPacked(RescueItemId.Crowbar)) missing.Add("a Bareta");
         if (missing.Count > 0) return "needed " + string.Join(" and ", missing) + " - not packed";
 
         if (r.leftInLiveWire) return "left in a live wire - the power was never cut";
-        if (r.status == ResidentStatus.Held) return "was still coming in on the line";
+        if (r.status == ResidentStatus.Held) return "was still being brought in";       // on a line, or in tow
         if (r.endCritical) return "critical by the time anybody came";
         return r.foundAt >= 0f ? "found, but not reached in time" : "never found";
     }
@@ -200,7 +236,7 @@ public static class AfterActionReport
         {
             if (h.Reunited)
             {
-                s.Add(h.name + ": all " + h.members + " reached the hall together  +" + h.bonus, ReportTone.Good);
+                s.Add(h.name + ": all " + h.members + (i.onLand ? " are safe together  +" : " reached the hall together  +") + h.bonus, ReportTone.Good);
                 continue;
             }
 
@@ -237,7 +273,7 @@ public static class AfterActionReport
     {
         var s = new ReportSection("PRIORITY", 1);
         var sheet = i.sheet ?? new ScoreSheet();
-        if (sheet.PickedUp == 0) return s.Add("Nobody was taken aboard.", ReportTone.Dim);
+        if (sheet.PickedUp == 0) return s.Add(i.onLand ? "Nobody was brought out." : "Nobody was taken aboard.", ReportTone.Dim);
 
         s.Add(sheet.FollowedPriority + " of " + sheet.PickedUp + " pick-ups were the most urgent the crew knew of.",
               sheet.FollowedPriority == sheet.PickedUp ? ReportTone.Good : ReportTone.Warning);
@@ -248,12 +284,46 @@ public static class AfterActionReport
         return s;
     }
 
+    /// <summary>What the crew decided on land, and what to do another time where it went wrong. Null if nothing came up.</summary>
+    static ReportSection Decisions(ReportInput i)
+    {
+        var s = new ReportSection("DECISIONS", 1);
+        int given = 0, right = 0;
+        foreach (var r in i.records) if (r.tagged) { given++; if (!r.WrongTag) right++; }
+        if (given > 0) s.Add(right + " of " + given + " tags were right.", right == given ? ReportTone.Good : ReportTone.Warning);
+        foreach (var r in i.records)
+            if (r.WrongTag)
+                s.Add(FirstName(r.name) + " got " + TriageStyle.Label(r.givenTag) + ", but the signs said " + TriageStyle.Label(r.signTag) + ": " + r.signsSeen + ". Next time: "
+                      + (r.signTag == Triage.Red ? "breathing or answers wrong means red." : r.signTag == Triage.Yellow ? "needs help, but breathes and answers well, means yellow." : "walks alone means green."), ReportTone.Warning);
+        var c = i.crew ?? new CrewDecisions();
+        if (c.liftSlips > 0)
+            s.Add("The wall slipped " + (c.liftSlips == 1 ? "once" : c.liftSlips + " times") + (c.liftedOff != null ? " before it held on its blocks" : "") + ". Next time: let go inside the green, and let your partner set the block.", ReportTone.Warning);
+        else if (c.liftedOff != null) s.Add(c.liftedOff + "'s wall came up a little at a time, with a block set at every step.", ReportTone.Good);
+        if (c.heard.Count > 0) s.Add("Found by calling and listening: " + string.Join(", ", c.heard) + ".", ReportTone.Good);
+        foreach (string what in c.helped) s.Add(what, ReportTone.Good);
+        switch (c.shelter)
+        {
+            case CrewDecisions.Shelter.Covered: s.Add("In the aftershock you took cover on open ground.", ReportTone.Good); break;
+            case CrewDecisions.Shelter.StayedInVehicle: s.Add("In the aftershock you stopped and stayed in the vehicle.", ReportTone.Good); break;
+            case CrewDecisions.Shelter.NotCovered: s.Add("In the aftershock you stayed on your feet. Next time: go to open ground, get down and cover your head.", ReportTone.Warning); break;
+            case CrewDecisions.Shelter.UnderSomething: s.Add("In the aftershock you took cover close to something that could fall. Next time: go to open ground first.", ReportTone.Warning); break;
+        }
+        return s.lines.Count > 0 ? s : null;
+    }
+
     static ReportSection Safety(ReportInput i)
     {
         var s = new ReportSection("SAFETY", 1);
         var safety = i.safety ?? new SafetyRecord();
         if (safety.IsClean)
-            return s.Add("Clean run - nothing hit, nobody passed at speed, no shocks, no unsafe swims.", ReportTone.Good);
+            return s.Add(i.onLand ? "Clean run - no hard knocks, no shocks, nothing fell on the crew."
+                                  : "Clean run - nothing hit, nobody passed at speed, no shocks, no unsafe swims.", ReportTone.Good);
+
+        if (safety.DebrisHits > 0)      s.Add(safety.DebrisHits + " hit(s) by falling debris: " + i.debrisSign, ReportTone.Warning);
+        if (safety.VehicleStrikes > 0)  s.Add(safety.VehicleStrikes + " hard knock(s) with a vehicle", ReportTone.Warning);
+        if (safety.TurnedBack > 0)      s.Add("Turned back by smoke " + (safety.TurnedBack == 1 ? "once" : safety.TurnedBack + " times") + ": pack the Maskara", ReportTone.Warning);
+        if (safety.NotCovered > 0)      s.Add("Not in cover while the ground shook", ReportTone.Warning);
+        if (safety.LiftSlips > 0)       s.Add(safety.LiftSlips + " slip(s) while lifting: let go inside the green", ReportTone.Warning);
 
         if (safety.HullStrikes > 0)     s.Add(safety.HullStrikes + " hull strike(s): too fast near walls and wreckage", ReportTone.Warning);
         if (safety.UnsafePasses > 0)    s.Add(safety.UnsafePasses + " fast pass(es) close to someone in the water", ReportTone.Warning);
@@ -281,7 +351,7 @@ public static class AfterActionReport
         if (n == 0) return null;
 
         var s = new ReportSection("RESPONSE", 1);
-        s.Add("Average, from found to taken aboard: " + Clock(total / n));
+        s.Add((i.onLand ? "Average, from found to brought out: " : "Average, from found to taken aboard: ") + Clock(total / n));
         s.Add("Longest wait: " + who + ", " + Clock(longest));
         return s;
     }
@@ -298,6 +368,13 @@ public static class AfterActionReport
             string line;
             switch (use.id)
             {
+                case RescueItemId.Stretcher:  line = use.uses + " carried on it"; break;
+                case RescueItemId.Wedge:      line = use.uses + " wall(s) held while the tractor lifted"; break;
+                case RescueItemId.Mask:       line = use.uses + " time(s) into the smoke"; break;
+                case RescueItemId.Crowbar:    line = use.uses + " door(s) forced"; break;
+                case RescueItemId.Wrench:     line = "no gas mains on this street"; break;
+                case RescueItemId.FirstAid when i.onLand: line = use.uses + " treated"; break;
+                case RescueItemId.Radio when i.onLand: line = use.uses + " call(s): pings, power cuts, hospital"; break;
                 case RescueItemId.Lifebuoy:   line = use.uses + " pulled from open water"; break;
                 case RescueItemId.FirstAid:   line = use.uses + " stabilised"; break;
                 case RescueItemId.Rope:       line = use.uses + " hauled out"; break;

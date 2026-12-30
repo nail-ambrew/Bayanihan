@@ -49,7 +49,7 @@ public class HouseVariant : PlaceholderModel
 [Serializable]
 public class NamedLandmark
 {
-    [Tooltip("The landmark's name exactly as the layout has it. Empty = match by osmTag instead.")]
+    [Tooltip("The landmark's name exactly as the layout has it, or the id of an ordinary building (w671986824) that has a model of its own. Empty = match by osmTag instead.")]
     public string name;
     [Tooltip("Used when the name is empty, e.g. man_made=water_tower for unnamed water tanks.")]
     public string osmTag;

@@ -8,8 +8,8 @@ using UnityEngine.InputSystem.LowLevel;
 
 /// <summary>
 /// Plays the flood-rescue mission the way a person would: with a keyboard. It has a virtual keyboard of its own and nothing
-/// but key presses reaches the game - W and S for the throttle, A and D to steer, E to board and to take somebody aboard
-/// (held for the first-aid treatment), T to throw a line, C to radio for the power to be cut, R on the report. It looks at the
+/// but key presses and mouse movement reaches the game - W and S for the throttle, A and D to steer, E to board and to take somebody aboard
+/// (held for the first-aid treatment, and to help people off at the hall), T held and the mouse moved to aim a line, C to radio for the power to be cut, R on the report. It looks at the
 /// game the way a player does: where the residents are, where the boat is, what the prompt says.
 ///
 /// Where to drive comes from BoatReach: the water the boat can get through, flooded out from where it is, and a route across
@@ -47,7 +47,8 @@ public sealed class MissionBot
     BoatReach reach;
 
     Keyboard keyboard;
-    readonly List<Keyboard> realKeyboards = new List<Keyboard>();
+    Mouse mouse;                                           // for aiming a throw
+    readonly List<InputDevice> realDevices = new List<InputDevice>();
     readonly HashSet<Key> held = new HashSet<Key>();       // keys down until the bot lets go
     readonly HashSet<Key> taps = new HashSet<Key>();       // keys down for this frame only
     float steer, throttle;                                 // what the bot wants, -1 to 1; pulsed onto A/D and W/S
@@ -96,8 +97,13 @@ public sealed class MissionBot
             InputSystem.RemoveDevice(keyboard);
             keyboard = null;
         }
-        foreach (var k in realKeyboards) if (k != null) InputSystem.EnableDevice(k);
-        realKeyboards.Clear();
+        if (mouse != null)
+        {
+            InputSystem.RemoveDevice(mouse);
+            mouse = null;
+        }
+        foreach (var d in realDevices) if (d != null) InputSystem.EnableDevice(d);
+        realDevices.Clear();
     }
 
     void StartKeyboard()
@@ -112,10 +118,12 @@ public sealed class MissionBot
 
         keyboard = InputSystem.AddDevice<Keyboard>("VirtualKeyboard");
         keyboard.MakeCurrent();
-        foreach (var device in InputSystem.devices.ToArray())
+        mouse = InputSystem.AddDevice<Mouse>("VirtualMouse");
+        mouse.MakeCurrent();
+        foreach (var real in InputSystem.devices.ToArray())
         {
-            if (!(device is Keyboard real) || real == keyboard || !real.enabled) continue;
-            realKeyboards.Add(real);
+            if (!(real is Keyboard || real is Mouse) || real == keyboard || real == mouse || !real.enabled) continue;
+            realDevices.Add(real);
             InputSystem.DisableDevice(real);
         }
     }
@@ -491,7 +499,7 @@ public sealed class MissionBot
             yield return Follow(() => RouteTo(where, 4f), () => Vector2.Distance(Position, where) < 2.2f, 1.2f, 90f, "the place to throw to " + s.DisplayName);
             yield return Halt(5f);
 
-            // Face them (the throw goes to whoever is nearest the middle of the view), then throw.
+            // Face them, then throw.
             float faceEnd = Now + 5f;
             while (Now < faceEnd && Mathf.Abs(BearingTo(them)) > 12f && !MissionOver)
             {
@@ -505,7 +513,7 @@ public sealed class MissionBot
             {
                 KeepStation();
                 steer = Mathf.Clamp(BearingTo(them) / 25f, -1f, 1f);
-                if (rescue.Target == s && !rescue.PromptIsWarning) { yield return Tap(Key.T); yield return Wait(0.8f); }
+                if (rescue.Target == s && !rescue.PromptIsWarning) { yield return AimAndThrow(s); yield return Wait(0.8f); }
                 else yield return Frame();
             }
             if (!s.IsHeld && !s.LineDelivered && !s.IsRescued)
@@ -542,6 +550,35 @@ public sealed class MissionBot
         yield return Moment("aboard_" + IdOf(s));
     }
 
+    /// <summary>Holds T, moves the mouse until the ring is on them, and lets go - or in the middle, calling it off, if it never is.</summary>
+    IEnumerator AimAndThrow(Survivor s)
+    {
+        held.Add(Key.T);
+        float end = Now + 4f;
+        int onThem = 0;
+        while (Now < end && onThem < 3 && !MissionOver)
+        {
+            KeepStation();
+            if (rescue.Aiming) MoveMouse(rescue.StickFor(s.transform.position) - rescue.Stick);
+            yield return Frame();
+            onThem = rescue.AimedAt == s ? onThem + 1 : 0;
+        }
+        if (onThem < 3)
+        {
+            say("could not get the ring on " + s.DisplayName);
+            MoveMouse(-rescue.Stick);
+            yield return Frame();
+            yield return Frame();
+        }
+        held.Remove(Key.T);
+        yield return Frame();
+        yield return Frame();
+    }
+
+    /// <summary>Moves the mouse by as many pixels as push the aim this far.</summary>
+    void MoveMouse(Vector2 stick) =>
+        InputSystem.QueueStateEvent(mouse, new MouseState { delta = stick * BoatRescue.PixelsForFullAim / GameSettings.LookSensitivity });
+
     /// <summary>
     /// The water, reachable and near, from which a line can go out to them: in range of the lookout's hands and in plain view of
     /// their head. The nearest such place to where the boat is.
@@ -571,19 +608,21 @@ public sealed class MissionBot
 
         for (int attempt = 0; attempt < 3 && boat.Passengers > 0 && !MissionOver; attempt++)
         {
-            yield return Follow(() => RouteTo(centre, 8f), () => boat.Passengers == 0, 1.0f, 150f, "the hall",
+            yield return Follow(() => RouteTo(centre, 8f), () => boat.Berth != null || boat.Passengers == 0, 1.0f, 150f, "the hall",
                                 () => Vector2.Distance(Position, centre) < 14f ? 1.8f : cruise);
-            float unloadEnd = Now + 12f;
+            float unloadEnd = Now + 30f;
             while (boat.Passengers > 0 && Now < unloadEnd && !MissionOver)
             {
-                // Inside the zone and slow: they step off. Ease up to the middle of it.
-                Aim(centre, Vector2.Distance(Position, centre) > 2.5f ? 1.0f : 0.3f);
+                // Alongside: hold E to help them off, one after another. Until then, ease up to the middle of the zone.
+                if (boat.Berth != null) { LetGoOfTheWheel(); held.Add(Key.E); }
+                else { held.Remove(Key.E); Aim(centre, Vector2.Distance(Position, centre) > 2.5f ? 1.0f : 0.3f); }
                 yield return Frame();
             }
+            held.Remove(Key.E);
             LetGoOfTheWheel();
         }
 
-        // They are stepping ashore one after another; then the desk writes them down.
+        // The last of them is stepping ashore; the desk writes them down one at a time.
         float ashoreAt = Now + 2.5f;
         while (Now < ashoreAt) { KeepStation(); yield return Frame(); }
         yield return Moment("hall_ashore");

@@ -27,6 +27,20 @@ public class ResidentRecord
     /// <summary>The line or the swimmer got them to the boat, rather than the boat getting to them.</summary>
     public bool broughtByLine;
     public bool broughtBySwimmer;
+    // On land: how they came in, and what freed them.
+    public VehicleKind cameIn;
+    public bool byStretcher;
+    public VehicleKind freedBy;
+    /// <summary>The street whose neighbours lent a hand, or null.</summary>
+    public string helpedBy;
+
+    // On land, for those the player tagged: the tag given, the one the signs stood for, and what those were.
+    public bool tagged;
+    public Triage givenTag, signTag;
+    public string signsSeen;
+    public bool WrongTag => tagged && givenTag != signTag;
+    /// <summary>The tag they score by: a wrong one is worth no more than green.</summary>
+    public Triage ScoredTag => WrongTag ? Triage.Green : tagWhenPickedUp;
 
     /// <summary>Where they were waiting when the mission began (to group them into the areas the stats count).</summary>
     public Vector3 startPosition;
@@ -65,7 +79,7 @@ public class Roster
                 survivor = s,
                 name = s.DisplayName,
                 household = s.household,
-                category = visual != null && visual.Character != null ? visual.Character.category : CharacterCategory.Adult,
+                category = visual != null && visual.Character != null ? visual.Character.category : s.category,
                 situation = s.situation,
                 needs = s.needs,
                 startPosition = s.transform.position
@@ -139,6 +153,8 @@ public class Roster
             var s = r.survivor;
             if (s == null || s.IsRescued || !s.Discovered) continue;       // not known about
             if (!s.HasRequiredItems || s.InLiveWire) continue;             // could not have been taken anyway
+            // Nor one shut in or pinned; and until somebody has been checked, nobody knows how urgent they are.
+            if (s.TryGetComponent(out LandCase c) && (!c.Assessed || Obstacle.Holding(c.id) != null)) continue;
             if (s.Triage > tagWhenTaken) return false;
         }
         return true;

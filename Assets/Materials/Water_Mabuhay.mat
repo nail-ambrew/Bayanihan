@@ -11,10 +11,8 @@ Material:
   m_Shader: {fileID: 4800000, guid: 9aa8f3fc350a44351a58133b36a5a904, type: 3}
   m_Parent: {fileID: 0}
   m_ModifiedSerializedProperties: 0
-  m_ValidKeywords:
-  - _SURFACE_TYPE_TRANSPARENT
-  m_InvalidKeywords:
-  - _ALPHAPREMULTIPLY_ON
+  m_ValidKeywords: []
+  m_InvalidKeywords: []
   m_LightmapFlags: 4
   m_EnableInstancingVariants: 0
   m_DoubleSidedGI: 0
@@ -60,6 +58,10 @@ Material:
         m_Texture: {fileID: 0}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
+    - _NoiseMap:
+        m_Texture: {fileID: 2800000, guid: 3cf4508895e8645e6a186e9f82e8aad1, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
     - _OcclusionMap:
         m_Texture: {fileID: 0}
         m_Scale: {x: 1, y: 1}
@@ -103,7 +105,7 @@ Material:
     - _DstBlendAlpha: 10
     - _EnvironmentReflections: 1
     - _FoamNoise: 1.6
-    - _FoamWidth: 0.35
+    - _FoamWidth: 0.3
     - _GlossMapScale: 0
     - _Glossiness: 0
     - _GlossyReflections: 0
@@ -113,9 +115,10 @@ Material:
     - _QueueOffset: 0
     - _RainRings: 0.8
     - _ReceiveShadows: 1
+    - _Reflection: 0.6
     - _RippleScale: 0.9
-    - _RippleStrength: 0.35
-    - _Smoothness: 0.78
+    - _RippleStrength: 0.26
+    - _Smoothness: 0.8
     - _SmoothnessTextureChannel: 0
     - _SpecularHighlights: 1
     - _SrcBlend: 1
@@ -125,11 +128,11 @@ Material:
     - _XRMotionVectorsPass: 1
     - _ZWrite: 0
     m_Colors:
-    - _BaseColor: {r: 0.48, g: 0.42, b: 0.3, a: 0.6}
+    - _BaseColor: {r: 0.45490196, g: 0.34117648, b: 0.21568628, a: 0.78}
     - _Color: {r: 0.41999996, g: 0.39999998, b: 0.29999998, a: 0.62}
-    - _DeepColor: {r: 0.27, g: 0.22, b: 0.14, a: 0.88}
+    - _DeepColor: {r: 0.3529412, g: 0.25882354, b: 0.14901961, a: 0.97}
     - _EmissionColor: {r: 0, g: 0, b: 0, a: 1}
-    - _FoamColor: {r: 0.86, g: 0.8, b: 0.68, a: 1}
+    - _FoamColor: {r: 0.8117647, g: 0.7764706, b: 0.6901961, a: 0.85}
     - _SpecColor: {r: 0.19999996, g: 0.19999996, b: 0.19999996, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

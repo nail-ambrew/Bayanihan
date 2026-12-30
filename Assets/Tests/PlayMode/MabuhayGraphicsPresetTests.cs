@@ -32,6 +32,7 @@ public class MabuhayGraphicsPresetTests
     {
         GameSettings.Quality = 2;
         yield return WaitSeconds(0.5f);
+        Draw(Camera.main);
         var cam = Camera.main;
         var data = cam.GetComponent<UniversalAdditionalCameraData>();
         float highFar = cam.farClipPlane;
@@ -41,18 +42,37 @@ public class MabuhayGraphicsPresetTests
 
         GameSettings.Quality = 0;
         yield return WaitSeconds(0.5f);
+        Draw(Camera.main);
         Assert.LessOrEqual(cam.farClipPlane, GameplayQuality.Low.farClip + 0.01f, "a short view on Low");
         Assert.GreaterOrEqual(RenderSettings.fogDensity, GameplayQuality.Low.fogFloor - 1e-5f, "fog thick enough to hide where it ends");
         Assert.IsFalse(data.renderShadows, "no shadows on Low");
         Assert.AreEqual(GameplayQuality.Low.lodBias, QualitySettings.lodBias, 1e-4f, "houses drop out nearer");
         Assert.AreEqual(GameplayQuality.Low.foliageDensity, InstancedFoliage.DensityScale, 1e-4f, "less undergrowth");
 
+        Assert.AreEqual(CameraOverrideOption.UsePipelineSettings, data.requiresDepthOption, "no waterline to pay for on Low");
+
+        GameSettings.Quality = 1;
+        yield return WaitSeconds(0.5f);
+        Draw(Camera.main);
+        Assert.AreEqual(CameraOverrideOption.On, data.requiresDepthOption, "Medium keeps depth for the waterline");
+
         GameSettings.Quality = 2;
         yield return WaitSeconds(0.5f);
+        Draw(Camera.main);
         Assert.AreEqual(highFar, cam.farClipPlane, 0.01f, "High's view distance is back");
         Assert.AreEqual(highLod, QualitySettings.lodBias, 1e-4f, "and its LOD bias");
         Assert.AreEqual(highShadows, data.renderShadows, "and its shadows");
         Assert.AreEqual(1f, InstancedFoliage.DensityScale, "and all the undergrowth");
         Assert.AreEqual(1f, InstancedFoliage.QualityScale);
+    }
+
+    // The per-camera settings are made as a camera draws, which a run without a window never does by itself.
+    static void Draw(Camera cam)
+    {
+        var rt = RenderTexture.GetTemporary(64, 36, 24);
+        cam.targetTexture = rt;
+        cam.Render();
+        cam.targetTexture = null;
+        RenderTexture.ReleaseTemporary(rt);
     }
 }

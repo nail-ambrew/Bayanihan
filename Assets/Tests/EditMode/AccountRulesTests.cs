@@ -1,4 +1,8 @@
+using System;
+using System.Collections.Generic;
 using NUnit.Framework;
+using UnityEngine;
+using UnityEngine.TestTools;
 
 /// <summary>What the register and login forms let through before anything reaches Unity Authentication.</summary>
 public class AccountRulesTests
@@ -70,6 +74,68 @@ public class AccountRulesTests
         Assert.IsNotNull(AccountRules.CheckLogin("", "x"));
         Assert.IsNotNull(AccountRules.CheckLogin("juan", ""));
         Assert.IsNull(AccountRules.CheckLogin("juan", "anything"));
+    }
+
+    [TestCase("abc")]
+    [TestCase("rescuer_01")]
+    [TestCase("a.b-c@d_e")]
+    [TestCase("juan@example.com")]
+    public void A_username_that_can_register_can_log_in(string username)
+    {
+        Assert.IsNull(AccountRules.CheckUsername(username));
+        Assert.IsNull(AccountRules.CheckLogin(username, GoodPassword));
+    }
+
+    [Test]
+    public void An_email_that_cannot_be_a_username_is_explained()
+    {
+        StringAssert.Contains("username", AccountRules.CheckLogin("juan.delacruz@example.com", GoodPassword));
+    }
+
+    // The numbers are Unity's own (CommonErrorCodes, AuthenticationErrorCodes): this assembly does not see its packages.
+    const int Unknown = 0, TransportError = 1, Timeout = 2, ServiceUnavailable = 3, InvalidParameters = 10002;
+
+    [TestCase(TransportError)]
+    [TestCase(Timeout)]
+    [TestCase(ServiceUnavailable)]
+    public void A_server_out_of_reach_is_never_called_a_wrong_password(int code)
+    {
+        Assert.AreEqual(AccountRules.NoConnection, AccountRules.DescribeFailure(code, "x", registering: false));
+        Assert.AreEqual(AccountRules.NoConnection, AccountRules.DescribeFailure(code, "x", registering: true));
+    }
+
+    [TestCase(InvalidParameters, "", ExpectedResult = true)]
+    [TestCase(Unknown, "{\"title\":\"WRONG_USERNAME_PASSWORD\",\"status\":401}", ExpectedResult = true)]
+    [TestCase(Unknown, "Invalid username or password", ExpectedResult = true)]
+    [TestCase(Unknown, "Failed to deserialize server response.", ExpectedResult = false)]
+    [TestCase(Unknown, null, ExpectedResult = false)]
+    public bool Only_a_refused_password_is_called_wrong(int code, string detail)
+    {
+        return AccountRules.DescribeFailure(code, detail, registering: false) == "Wrong username or password.";
+    }
+
+    [Test]
+    public void Pressing_create_again_knows_the_same_username()
+    {
+        Assert.IsTrue(AccountRules.SameUsername("Juan.DC", " juan.dc "));
+        Assert.IsFalse(AccountRules.SameUsername("juan.dc", "juan.dc2"));
+        Assert.IsFalse(AccountRules.SameUsername(null, "juan.dc"));
+        Assert.IsFalse(AccountRules.SameUsername(null, null));
+    }
+
+    [Test]
+    public void A_history_that_cannot_be_read_counts_as_empty()
+    {
+        LogAssert.Expect(LogType.Warning, "[Account] The login history could not be read: broken");
+        Assert.IsEmpty(AccountService.ReadHistory(() => throw new Exception("broken")));
+        Assert.IsEmpty(AccountService.ReadHistory(() => null));
+        Assert.AreEqual(1, AccountService.ReadHistory(() => new List<LoginSession> { null, new LoginSession() }).Count);
+    }
+
+    [Test]
+    public void An_account_that_cannot_be_read_stops_the_login()
+    {
+        Assert.Throws<AccountException>(() => AccountService.ReadAccount(() => throw new Exception("broken")));
     }
 
     [TestCase("Xb5mQ1rT9vYk2LpZ8aWc3dEf4gHi")]

@@ -27,6 +27,8 @@ public sealed class BoatReach
     /// it can change from one flood to the next.
     /// </summary>
     public System.Func<Vector2, bool> Avoid;
+    /// <summary>Optional: how many times its length a cell counts for (1 or more), so a flood prefers some water to other water.</summary>
+    public System.Func<Vector2, float> Cost;
 
     const byte Unknown = 0, Clear = 1, Blocked = 2;
 
@@ -138,7 +140,7 @@ public sealed class BoatReach
                     // A diagonal step must not cut a corner: both cells beside it have to be clear too.
                     if (dr != 0 && dc != 0 && (!IsClear(r * Columns + nc) || !IsClear(nr * Columns + c))) continue;
 
-                    float through = cost + (dr != 0 && dc != 0 ? 1.4142f : 1f) * Cell;
+                    float through = cost + (dr != 0 && dc != 0 ? 1.4142f : 1f) * Cell * (Cost != null ? Cost(CentreOf(next)) : 1f);
                     if (through >= along[next]) continue;
                     along[next] = through;
                     cameFrom[next] = at;
@@ -266,9 +268,10 @@ public sealed class BoatReach
 
     /// <summary>
     /// The cells to drive through from the start to this point, thinned to the corners that matter. Empty if the point is not
-    /// reached. The first point is the start, the last is the reached cell nearest to the target.
+    /// reached. The first point is the start, the last is the reached cell nearest to the target. With <paramref name="everyCell"/>
+    /// it is not thinned: the way the flood really came, <see cref="Cost"/> and all.
     /// </summary>
-    public List<Vector2> RouteTo(Vector2 xz, float search = 40f)
+    public List<Vector2> RouteTo(Vector2 xz, float search = 40f, bool everyCell = false)
     {
         var route = new List<Vector2>();
         if (startCell < 0 || Nearest(xz, search, out Vector2 end) == float.PositiveInfinity) return route;
@@ -276,6 +279,11 @@ public sealed class BoatReach
         var cells = new List<int>();
         for (int at = CellOf(end); at >= 0; at = cameFrom[at]) cells.Add(at);
         cells.Reverse();
+        if (everyCell)
+        {
+            foreach (int cell in cells) route.Add(CentreOf(cell));
+            return route;
+        }
 
         // Keep a point only where the straight run from the last kept point to the next one would clip something.
         int from = 0;

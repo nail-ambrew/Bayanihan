@@ -236,10 +236,19 @@ public class ThrowRescueTests
         Assert.IsTrue(rescue.Throw(cesar));
         yield return WaitUntil(() => cesar.IsHeld, 4f, "them to catch the rope");
 
-        Teleport(boat, boat.transform.position + Vector3.right * 30f, West);
-        yield return WaitSeconds(1f);
+        Vector3 near = boat.transform.position;
+        Teleport(boat, near + Vector3.right * 30f, West);
+        yield return WaitSeconds(6f);
 
         Assert.AreEqual(0, rescue.LinesLost, "a rope tied off on a roof does not slip");
         Assert.IsTrue(cesar.IsHeld);
+        Assert.IsFalse(cesar.LineDelivered);
+        // The roof slopes: at its edge they stand lower than where they were found, but on it.
+        Assert.IsTrue(Physics.Raycast(cesar.transform.position + Vector3.up * 0.4f, Vector3.down, out var roof, 0.6f, ~0, QueryTriggerInteraction.Ignore) && roof.point.y > 2.5f,
+                      "they wait up there, and do not glide after the boat: at " + cesar.transform.position);
+        Assert.Less(Vector3.Distance(cesar.transform.position, new Vector3(-27.1f, 3.8f, 0.1f)), 5f, "on their own roof");
+
+        Teleport(boat, near, West);
+        yield return WaitUntil(() => cesar.LineDelivered, 25f, "them to come down once the boat is back");
     }
 }

@@ -14,8 +14,8 @@ public static class UiTheme
     /// <summary>Buttons, headers, the loading bar: the Bayanihan orange.</summary>
     public static readonly Color Orange      = Hex(0xF0, 0x9A, 0x47);
     public static readonly Color OrangeDeep  = Hex(0xD9, 0x7C, 0x2A);
-    /// <summary>The logo's dark outline and pressed buttons.</summary>
-    public static readonly Color OrangeBurnt = Hex(0xA8, 0x55, 0x14);
+    /// <summary>Orange words on cream, paper, white or a picked green card (dark enough for 4.5:1 on each), and the logo's dark outline.</summary>
+    public static readonly Color OrangeBurnt = Hex(0x8A, 0x43, 0x0E);
     /// <summary>The Equipment panel.</summary>
     public static readonly Color Brown       = Hex(0x9C, 0x62, 0x2F);
     public static readonly Color BrownDark   = Hex(0x6B, 0x41, 0x1E);
@@ -33,6 +33,8 @@ public static class UiTheme
     public static readonly Color Placeholder = Hex(0x9A, 0x9A, 0x9A);
     public static readonly Color Error       = Hex(0xD2, 0x2E, 0x26);
     public static readonly Color Ok          = Hex(0x3F, 0x8C, 0x25);
+    /// <summary>Good news in words on paper, where Ok is too pale to read (3.3:1). Bad news there is Danger.</summary>
+    public static readonly Color OkInk       = Hex(0x2C, 0x6A, 0x19);
     /// <summary>The blurred dim behind the pause menu and its dialogs.</summary>
     public static readonly Color Scrim       = new Color(0.08f, 0.06f, 0.05f, 0.72f);
     /// <summary>The see-through orange of the Mission Complete board.</summary>
@@ -41,6 +43,34 @@ public static class UiTheme
     public static readonly Color HudPanel    = new Color(0.17f, 0.11f, 0.07f, 0.78f);
     public static readonly Color Warning     = Hex(0xFF, 0x9A, 0x5C);
     public static readonly Color Notice      = Hex(0xFF, 0xE0, 0x6E);
+
+    // ------------------------------------------------------------------ the new HUD and the selection screens
+    // Sampled from the Figma HUD, Category, Missions and Game Mode frames (Assets/UI/Figma/Reference).
+    /// <summary>HUD chips, the pause button, RESCUE and THROW, the joystick's thumb: brighter than the menus' orange.</summary>
+    public static readonly Color HudOrange   = Hex(0xFC, 0x96, 0x1D);
+    /// <summary>Danger: the POWER CUT button and hazard icons. Always shown with an icon, never colour alone.</summary>
+    public static readonly Color Danger      = Hex(0xBF, 0x19, 0x28);
+    /// <summary>The reticle, ring and chevrons on the target resident.</summary>
+    public static readonly Color Target      = Hex(0xFF, 0xC2, 0x1A);
+    /// <summary>The resident card over a person in the water (drawn see-through over the world).</summary>
+    public static readonly Color CardCream   = Hex(0xFE, 0xEE, 0xD1);
+    /// <summary>The dark pill under the minimap (hazard and distance).</summary>
+    public static readonly Color HudPill     = new Color(0.10f, 0.07f, 0.06f, 0.85f);
+    /// <summary>The title pill and header pill of the selection screens.</summary>
+    public static readonly Color TitleOrange = Hex(0xFB, 0x7A, 0x03);
+    /// <summary>The panel behind the cards on the selection screens.</summary>
+    public static readonly Color SelectPanel = Hex(0xFE, 0xB7, 0x6D);
+    /// <summary>A card that is not picked, and its light rim.</summary>
+    public static readonly Color CardFill    = Hex(0xFB, 0xB8, 0x73);
+    public static readonly Color CardRim     = Hex(0xFD, 0xE8, 0xCF);
+    /// <summary>The picked card: light green inside a green rim with a soft glow.</summary>
+    public static readonly Color SelectGreen = Hex(0xBB, 0xFE, 0x8B);
+    public static readonly Color SelectRim   = Hex(0x3C, 0xC8, 0x1E);
+    /// <summary>NEXT (green) and BACK (peach), bottom corners of the selection screens.</summary>
+    public static readonly Color NextGreen   = Hex(0x85, 0xFF, 0x58);
+    public static readonly Color BackPeach   = Hex(0xFF, 0xBD, 0x7C);
+    /// <summary>How tall a thing is under a fingertip where there is room, in Figma units, whatever is drawn there (UiKit.TouchArea).</summary>
+    public const float MinTouch = 34f;
 
     // ------------------------------------------------------------------ type sizes
     // The frame is a phone's screen in points, so these are points on the phone. The Figma file set body text at 8
@@ -86,11 +116,25 @@ public static class UiTheme
     /// <summary>The thin brown edge round the cards and panels of the loadout.</summary>
     public static readonly Color CardEdge = new Color(0x6B / 255f, 0x41 / 255f, 0x1E / 255f, 0.45f);
     public static readonly Vector2 EdgeWidth = new Vector2(1f, -1f);
-    /// <summary>The drop under a white title on an orange board or bar.</summary>
-    public static readonly Color TitleShadow = new Color(0xA8 / 255f, 0x55 / 255f, 0x14 / 255f, 0.7f);
 
     static Color Hex(int r, int g, int b) => new Color(r / 255f, g / 255f, b / 255f);
 
     /// <summary>A colour with a different alpha.</summary>
     public static Color Fade(Color c, float alpha) => new Color(c.r, c.g, c.b, alpha);
+
+    /// <summary>Words and icons on a fill: ink or white, whichever reads better. On every orange that is ink (white is under 3.1:1).</summary>
+    public static Color On(Color fill) => Contrast(Ink, fill) > Contrast(White, fill) ? Ink : White;
+
+    /// <summary>The WCAG contrast ratio of two solid colours, 1 to 21. Text needs 4.5.</summary>
+    public static float Contrast(Color a, Color b)
+    {
+        float la = Luminance(a), lb = Luminance(b);
+        return (Mathf.Max(la, lb) + 0.05f) / (Mathf.Min(la, lb) + 0.05f);
+    }
+
+    static float Luminance(Color c)
+    {
+        c = c.linear;
+        return 0.2126f * c.r + 0.7152f * c.g + 0.0722f * c.b;
+    }
 }

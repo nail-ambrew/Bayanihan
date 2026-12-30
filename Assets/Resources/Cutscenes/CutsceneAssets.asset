@@ -41,6 +41,11 @@ MonoBehaviour:
   - {fileID: 8771091787928289351, guid: dc514893acef64d0da5fca50d459e0f5, type: 3}
   - {fileID: 8771091787928289351, guid: a322774b8f83f41f981c5696059fffb7, type: 3}
   - {fileID: 8771091787928289351, guid: 2fc8d06683fde42db8b2b6d4db7768f6, type: 3}
+  - {fileID: 8771091787928289351, guid: 8654e151f7ccc4b4d8adf2b607048bcb, type: 3}
+  - {fileID: 8771091787928289351, guid: 301037c588be24f1280c1a201d95582e, type: 3}
+  - {fileID: 8771091787928289351, guid: eca4feaa572744e52b7f79471bf13c94, type: 3}
+  - {fileID: 8771091787928289351, guid: b08c467703fcb4feaa258c2c546a8644, type: 3}
+  - {fileID: 8771091787928289351, guid: 2824f813cfdf24a2981291fb30fbfa3c, type: 3}
   radioBulletin: {fileID: 8300000, guid: 4fbbe80823e824c67943f93fd788a76f, type: 3}
   radioBulletinText: Weather bulletin. Signal number three is raised over Cavite.
     Residents near the river, prepare to evacuate now.

@@ -20,6 +20,10 @@ using UnityEngine.SceneManagement;
 ///  - Storeys by measured height (up to 4 m one, up to 6.5 m two, above that three; the four-storey Tower is left out):
 ///    75 / 18 / 7 % over the map and in each 80 m neighbourhood. Never two three-storey units within 25 m, never more
 ///    than two taller units side by side; main-road fronts weigh the taller ones twice.
+///  - The buildings of the street photos (Docs/Maps/mabuhay-street-plan.json, from the 3D Asset Creator) go in first, each
+///    at the spot it was seen at; the rows fill in round them.
+///  - Street fronts take the asset creator's own models first (on the streets the plan has a list for, those twice as often)
+///    and the packs where none fits; the rows behind, which are seen little, stay with the packs, which share one material.
 ///  - No model is used twice within four units of a row. (Not mirrored: a mirrored mesh's collider box no longer
 ///    matches what is drawn.)
 ///  - Kept off: streets, waterways, landmark lots and the blocks the map keeps, walled compounds and the protected zones
@@ -54,7 +58,34 @@ public static class RowBuilder
         public Vector2 footprint;     // width along the street (x), depth back from it (z)
         public Vector2 offset;        // where the drawn footprint's middle is from the pivot (x, z): not every model is centred
         public float height;
+        public bool own;              // from the asset creator, with its own textures, not from the packs
+        public int used;              // how many stand in the rows so far: on street fronts the least used go first, so every model is seen
         public string Name => variant.name;
+    }
+
+    /// <summary>What the street photos show: which model stands where, and which models suit the streets with no photo.</summary>
+    [System.Serializable]
+    public class StreetPlan
+    {
+        public const string PlanPath = "Docs/Maps/mabuhay-street-plan.json";
+        /// <summary>How far along its street a building may be moved to find room.</summary>
+        public const float MostShift = 10f;
+        public List<Spot> spots = new List<Spot>();
+        public List<Area> areas = new List<Area>();
+
+        /// <summary>x, y: the middle of the front, in layout metres. own: the model was made from this very building.</summary>
+        [System.Serializable] public class Spot { public string model, street, status; public float x, y; public bool own; }
+        [System.Serializable] public class Area { public List<string> streets = new List<string>(), models = new List<string>(); }
+
+        public static StreetPlan Load()
+        {
+            string path = Path.GetFullPath(Path.Combine(Application.dataPath, "..", PlanPath));
+            return File.Exists(path) ? JsonUtility.FromJson<StreetPlan>(File.ReadAllText(path)) : new StreetPlan();
+        }
+
+        /// <summary>The names of a street's preferred models, without their pack's prefix.</summary>
+        public HashSet<string> For(string street) =>
+            new HashSet<string>(areas.Where(a => a.streets.Contains(street ?? "")).SelectMany(a => a.models).Select(OutputAssetImporter.Id));
     }
 
     sealed class Unit
@@ -66,6 +97,7 @@ public static class RowBuilder
         public float depthScale = 1f;          // a taller unit swapped in may be a little shallower (0.8 at least)
         public MapRoad road;
         public bool main, corner;
+        public bool planned;                   // stands where a street photo shows it: never swapped for another model
         public int row;
         public Transform placed;
         public float Yaw => MapGeometry.Heading(front);
@@ -107,6 +139,7 @@ public static class RowBuilder
                 footprint = new Vector2(v.size.x, v.size.z),
                 offset = DrawnCentre(v.prefab),
                 height = h,
+                own = OutputAssetImporter.IsFromOutput(v.prefab),
             });
         }
         return list;
@@ -144,6 +177,7 @@ public static class RowBuilder
         if (own == null) return null;
         shared = new Material(own) { name = "BAY_HousePalette_Shared", enableInstancing = true };
         AssetDatabase.CreateAsset(shared, SharedMaterialPath);
+        LookBuilder.Dress(shared);
         return shared;
     }
 
@@ -245,6 +279,48 @@ public static class RowBuilder
             foreach (var p in RectCells(centre, size * 0.5f, yaw)) if (g.Index(p, out int i) && g.cell[i] == 0) g.cell[i] = owner;
         }
 
+        // ---- first the buildings of the street photos, each at its own spot (or as near along the street as there is room),
+        // the ones made from that very building before the lookalikes
+        var plan = StreetPlan.Load();
+        var ownById = models.Where(m => m.own).ToDictionary(m => Id(m));
+        var missed = new List<string>();
+        int asked = 0;
+        foreach (var s in plan.spots.Where(s => s.status == "on the map").OrderByDescending(s => s.own ? 1 : 0))
+        {
+            asked++;
+            if (!ownById.TryGetValue(OutputAssetImporter.Id(s.model), out var m)) { missed.Add(s.model + ": not imported"); continue; }
+            var seen = new Vector2(s.x, s.y);
+            var road = layout.roads.Where(r => r.name == s.street && r.points.Count >= 2)
+                                   .OrderBy(r => MapGeometry.DistanceToPolyline(r.points, seen, out _)).FirstOrDefault();
+            if (road == null || MapGeometry.DistanceToPolyline(road.points, seen, out Vector2 _, out int first) > 15f) { missed.Add(s.model + ": no " + s.street + " there"); continue; }
+            var along = (road.points[first + 1] - road.points[first]).normalized;
+            bool placed = false;
+            for (int step = 0; !placed && step * Cell <= StreetPlan.MostShift; step++)
+                foreach (float shift in step == 0 ? new[] { 0f } : new[] { step * Cell, -step * Cell })
+                {
+                    var p = seen + along * shift;
+                    MapGeometry.DistanceToPolyline(road.points, p, out Vector2 c, out int seg);
+                    var dir = (road.points[seg + 1] - road.points[seg]).normalized;
+                    var n = MapGeometry.Left(dir) * (Vector2.Dot(MapGeometry.Left(dir), p - c) >= 0f ? 1f : -1f);
+                    var centre = c + n * (lib.roadWidths.For(road.roadClass) * 0.5f + SetbackMax + m.footprint.y * 0.5f);
+                    float yaw = MapGeometry.Heading(-n);
+                    if (!region.Contains(centre) || !Fits(centre, m.footprint, yaw)) continue;
+                    var u = new Unit { id = units.Count + 1, model = m, centre = centre, front = -n, road = road, main = road.roadClass >= RoadClass.Tertiary, corner = Corner(c), planned = true };
+                    Take(centre, m.footprint, yaw, u.id + 1);
+                    units.Add(u);
+                    m.used++;
+                    counts[m.storeys]++;
+                    if (!hoods.TryGetValue(Hood(centre), out var lc)) hoods[Hood(centre)] = lc = new int[4];
+                    lc[m.storeys]++;
+                    if (m.storeys == 3) threes.Add(centre);
+                    placed = true;
+                    break;
+                }
+            if (!placed) missed.Add(s.model + " on " + s.street + ": no room within " + StreetPlan.MostShift + " m");
+        }
+        int planned = units.Count;
+        var liked = layout.roads.GroupBy(r => r.name ?? "").ToDictionary(r => r.Key, r => plan.For(r.Key));
+
         Unit TryPlace(Walk w, Vector2 at, Vector2 dir, float depthFrom)
         {
             var n = MapGeometry.Left(dir) * w.side;                 // away from the road, into the block
@@ -254,6 +330,8 @@ public static class RowBuilder
             bool corner = w.row == 0 && Corner(at);
             int storeys = Storeys(at, main, w.tallRun);
             bool commercial = main;
+            bool atFront = w.row == 0;
+            var here = atFront && (w.road.name?.Length > 0 || !main) ? liked[w.road.name ?? ""] : new HashSet<string>();
             var tries = new List<(int s, bool c)> { (storeys, commercial) };
             for (int s = 1; s <= 3; s++) if (s != storeys && (s == 1 || w.tallRun < MaxTallRun)) tries.Add((s, commercial));
             foreach (var (s, c) in tries)
@@ -261,10 +339,12 @@ public static class RowBuilder
                 IEnumerable<Model> pool = models.Where(m => m.storeys == s);
                 // Homes take the residential pack; it has no three-storey model, so a three-storey home is the
                 // commercial pack's plain ThreeStorey (never its Corner, which stays on the main roads' corners).
-                if (c) pool = pool.Where(m => m.commercial && (m.family != "F_Corner" || corner));
-                else pool = pool.Where(m => !m.commercial || (s == 3 && m.family == "F_ThreeStorey"));
-                if (!c && corner && s == 1) pool = pool.OrderByDescending(m => m.family == "I_SariSari" ? 1 : 0).ThenBy(_ => random.Next());
-                else pool = pool.OrderBy(_ => random.Next());
+                // A model the plan lists for this street may stand there whatever it is.
+                if (c) pool = pool.Where(m => m.commercial && (m.family != "F_Corner" || corner) || here.Contains(Id(m)));
+                else pool = pool.Where(m => !m.commercial || (s == 3 && m.family == "F_ThreeStorey") || here.Contains(Id(m)));
+                pool = pool.OrderBy(m => m.own == atFront ? 0 : 1)
+                           .ThenByDescending(m => !c && corner && s == 1 && m.family == "I_SariSari" ? 1 : 0)
+                           .ThenBy(m => random.NextDouble() * (here.Contains(Id(m)) ? 0.5 : 1.0) * (1 + m.used));
                 foreach (var m in pool)
                 {
                     if (w.recent.Contains(m.Name)) continue;
@@ -276,11 +356,14 @@ public static class RowBuilder
                     int ignore = Vector2.Angle(dir, w.lastDir) < 4f ? w.last : -99;
                     if (!region.Contains(centre) || !Fits(centre, m.footprint, yaw, ignore)) continue;
                     if (Nearest(centre).road != w.road && w.row == 0) continue;
+                    // Not the twin of a photographed building close by.
+                    if (m.own && units.Take(planned).Any(p => p.model == m && (p.centre - centre).sqrMagnitude < 30f * 30f)) continue;
                     var u = new Unit { id = units.Count + 1, model = m, centre = centre, front = front, mirror = false, road = w.road, main = main, corner = corner, row = w.row };
                     Take(centre, m.footprint, yaw, u.id + 1);
                     w.last = u.id + 1;
                     w.lastDir = dir;
                     units.Add(u);
+                    m.used++;
                     counts[s]++;
                     hoods[Hood(at)][s]++;
                     if (s == 3) threes.Add(centre);
@@ -341,8 +424,8 @@ public static class RowBuilder
         // ---- the holes left where ragged rows meet: packed with small one-storey homes facing the nearest street
         int filled = 0;
         var nearCache = new Dictionary<Vector2Int, (MapRoad road, Vector2 toRoad)>();
-        var smalls = models.Where(m => m.storeys == 1 && !m.commercial).OrderBy(m => m.footprint.x * m.footprint.y).ToList();
-        var homes = models.Where(m => !m.commercial || m.family == "F_ThreeStorey").ToList();
+        var smalls = models.Where(m => m.storeys == 1 && !m.commercial && !m.own).OrderBy(m => m.footprint.x * m.footprint.y).ToList();
+        var homes = models.Where(m => !m.own && (!m.commercial || m.family == "F_ThreeStorey")).ToList();
         for (float y = region.yMin + 2f; y < region.yMax - 2f; y += 1f)
         for (float x = region.xMin + 2f; x < region.xMax - 2f; x += 1f)
         {
@@ -366,7 +449,7 @@ public static class RowBuilder
                 if (m.storeys == 3 && threes.Any(q => (q - centre).sqrMagnitude < ThreeStoreySpacing * ThreeStoreySpacing)) continue;
                 var u = new Unit { id = units.Count + 1, model = m, centre = centre, front = front, mirror = false, road = near.road, row = 99 };
                 Take(centre, m.footprint, yaw, u.id + 1);
-                units.Add(u); counts[m.storeys]++; filled++;
+                units.Add(u); m.used++; counts[m.storeys]++; filled++;
                 var hood = Hood(p); if (!hoods.TryGetValue(hood, out var lc)) hoods[hood] = lc = new int[4]; lc[m.storeys]++;
                 if (m.storeys == 3) threes.Add(centre);
                 break;
@@ -380,13 +463,14 @@ public static class RowBuilder
         foreach (int up in new[] { 3, 2 })
         {
             float goal = up == 3 ? 0.06f : 0.18f;
-            var candidates = units.Where(u => u.model.storeys == 1).OrderByDescending(u => u.main ? 1 : 0).ThenBy(_ => random.Next()).ToList();
+            var candidates = units.Where(u => u.model.storeys == 1 && !u.planned).OrderByDescending(u => u.main ? 1 : 0).ThenBy(_ => random.Next()).ToList();
             foreach (var u in candidates)
             {
                 if (Count(up) >= goal * units.Count) break;
+                if (u.model.own && u.model.used == 1) continue;       // the only one of its kind stays
                 if (up == 3 && threes.Any(q => (q - u.centre).sqrMagnitude < ThreeStoreySpacing * ThreeStoreySpacing)) continue;
                 var pool = models.Where(m => m.storeys == up && (u.model.commercial ? m.commercial && m.family != "F_Corner" : (!m.commercial || m.family == "F_ThreeStorey")))
-                                 .OrderBy(_ => random.Next()).Take(10);
+                                 .OrderBy(m => m.own == u.model.own ? 0 : 1).ThenBy(_ => random.Next()).Take(10);
                 float yaw = u.Yaw;
                 bool done = false;
                 foreach (var m in pool)
@@ -398,6 +482,7 @@ public static class RowBuilder
                         if (!Fits(centre, size, yaw, u.id + 1)) continue;
                         foreach (var q in RectCells(u.centre, u.model.footprint * 0.5f, yaw)) if (g.Index(q, out int i) && g.cell[i] == u.id + 1) g.cell[i] = 0;
                         Take(centre, size, yaw, u.id + 1);
+                        u.model.used--; m.used++;
                         u.model = m; u.centre = centre; u.depthScale = squash;
                         if (up == 3) threes.Add(centre);
                         swapped++;
@@ -418,8 +503,9 @@ public static class RowBuilder
         int n1 = units.Count(u => u.model.storeys == 1), n2 = units.Count(u => u.model.storeys == 2), n3 = units.Count(u => u.model.storeys == 3);
         int nc = units.Count(u => u.model.commercial);
         string summary = "Rows: " + units.Count + " units (" + Pct(n1, units.Count) + " one-storey, " + Pct(n2, units.Count) + " two, " + Pct(n3, units.Count) +
-                         " three; " + Pct(nc, units.Count) + " commercial pack; " + frontage + " on the street fronts, " + filled + " filling the holes, " + swapped + " raised a storey or two for the mix, " + tidied + " dropped by the final check), replacing " + removedOld + " houses.";
-        WriteReport(units, zones, summary);
+                         " three; " + Pct(nc, units.Count) + " commercial pack; " + frontage + " on the street fronts, " + filled + " filling the holes, " + swapped + " raised a storey or two for the mix, " + tidied + " dropped by the final check), replacing " + removedOld + " houses. " +
+                         "Street photos: " + units.Count(u => u.planned) + " of " + asked + " buildings at their own spots; " + units.Count(u => u.model.own) + " units are the asset creator's models.";
+        WriteReport(units, zones, missed, summary);
         return summary;
     }
 
@@ -486,6 +572,9 @@ public static class RowBuilder
         return drop.Count;
     }
 
+    /// <summary>The asset's id of a model from the asset creator (BAY_F_Out_ or BAY_I_Out_ and the id).</summary>
+    static string Id(Model m) => m.own ? m.Name.Substring("BAY_F_Out_".Length) : m.Name;
+
     static string Pct(int n, int of) => n + " (" + (of == 0 ? 0f : 100f * n / of).ToString("0.0") + " %)";
 
     static void Place(Unit u, Transform parent, PhysicsMaterial surface, bool colliders)
@@ -501,7 +590,8 @@ public static class RowBuilder
         if (colliders) BarangayMockBuilder.SolidWhereDrawn(go, surface);
         // Every model of both packs carries its own copy of one material (the same shader and the same palette texture,
         // checked pixel for pixel): drawn with one shared copy, static batching merges whole stretches of rows.
-        var shared = SharedMaterial(u.model.variant.prefab);
+        // A model from the asset output folder has its own textures, so it keeps its own material.
+        var shared = OutputAssetImporter.IsFromOutput(u.model.variant.prefab) ? null : SharedMaterial(u.model.variant.prefab);
         if (shared != null)
             foreach (var r in go.GetComponentsInChildren<MeshRenderer>(true))
                 r.sharedMaterials = r.sharedMaterials.Select(_ => shared).ToArray();
@@ -555,7 +645,8 @@ public static class RowBuilder
     /// <summary>
     /// Run once the mission is laid out: floods the water from the boat and makes sure it still reaches every resident,
     /// the hall and the open ground of the landmark lots and walled compounds as well as it did with no rows at all. Where
-    /// it falls short, the row units nearest are taken out (never one a resident stands on) and the water flooded again.
+    /// it falls short, the row units standing in the boat's easiest way there are taken out (never one a resident stands on)
+    /// and the water flooded again.
     /// </summary>
     public static int KeepReach(Scene scene, BarangayMockSettings settings)
     {
@@ -632,9 +723,10 @@ public static class RowBuilder
             water.Flood(boat.transform.position);
             return water;
         }
-        (int roomy, int reached) Measure(BoatReach water, Bounds b)
+        (int roomy, int reached, List<Vector2> closed) Measure(BoatReach water, Bounds b)
         {
             int roomy = 0, reached = 0;
+            var closed = new List<Vector2>();
             for (float x = b.min.x + 1f; x < b.max.x; x += 2f)
             for (float z = b.min.z + 1f; z < b.max.z; z += 2f)
             {
@@ -643,10 +735,14 @@ public static class RowBuilder
                 var xz = new Vector2(x, z);
                 if (!water.IsClear(xz)) continue;
                 roomy++;
-                if (water.Reached(xz)) reached++;
+                if (water.Reached(xz)) reached++; else closed.Add(xz);
             }
-            return (roomy, reached);
+            return (roomy, reached, closed);
         }
+        // Where a line can be thrown to somebody from, with the boat's middle at most that far off. 9.5 m where the place allows
+        // it: a throw at the very end of the line's range (11.5 m) is too close to call in play.
+        bool Throw(BoatReach water, Vector3 who, float range, out Vector2 from) => water.ThrowPointFor(who + Vector3.up * 1.6f, 2.05f, range, out from,
+            reject: p => Vector3.Distance(new Vector3(p.x, 2.05f, p.y), who + Vector3.up * 1.6f) > range);
 
         // What the boat reached with no rows at all.
         foreach (var r in rows) r.gameObject.SetActive(false);
@@ -656,37 +752,60 @@ public static class RowBuilder
         var residents = new List<Vector3>();
         foreach (var go in scene.GetRootGameObjects())
             if (go.name == MabuhayLevelBuilder.AnchorsName) foreach (Transform t in go.transform) residents.Add(t.position);
-        var wantThrow = residents.Where(r => MabuhayLevelBuilder.ThrowableFrom(before, r, out _)).ToList();
+        var wantThrow = new List<(Vector3 who, float range, Vector2 from)>();
+        foreach (var r in residents)
+            foreach (float range in new[] { 9.5f, 11.5f })
+                if (Throw(before, r, range, out var from)) { wantThrow.Add((r, range, from)); break; }
         var wantLots = new List<(Bounds b, float share)>();
         foreach (var b in lotsToKeep)
         {
-            var (roomy, reached) = Measure(before, b);
+            var (roomy, reached, _) = Measure(before, b);
             if (roomy >= 30) wantLots.Add((b, Mathf.Min(0.93f, (float)reached / roomy - 0.01f)));
         }
         foreach (var r in rows) r.gameObject.SetActive(true);
 
-        var alive = new List<Transform>(rows);
-        for (int pass = 0; pass < 12; pass++)
+        // Each unit's walls on the ground, and room for the hull beside them.
+        Bounds Walls(Transform unit)
+        {
+            Bounds b = default; bool any = false;
+            foreach (var c in unit.GetComponentsInChildren<Collider>()) { if (any) b.Encapsulate(c.bounds); else { b = c.bounds; any = true; } }
+            b.Expand(new Vector3(2f * BoatReach.DefaultRadius + 0.2f, 1000f, 2f * BoatReach.DefaultRadius + 0.2f));
+            return b;
+        }
+        var alive = rows.Where(r => r != null && !keep.Contains(r)).ToDictionary(r => r, Walls);
+        var fixedWalls = keep.Select(Walls).ToList();
+        for (int pass = 0; pass < 20; pass++)
         {
             var water = Flood();
-            var lost = new List<(Vector2 at, float reach)>();
-            foreach (var t in wantPoints) if (!water.Reached(t) && water.DistanceToReached(t, 10f) > 8f) lost.Add((t, 0f));
-            // With a margin: a throw at the very end of the line's range (11.5 m) is too close to call in play.
-            foreach (var r in wantThrow) if (!MabuhayLevelBuilder.ThrowableFrom(water, r, out float far) || far > 9.5f) lost.Add((new Vector2(r.x, r.z), 0f));
+            var lost = new List<(Vector2 at, Vector3? who)>();
+            foreach (var t in wantPoints) if (!water.Reached(t) && water.DistanceToReached(t, 10f) > 8f) lost.Add((t, null));
+            foreach (var (who, range, from) in wantThrow) if (!MabuhayLevelBuilder.ThrowableFrom(water, who, out float far) || far > range) lost.Add((from, who));
             foreach (var (b, share) in wantLots)
             {
-                var (roomy, reached) = Measure(water, b);
-                if (roomy > 0 && (float)reached / roomy < share) lost.Add((new Vector2(b.center.x, b.center.z), Mathf.Max(b.extents.x, b.extents.z)));
+                var (roomy, reached, closed) = Measure(water, b);
+                if (roomy == 0 || (float)reached / roomy >= share) continue;
+                // The biggest closed-off pool: gaps between houses too small to matter are left.
+                var pool = closed.Where(before.Reached).GroupBy(c => Vector2Int.FloorToInt(c / 10f)).OrderByDescending(c => c.Count()).FirstOrDefault();
+                if (pool != null && pool.Count() >= 4) lost.Add((pool.First(), null));
             }
             if (lost.Count == 0) break;
-            foreach (var (at, reach) in lost)
-                foreach (var unit in alive.Where(u => u != null && !keep.Contains(u))
-                                          .OrderBy(u => Mathf.Max(0f, Vector2.Distance(new Vector2(u.position.x, u.position.z), at) - reach)).Take(6).ToList())
+
+            // The way there that goes through the fewest houses: open water counts once, a house twenty times, one that has to stay never.
+            before.Cost = p => water.IsClear(p) ? 1f : fixedWalls.Any(w => w.Contains(new Vector3(p.x, 0f, p.y))) ? 1000f : 20f;
+            before.Flood(boat.transform.position);
+            int had = removed;
+            foreach (var (at, who) in lost)
+            {
+                var way = before.RouteTo(at, 10f, true).Where(p => !water.IsClear(p)).ToList();
+                if (who != null) for (float t = 0f; t < 1f; t += 0.05f) way.Add(Vector2.Lerp(at, new Vector2(who.Value.x, who.Value.z), t));
+                foreach (var unit in alive.Where(u => way.Any(p => u.Value.Contains(new Vector3(p.x, 0f, p.y)))).Select(u => u.Key).ToList())
                 {
                     alive.Remove(unit);
                     Remove(unit, root.transform);
                     removed++;
                 }
+            }
+            if (removed == had) break;
         }
         return removed;
     }
@@ -785,7 +904,7 @@ public static class RowBuilder
 
     const string ReportPath = "../Source Assets/Houses/Rows_Report.md";
 
-    static void WriteReport(List<Unit> units, List<(string name, Rect bounds)> zones, string summary)
+    static void WriteReport(List<Unit> units, List<(string name, Rect bounds)> zones, List<string> missed, string summary)
     {
         var sb = new StringBuilder();
         sb.AppendLine("# Rows report: Barangay Mabuhay");
@@ -810,6 +929,11 @@ public static class RowBuilder
         sb.AppendLine("|---|---|---|");
         foreach (var f in units.GroupBy(u => u.model.family).OrderBy(f => f.Key))
             sb.AppendLine("| " + f.Key + " | " + f.Count() + " | " + f.Select(u => u.model.Name).Distinct().Count() + " |");
+        sb.AppendLine();
+        sb.AppendLine("## Buildings from the street photos that found no room");
+        sb.AppendLine();
+        foreach (var m in missed) sb.AppendLine("- " + m);
+        if (missed.Count == 0) sb.AppendLine("None.");
         sb.AppendLine();
         sb.AppendLine("## Kept as they are");
         sb.AppendLine();

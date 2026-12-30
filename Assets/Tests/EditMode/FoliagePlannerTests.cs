@@ -107,6 +107,34 @@ public class FoliagePlannerTests
     }
 
     [Test]
+    public void The_open_corner_of_an_L_shaped_landmark_has_low_grass_and_nothing_the_boat_hits()
+    {
+        var mall = new GameObject("L");
+        try
+        {
+            foreach (var (at, size) in new[] { (new Vector3(0f, 5f, 30f), new Vector3(120f, 10f, 60f)), (new Vector3(30f, 5f, -30f), new Vector3(60f, 10f, 60f)) })
+            {
+                var wing = GameObject.CreatePrimitive(PrimitiveType.Cube).transform;
+                wing.SetParent(mall.transform);
+                wing.localPosition = at;
+                wing.localScale = size;
+            }
+            var empty = ScriptableObject.CreateInstance<BarangayLayout>();
+            var one = new MockPlan();
+            one.placements.Add(new MockPlacement { kind = PlacementKind.Model, prefab = mall, modelSize = new Vector3(120f, 10f, 120f), scale = Vector3.one, yaw = 90f });
+            var grown = FoliagePlanner.Plan(empty, new Rect(-100f, -100f, 200f, 200f), one, settings.library, flora, null);
+            Object.DestroyImmediate(empty);
+            // Turned 90 degrees, the open corner (x and z both below 0) comes to lie at x below 0, z above 0.
+            bool InCorner(Vector2 p) => p.x < 0f && p.x > -60f && p.y > 0f && p.y < 60f;
+            bool InLot(Vector2 p) => Mathf.Abs(p.x) < 60f && Mathf.Abs(p.y) < 60f;
+            Assert.Greater(grown.openGround.Count(InCorner), 50, "low grass in the open corner");
+            Assert.AreEqual(0, grown.openGround.Count(p => InLot(p) && !InCorner(p)), "no grass in the building");
+            Assert.AreEqual(0, grown.placements.Count(p => InLot(p.position)), "nothing with a trunk in the lot");
+        }
+        finally { Object.DestroyImmediate(mall); }
+    }
+
+    [Test]
     public void The_same_layout_and_seed_plant_the_same_map()
     {
         var again = FoliagePlanner.Plan(layout, region, mock, settings.library, flora, new[] { Clear });

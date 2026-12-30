@@ -75,16 +75,23 @@ public class PlayerRescuer : MonoBehaviour
     public Vector2 firstPersonEye = new Vector2(0.22f, 0.22f);
     [Tooltip("First person: how far in front of the head the eye sits, past its outer edge, so no part of the head is ever in view (metres).")]
     public float firstPersonClearance = 0.08f;
-    [Tooltip("First person: the furthest you can look down, in degrees. Further, and the eye is over the swimmer's own vest and arms.")]
-    public float firstPersonMaxDown = 25f;
+    [Tooltip("First person: the furthest you can look down, in degrees. The eye moves out in front as the look goes down, so the " +
+             "swimmer's own vest stays out of the picture. Was firstPersonMaxDown (25); renamed so the scenes' saved limit no longer applies.")]
+    public float firstPersonDownLimit = 55f;
     [Tooltip("Third person: how far clear of walls the camera keeps, and how far above the water.")]
     public float thirdPersonClearance = 0.25f;
     public float minCameraDistance = 2f;
     public float maxCameraDistance = 10f;
     [Tooltip("Degrees per pixel of mouse movement.")]
     public float lookSensitivity = 0.18f;
-    [Tooltip("How far the camera can be swung down/up, in degrees.")]
-    public Vector2 pitchLimits = new Vector2(-25f, 60f);
+    [Tooltip("How far the camera can be swung, in degrees: x = up (negative, towards the sky), y = down (towards top-down). " +
+             "Was pitchLimits (-25, 60); renamed so the scenes' saved old range no longer applies.")]
+    public Vector2 pitchRange = new Vector2(-55f, 80f);
+    [Tooltip("Seconds the look takes to catch up with a drag or the mouse. 0 = no smoothing.")]
+    [Range(0f, 0.3f)] public float lookSmoothing = 0.05f;
+    [Tooltip("Third person: how far the camera's pivot rises when looking all the way up, so it stays above the water " +
+             "instead of skimming it (metres; scaled by how far up the player looks).")]
+    public float lowAngleLift = 1.2f;
     public bool invertY = false;
     public float fieldOfView = 65f;
     [Tooltip("Hide and lock the cursor while swimming. In the editor, Escape frees it again.")]
@@ -99,6 +106,12 @@ public class PlayerRescuer : MonoBehaviour
     public float boatLookRecenterDelay = 1.5f;
     [Tooltip("How long that swing back takes.")]
     public float boatLookRecenterTime = 1f;
+    [Tooltip("The boat camera's height range round the boat, in degrees: x = lowest (near the water), y = highest " +
+             "(near top-down). The scene's orbit had -10 to 45.")]
+    public Vector2 boatPitchRange = new Vector2(-15f, 80f);
+    [Tooltip("How far the boat camera tilts up once it is at its lowest, in degrees. The orbit always looks at the boat, which " +
+             "from there is still a little downwards; without this the horizon, the roofs and the sky are out of reach.")]
+    public float boatLookUp = 60f;
 
     [Header("Start")]
     [Tooltip("Start the mission at the helm, with the boat's chase camera, rather than in the water beside the boat in the " +
@@ -122,6 +135,7 @@ public class PlayerRescuer : MonoBehaviour
     public int ShocksTaken { get; private set; }
     float stunnedUntil, pushUntil;
     Vector3 pushVelocity;
+    bool thrown;                    // the last physics step was a throw, not swimming
 
     /// <summary>A live wire has got the swimmer: they are thrown clear of it and cannot move for a few seconds.</summary>
     public void Stun(float seconds, Vector3 push)
@@ -148,6 +162,16 @@ public class PlayerRescuer : MonoBehaviour
     bool bodyShaped;
     bool lettingGo;                 // false until the player first swims or boards
     CinemachineOrbitalFollow boatOrbit;                       // the boat's chase camera, if it has one
+    CinemachineCamera boatCam;
+    CinemachineRecomposer boatTilt;                           // looks up from the bottom of the orbit
+    float boatFieldOfView, boatAstern;                        // the scene's own lens, and the orbit's way round to dead astern
+    float lastBoatLookAt, tiltVelocity;
+    Vector3 chaseOffset;                                      // the scene's own pivot (astern of the boat) and distance
+    bool wasWatching;
+    float chaseRadius, shoreBlend, shoreVelocity;             // 0 = chasing the boat, 1 = watching people go ashore
+    static readonly Vector3 ShoreOffset = new Vector3(0f, 2.2f, 0f);
+    const float ShoreRadius = 7f, ShoreTilt = -8f;
+    BoatRescue throwing;
     readonly Collider[] overlaps = new Collider[8];
 
     Vector2 rawInput, input;
@@ -157,6 +181,7 @@ public class PlayerRescuer : MonoBehaviour
     float shownDistance;             // third person: how far back the camera is now, after pulling in from walls
     float yaw;                       // the swimmer's facing
     float camYaw, camPitch;          // where the player is looking
+    Vector2 smoothedLook;            // the look input after lookSmoothing
     float boardingReadyAt;
 
     // ------------------------------------------------------------------ setup
@@ -207,7 +232,8 @@ public class PlayerRescuer : MonoBehaviour
         }
         else
         {
-            var body = skin != null ? skin : CharacterSkin.Load();
+            // Only the old model needs it: the new one brings her as she is.
+            var body = library.HasOutfits ? null : skin != null ? skin : CharacterSkin.Load();
             if (body != null && !body.ApplyTo(anim))
                 Debug.LogWarning("PlayerRescuer: the water rescuer's body would not go on " + playerCharacterId + ".", this);
         }
@@ -248,7 +274,16 @@ public class PlayerRescuer : MonoBehaviour
             boatOrbit = orbit;
             break;
         }
+        throwing = boat.GetComponent<BoatRescue>();
         if (boatOrbit == null) return;
+
+        boatCam = boatOrbit.GetComponent<CinemachineCamera>();
+        if (boatCam != null) boatFieldOfView = boatCam.Lens.FieldOfView;
+        chaseOffset = boatOrbit.TargetOffset;
+        chaseRadius = boatOrbit.Radius;
+        boatTilt = boatOrbit.gameObject.AddComponent<CinemachineRecomposer>();
+        boatTilt.ApplyAfter = CinemachineCore.Stage.Finalize;
+        boatTilt.ZoomScale = boatTilt.FollowAttachment = boatTilt.LookAtAttachment = 1f;    // 0 on a component added in code
 
         var recenter = new InputAxis.RecenteringSettings
         {
@@ -260,9 +295,10 @@ public class PlayerRescuer : MonoBehaviour
         // Recentre on wherever the scene parked the camera, not on the target's +Z. Which end of this boat is the
         // bow is SimpleBoat's business (Bow Direction), and Cinemachine would otherwise settle looking at the stern.
         boatOrbit.RecenteringTarget = CinemachineOrbitalFollow.ReferenceFrames.AxisCenter;
-        boatOrbit.HorizontalAxis.Center = boatOrbit.HorizontalAxis.Value;
+        boatOrbit.HorizontalAxis.Center = boatAstern = boatOrbit.HorizontalAxis.Value;
         boatOrbit.HorizontalAxis.Recentering = recenter;
-        boatOrbit.VerticalAxis.Center = boatOrbit.VerticalAxis.Value;
+        boatOrbit.VerticalAxis.Range = boatPitchRange;
+        boatOrbit.VerticalAxis.Center = boatOrbit.VerticalAxis.ClampValue(boatOrbit.VerticalAxis.Value);
         boatOrbit.VerticalAxis.Recentering = recenter;
     }
 
@@ -293,7 +329,7 @@ public class PlayerRescuer : MonoBehaviour
             : new Vector3(0f, 0f, -(shownDistance > 0f ? shownDistance : Mathf.Clamp(cameraDistance, minCameraDistance, maxCameraDistance)));
 
     /// <summary>
-    /// Finds the swimmer's head in their mesh: the vertices the head bone moves, where their middle is and how far the furthest
+    /// Finds the swimmer's head in their mesh, at every level of detail: the vertices the head bone moves, where their middle is and how far the furthest
     /// is from it. First person puts the eye just outside that sphere, in the direction of the look, so the head stays on (its
     /// shadow, its reflection, the view from the boat) and yet nothing of it can come between the eye and the world.
     /// </summary>
@@ -302,23 +338,25 @@ public class PlayerRescuer : MonoBehaviour
         headRadius = 0f;
         if (anim == null) return;
         var head = anim.Bone("Head");
-        var skin = anim.GetComponentInChildren<SkinnedMeshRenderer>();
-        if (head == null || skin == null || skin.sharedMesh == null || !skin.sharedMesh.isReadable) return;
-        int index = System.Array.IndexOf(skin.bones, head);
-        var weights = skin.sharedMesh.boneWeights;
-        if (index < 0 || weights.Length == 0) return;
-
+        if (head == null) return;
         anim.SetHeadHidden(false);
-        var baked = new Mesh();
-        skin.BakeMesh(baked, true);
-        var vertices = baked.vertices;
         var points = new List<Vector3>();
-        for (int i = 0; i < vertices.Length && i < weights.Length; i++)
+        var baked = new Mesh();
+        foreach (var skin in anim.GetComponentsInChildren<SkinnedMeshRenderer>())
         {
-            var w = weights[i];
-            float onHead = (w.boneIndex0 == index ? w.weight0 : 0f) + (w.boneIndex1 == index ? w.weight1 : 0f) +
-                           (w.boneIndex2 == index ? w.weight2 : 0f) + (w.boneIndex3 == index ? w.weight3 : 0f);
-            if (onHead > 0.2f) points.Add(skin.transform.TransformPoint(vertices[i]));
+            if (skin.sharedMesh == null || !skin.sharedMesh.isReadable) continue;
+            int index = System.Array.IndexOf(skin.bones, head);
+            var weights = skin.sharedMesh.boneWeights;
+            if (index < 0) continue;
+            skin.BakeMesh(baked, true);
+            var vertices = baked.vertices;
+            for (int i = 0; i < vertices.Length && i < weights.Length; i++)
+            {
+                var w = weights[i];
+                float onHead = (w.boneIndex0 == index ? w.weight0 : 0f) + (w.boneIndex1 == index ? w.weight1 : 0f) +
+                               (w.boneIndex2 == index ? w.weight2 : 0f) + (w.boneIndex3 == index ? w.weight3 : 0f);
+                if (onHead > 0.2f) points.Add(skin.transform.TransformPoint(vertices[i]));
+            }
         }
         Destroy(baked);
         if (points.Count == 0) return;
@@ -351,14 +389,17 @@ public class PlayerRescuer : MonoBehaviour
     /// <summary>Third person: the camera never goes lower than this over the water, so a low look-up does not skim the surface.</summary>
     const float ThirdPersonAboveWater = 0.6f;
 
-    float MaxPitch => povMode == PovMode.FirstPerson ? Mathf.Min(pitchLimits.y, firstPersonMaxDown) : pitchLimits.y;
+    /// <summary>First person: looking down further than this no longer takes the eye any lower round the head (degrees).</summary>
+    const float EyeLowest = 25f;
+
+    float MaxPitch => povMode == PovMode.FirstPerson ? Mathf.Min(pitchRange.y, firstPersonDownLimit) : pitchRange.y;
 
     void ApplyView(PovMode mode)
     {
         if (povMode == mode) return;
         povMode = mode;
         shownDistance = 0f;
-        camPitch = Mathf.Clamp(camPitch, pitchLimits.x, MaxPitch);
+        camPitch = Mathf.Clamp(camPitch, pitchRange.x, MaxPitch);
         if (pov != null) pov.transform.localPosition = CameraLocalOffset();
         PlaceCamera();
     }
@@ -376,8 +417,11 @@ public class PlayerRescuer : MonoBehaviour
     {
         if (!lockCursor) return;
         wantCursorLocked = locked;
-        SetCursor(locked && !InputHelper.GameplayLocked);
+        SetCursor(CursorShouldLock);
     }
+
+    /// <summary>Not with the touch controls on: a laptop with a touchscreen turns the view by dragging, which a locked cursor cannot do.</summary>
+    bool CursorShouldLock => wantCursorLocked && !InputHelper.GameplayLocked && !InputHelper.TouchActive;
 
     static void SetCursor(bool locked)
     {
@@ -392,7 +436,7 @@ public class PlayerRescuer : MonoBehaviour
     void KeepCursorFreeForMenus()
     {
         if (!lockCursor) return;
-        bool locked = wantCursorLocked && !InputHelper.GameplayLocked;
+        bool locked = CursorShouldLock;
         if ((Cursor.lockState == CursorLockMode.Locked) != locked) SetCursor(locked);
     }
 
@@ -402,6 +446,7 @@ public class PlayerRescuer : MonoBehaviour
         KeepCursorFreeForMenus();
         if (InputHelper.ViewTogglePressed()) SetView(povMode == PovMode.FirstPerson ? PovMode.ThirdPerson : PovMode.FirstPerson);
         else ApplyView(GameSettings.SwimView);          // the settings page may have changed it
+        ApplyFieldOfView();
         if (IsMounted)
         {
             rawInput = Vector2.zero;
@@ -422,12 +467,33 @@ public class PlayerRescuer : MonoBehaviour
         if (!grabbed && !IsStunned && Time.time >= boardingReadyAt && InputHelper.InteractPressed() && CanMount()) Mount();
     }
 
-    void Look()
+    /// <summary>The FOV setting moves both cameras by the same amount from their own lens; it is written as the boat camera's degrees.</summary>
+    void ApplyFieldOfView()
+    {
+        float wider = GameSettings.FieldOfView - GameSettings.DefaultFieldOfView;
+        if (pov != null) pov.Lens.FieldOfView = fieldOfView + wider;
+        if (boatCam != null) boatCam.Lens.FieldOfView = boatFieldOfView + wider;
+    }
+
+    /// <summary>
+    /// The look input, eased over <see cref="lookSmoothing"/> seconds. The filter keeps the total, so a drag still turns
+    /// the view by the same amount; it only takes the jitter out of a finger or a mouse.
+    /// </summary>
+    Vector2 SmoothedLookDelta()
     {
         Vector2 d = InputHelper.LookDelta();
+        float k = lookSmoothing <= 0f ? 1f : 1f - Mathf.Exp(-Time.unscaledDeltaTime / lookSmoothing);
+        smoothedLook = Vector2.Lerp(smoothedLook, d, k);
+        if (smoothedLook.sqrMagnitude < 1e-6f) smoothedLook = Vector2.zero;
+        return smoothedLook;
+    }
+
+    void Look()
+    {
+        Vector2 d = SmoothedLookDelta();
         camYaw += d.x * lookSensitivity;
         camPitch += (invertY ? d.y : -d.y) * lookSensitivity;
-        camPitch = Mathf.Clamp(camPitch, pitchLimits.x, MaxPitch);
+        camPitch = Mathf.Clamp(camPitch, pitchRange.x, MaxPitch);
 
         if (povMode == PovMode.ThirdPerson)
         {
@@ -444,13 +510,71 @@ public class PlayerRescuer : MonoBehaviour
     {
         if (boatOrbit == null) return;
 
-        Vector2 d = InputHelper.LookDelta();
-        if (d.sqrMagnitude < 0.0001f) return;   // left alone, Cinemachine recentres it
+        // Left alone, Cinemachine recentres it: astern, or towards the hall's door while people are being brought ashore.
+        float astern = boatAstern;
+        if (boat.ShoreView is Vector3 shore)
+            astern += Vector3.SignedAngle(boat.HeadingForward, Vector3.ProjectOnPlane(shore - boat.transform.position, Vector3.up), Vector3.up);
+        boatOrbit.HorizontalAxis.Center = boatOrbit.HorizontalAxis.ClampValue(astern);
 
+        // The chase pivot is astern of the boat, which side-on would look past the hall: ashore it moves onto the boat, and
+        // back a little, so the boat is in front and the porch and the door behind it.
+        bool watching = boat.ShoreView != null;
+        if (!GameSettings.ReduceMotion) shoreBlend = Mathf.SmoothDamp(shoreBlend, watching ? 1f : 0f, ref shoreVelocity, 0.6f);
+        else if (watching != wasWatching)
+        {
+            // With Reduce Motion it cuts there and back instead of swinging.
+            shoreBlend = watching ? 1f : 0f;
+            boatOrbit.HorizontalAxis.Value = boatOrbit.HorizontalAxis.Center;
+            boatTilt.Tilt = watching ? ShoreTilt : 0f;
+            boatCam.PreviousStateIsValid = false;
+        }
+        wasWatching = watching;
+        boatOrbit.TargetOffset = Vector3.Lerp(chaseOffset, ShoreOffset, shoreBlend);
+        boatOrbit.Radius = Mathf.Lerp(chaseRadius, ShoreRadius, shoreBlend);
+
+        // A finger resting on the screen, or a throw being aimed, holds the view where it is.
+        bool aiming = throwing != null && throwing.Aiming;
+        if (aiming || TouchInput.LookHeld) HoldBoatView();
+        if (aiming && throwing.AimingWithMouse) { smoothedLook = Vector2.zero; return; }       // the mouse moves the throw instead
+
+        Vector2 d = SmoothedLookDelta();
+        if (d.sqrMagnitude < 0.0001f)
+        {
+            if (Time.time - lastBoatLookAt > boatLookRecenterDelay)
+                boatTilt.Tilt = Mathf.SmoothDamp(boatTilt.Tilt, watching ? ShoreTilt : 0f, ref tiltVelocity, boatLookRecenterTime * 0.4f);
+            return;
+        }
+
+        HoldBoatView();
         float yawStep = d.x * lookSensitivity;
         float pitchStep = (invertY ? d.y : -d.y) * lookSensitivity;
         boatOrbit.HorizontalAxis.Value = boatOrbit.HorizontalAxis.ClampValue(boatOrbit.HorizontalAxis.Value + yawStep);
-        boatOrbit.VerticalAxis.Value = boatOrbit.VerticalAxis.ClampValue(boatOrbit.VerticalAxis.Value + pitchStep);
+
+        // Up: the orbit first goes down to its lowest, then the camera tilts up from there. Down: the same way back.
+        float height = boatOrbit.VerticalAxis.Value, tilt = boatTilt.Tilt;
+        if (pitchStep < 0f)
+        {
+            float orbit = Mathf.Max(pitchStep, Mathf.Min(0f, boatPitchRange.x - height));
+            height += orbit;
+            tilt = Mathf.Max(tilt + pitchStep - orbit, -boatLookUp);
+        }
+        else
+        {
+            float untilt = Mathf.Min(pitchStep, -tilt);
+            tilt += untilt;
+            height += pitchStep - untilt;
+        }
+        boatOrbit.VerticalAxis.Value = boatOrbit.VerticalAxis.ClampValue(height);
+        boatTilt.Tilt = tilt;
+    }
+
+    /// <summary>Starts the wait before the boat camera swings back again.</summary>
+    void HoldBoatView()
+    {
+        lastBoatLookAt = Time.time;
+        tiltVelocity = 0f;
+        boatOrbit.HorizontalAxis.CancelRecentering();
+        boatOrbit.VerticalAxis.CancelRecentering();
     }
 
     /// <summary>
@@ -472,6 +596,10 @@ public class PlayerRescuer : MonoBehaviour
         if (camRig == null) return;
         Vector3 anchor = IsMounted && boat != null ? boat.transform.position : transform.position;
         Vector3 eye = anchor + Vector3.up * eyeHeight;
+        // Third person, looking up: the camera swings down behind the swimmer, so the pivot rises with it and the
+        // camera stays clear of the water at a usable distance rather than squashed against the head.
+        if (!IsMounted && povMode == PovMode.ThirdPerson && camPitch < 0f && pitchRange.x < 0f)
+            eye += Vector3.up * lowAngleLift * Mathf.Clamp01(camPitch / pitchRange.x);
         Quaternion look = Quaternion.Euler(camPitch, camYaw, 0f);
         float water = WaterSurface.Instance != null ? WaterSurface.Instance.GetHeight(anchor) : anchor.y;
 
@@ -483,7 +611,14 @@ public class PlayerRescuer : MonoBehaviour
         if (firstPerson)
         {
             if (HeadSphere(out Vector3 centre, out float radius))
-                eye = centre + look * Vector3.forward * (radius + firstPersonClearance);
+            {
+                // Looking steeply down, the eye stays out in front and further off rather than going under the chin: over
+                // the water, not over his own vest, and with the whole head still behind it.
+                float ahead = Mathf.Min(camPitch, EyeLowest);
+                float reach = (radius + firstPersonClearance) / Mathf.Cos((camPitch - ahead) * Mathf.Deg2Rad)
+                              * (1f + 0.005f * (camPitch - ahead));         // his chest rises and falls: room for a deep breath
+                eye = centre + Quaternion.Euler(ahead, camYaw, 0f) * Vector3.forward * reach;
+            }
             else
             {
                 var head = anim.Bone("Head");
@@ -517,6 +652,8 @@ public class PlayerRescuer : MonoBehaviour
         pov.transform.localPosition = new Vector3(0f, 0f, -shownDistance);
     }
 
+    readonly RaycastHit[] behind = new RaycastHit[32];      // kept, so that the camera makes no garbage every frame
+
     /// <summary>
     /// How far the camera can go back from <paramref name="eye"/> before it would touch something fixed: a wall, a roof, a post.
     /// Anything with a body (the swimmer, the boat, residents, floating debris) is not in the way.
@@ -525,8 +662,10 @@ public class PlayerRescuer : MonoBehaviour
     {
         int mask = Physics.DefaultRaycastLayers & ~(1 << FloatingDebris.Layer);
         float best = wanted;
-        foreach (var hit in Physics.SphereCastAll(eye, thirdPersonClearance, back, wanted, mask, QueryTriggerInteraction.Ignore))
+        int count = Physics.SphereCastNonAlloc(eye, thirdPersonClearance, back, behind, wanted, mask, QueryTriggerInteraction.Ignore);
+        for (int i = 0; i < count; i++)
         {
+            var hit = behind[i];
             if (hit.collider.attachedRigidbody != null || hit.collider.GetComponent<WaterSurface>() != null) continue;
             if (hit.distance <= 0f) continue;                   // the cast starts inside it: the eye is not, so it is round the swimmer
             best = Mathf.Min(best, hit.distance);
@@ -552,7 +691,8 @@ public class PlayerRescuer : MonoBehaviour
         // would carry them off down the street before they had read the first prompt.
         if (rawInput.sqrMagnitude > 0.01f) lettingGo = true;
         Vector3 flow = lettingGo ? FloodCurrent.Sample(rb.position) : Vector3.zero;
-        Vector3 throughWater = rb.linearVelocity - flow;
+        // A throw is not swimming: read back as such, it would be added to itself every step and fire them across the map.
+        Vector3 throughWater = thrown ? Vector3.zero : rb.linearVelocity - flow;
 
         if (cameraRelativeMovement)
         {
@@ -624,7 +764,8 @@ public class PlayerRescuer : MonoBehaviour
         }
 
         var velocity = new Vector3(planar.x + flow.x, vy, planar.z + flow.z);
-        if (Time.time < pushUntil) velocity += pushVelocity;                           // thrown clear by a shock
+        thrown = Time.time < pushUntil;
+        if (thrown) velocity += pushVelocity;                                          // thrown clear by a shock
         if (Rescue != null) velocity = Rescue.ApplyTether(rb.position, velocity);      // the line to the boat has a length
         rb.linearVelocity = velocity;
     }
@@ -742,6 +883,7 @@ public class PlayerRescuer : MonoBehaviour
         anim?.Play(CharacterPose.Float);
 
         boat.IsPlayerAboard = false;
+        if (boatTilt != null) boatTilt.Tilt = 0f;
         if (pov != null) pov.Priority = povPriorityActive;
         ApplyCursorLock(true);
     }
@@ -800,8 +942,8 @@ public class PlayerRescuer : MonoBehaviour
         get
         {
             if (IsMounted)
-                return boat != null && boat.CurrentTarget != null ? null : InputHelper.Press("E", "RESCUE") + " to leave the boat";
-            return CanMount() ? InputHelper.Press("E", "RESCUE") + " to board the boat" : null;
+                return boat != null && boat.CurrentTarget != null ? null : InputHelper.Press("E", "SWIM") + " to leave the boat";
+            return CanMount() ? InputHelper.Press("E", "BOARD") + " to board the boat" : null;
         }
     }
 

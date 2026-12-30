@@ -10,7 +10,22 @@ public enum Situation
     /// <summary>Standing on a roof, too high to be pulled from the water: a line has to reach them.</summary>
     Rooftop,
     /// <summary>Behind debris, cut off from the boat: a line has to reach over it, or somebody has to swim in.</summary>
-    Trapped
+    Trapped,
+    // On land, after an earthquake or in a fire. Saved as numbers: add at the end only.
+    /// <summary>In the open, on their feet or sitting.</summary>
+    Outdoors,
+    /// <summary>At the door of a damaged house.</summary>
+    AtHome,
+    /// <summary>Inside, with a fire across the way out.</summary>
+    Fire,
+    /// <summary>Behind a door that fallen debris holds shut.</summary>
+    BehindDebris,
+    /// <summary>Pinned under a wall, or cut off by a blocked road.</summary>
+    Pinned,
+    /// <summary>In a room that smoke drifts into.</summary>
+    InSmoke,
+    /// <summary>In a house that is on fire.</summary>
+    BurningRoom
 }
 
 /// <summary>The triage tag. Red is rescued first, Green can wait.</summary>
@@ -24,6 +39,12 @@ public enum ResidentStatus
     Aboard,         // on the boat
     Ashore,         // off the boat, waiting to be registered
     Registered      // on the barangay's list: counted as safe
+}
+
+public static class SituationExtensions
+{
+    /// <summary>One of the situations on land: reached on foot and by vehicle, not by boat.</summary>
+    public static bool OnLand(this Situation s) => s >= Situation.Outdoors;
 }
 
 public static class TriageStyle

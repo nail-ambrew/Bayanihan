@@ -5,7 +5,7 @@ using UnityEngine;
 /// One-stop typhoon atmosphere: falling rain that follows the viewer, darker sky and light, fog,
 /// lightning flashes with thunder, and rougher seas (it scales the WaterSurface waves).
 /// Put this on an empty GameObject called "Weather". Everything is built in code - no assets needed
-/// (rain sound / thunder clips are optional).
+/// (the rain and wind sounds are optional).
 /// </summary>
 public class TyphoonWeather : MonoBehaviour
 {
@@ -33,11 +33,9 @@ public class TyphoonWeather : MonoBehaviour
 
     [Header("Sky, light & fog")]
     public Light sun;                                               // auto-found if empty
-    [Range(0.05f, 1f)] public float sunIntensityAtMax = 0.35f;      // multiplier on the original brightness
-    public Color stormLightColor = new Color(0.6f, 0.68f, 0.78f);
-    public Color stormFogColor = new Color(0.42f, 0.5f, 0.58f);
+    [Tooltip("The looks at no storm, at a mission's storm and at full storm. Empty = Clear, Flood and Storm.")]
+    public LightLook calmLook, missionLook, stormLook;
     public float fogDensityAtMax = 0.018f;
-    [Range(0.1f, 1f)] public float skyExposureAtMax = 0.45f;        // only if your skybox has an _Exposure property
 
     [Header("Rough sea")]
     [Tooltip("Wave height multiplier at full intensity")]
@@ -54,7 +52,6 @@ public class TyphoonWeather : MonoBehaviour
     [Header("Audio (optional)")]
     public AudioClip rainLoop;
     [Range(0f, 1f)] public float rainVolume = 0.6f;
-    public AudioClip[] thunderClips;
     [Tooltip("Wind that roars with the storm; it gets louder as the storm grows.")]
     public AudioClip windLoop;
     [Range(0f, 1f)] public float windVolume = 0.5f;
@@ -69,20 +66,26 @@ public class TyphoonWeather : MonoBehaviour
     float current;
     float elapsed;
     float flash;
+    Vector2 boltWay = Vector2.up;       // where the lightning strikes (x east, y north), and which shape it has
+    float boltSeed;
 
     ParticleSystem rain;
     Transform rainTf;
     Material builtRainMaterial;
     Camera cam;
-    AudioSource loopSource, windSource, oneShotSource;
+    AudioSource loopSource, windSource;
+    readonly AudioSource[] thunder = new AudioSource[2];        // so never more than two claps at once
+    int nextThunder;
 
-    float baseSunIntensity, baseAmbient;
-    Color baseSunColor, baseFogColor;
+    /// <summary>The storm strength at which <see cref="missionLook"/> is reached.</summary>
+    const float MissionStorm = 0.7f;
+
+    float baseSunIntensity;
     bool baseFog;
     float baseFogDensity;
-    FogMode baseFogMode;
     Material skyMat;
-    float baseSkyExposure;
+    LightLook now;          // the mix being shown
+    StormEffects effects;
 
     float[] baseAmp, baseSpeed;
 
@@ -100,22 +103,21 @@ public class TyphoonWeather : MonoBehaviour
         if (sun == null)
             foreach (var l in FindObjectsByType<Light>(FindObjectsSortMode.None))
                 if (l.type == LightType.Directional) { sun = l; break; }
-        if (sun != null) { baseSunIntensity = sun.intensity; baseSunColor = sun.color; }
+        if (sun != null) { baseSunIntensity = sun.intensity; RenderSettings.sun = sun; }
 
-        // Ambient / fog originals
-        baseAmbient = RenderSettings.ambientIntensity;
         baseFog = RenderSettings.fog;
         baseFogDensity = RenderSettings.fogDensity;
-        baseFogColor = RenderSettings.fogColor;
-        baseFogMode = RenderSettings.fogMode;
 
-        // Skybox: work on a copy so the asset isn't modified
-        if (RenderSettings.skybox != null)
-        {
-            skyMat = new Material(RenderSettings.skybox);
-            RenderSettings.skybox = skyMat;
-            if (skyMat.HasProperty("_Exposure")) baseSkyExposure = skyMat.GetFloat("_Exposure");
-        }
+        if (calmLook == null) calmLook = LightLook.Load("Clear");
+        if (missionLook == null) missionLook = LightLook.Load("Flood");
+        if (stormLook == null) stormLook = LightLook.Load("Storm");
+        now = ScriptableObject.CreateInstance<LightLook>();
+        now.hideFlags = HideFlags.HideAndDontSave;
+
+        // The sky follows the looks. A copy, so lightning does not change the asset.
+        skyMat = new Material(Resources.Load<Material>("Looks/Sky"));
+        RenderSettings.skybox = skyMat;
+        RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Trilight;
 
         // Waves
         if (WaterSurface.Instance != null)
@@ -135,9 +137,13 @@ public class TyphoonWeather : MonoBehaviour
 
     void OnDestroy()
     {
-        // Both are copies made in Start; nothing else owns them.
+        // Copies made in Start; nothing else owns them.
         if (skyMat != null) Destroy(skyMat);
-        if (builtRainMaterial != null) Destroy(builtRainMaterial);
+        if (now != null) Destroy(now);
+        LightLook.Clear();
+        Shader.SetGlobalFloat(RainId, 0f);
+        Shader.SetGlobalVector(BoltId, Vector4.zero);
+        if (builtRainMaterial != null) { Destroy(builtRainMaterial.mainTexture); Destroy(builtRainMaterial); }
     }
 
     /// <summary>Where the rain box is centred: the override if one is set, otherwise wherever the player is looking from.</summary>
@@ -158,7 +164,7 @@ public class TyphoonWeather : MonoBehaviour
         else
             current = Mathf.MoveTowards(current, intensity, Time.deltaTime * 0.5f);
 
-        flash = Mathf.MoveTowards(flash, 0f, Time.deltaTime * 6f);
+        flash = Mathf.MoveTowards(flash, 0f, Time.unscaledDeltaTime * 6f);      // also while paused, or the screen would stay lit
 
         UpdateRain();
         UpdateAtmosphere();
@@ -182,7 +188,7 @@ public class TyphoonWeather : MonoBehaviour
         main.playOnAwake = false;
         main.startLifetime = (rainHeight + 6f) / rainSpeed;
         main.startSpeed = rainSpeed;
-        main.startSize = 0.06f;
+        main.startSize = new ParticleSystem.MinMaxCurve(0.022f, 0.04f);
         main.startColor = rainColor;
         main.simulationSpace = ParticleSystemSimulationSpace.World;
         main.maxParticles = 10000;
@@ -197,8 +203,8 @@ public class TyphoonWeather : MonoBehaviour
 
         var r = go.GetComponent<ParticleSystemRenderer>();
         r.renderMode = ParticleSystemRenderMode.Stretch;
-        r.lengthScale = 6f;
-        r.velocityScale = 0.02f;
+        r.lengthScale = 14f;          // long and thin: a streak, not a stick
+        r.velocityScale = 0.012f;
         r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
         r.receiveShadows = false;
 
@@ -208,50 +214,65 @@ public class TyphoonWeather : MonoBehaviour
             var sh = Shader.Find("Sprites/Default"); // simple unlit alpha shader, works in URP
             if (sh != null)
             {
-                builtRainMaterial = new Material(sh);
+                builtRainMaterial = new Material(sh) { mainTexture = ProceduralArt.SoftDot() };
                 r.sharedMaterial = builtRainMaterial;
             }
         }
 
         rain.Play();
+        effects = go.AddComponent<StormEffects>();
     }
+
+    /// <summary>The streaks are thinner than the rates were first tuned for, so more of them fall.</summary>
+    const float DropsPerRate = 2.2f;
+    static readonly int WindId = Shader.PropertyToID("_BayanihanWind"), BoltId = Shader.PropertyToID("_BayanihanBolt");
 
     void UpdateRain()
     {
         if (rain == null) return;
 
         var em = rain.emission;
-        em.rateOverTime = current < 0.02f ? 0f : rainMaxRate * current * rainRateScale;
+        // Fewer on phones, but still a typhoon's rain. A film has set its own rate by the same setting already.
+        float share = rainRateScale == 1f ? Mathf.Lerp(0.3f, 1f, GameplayQuality.Applied.foliageDensity) : rainRateScale;
+        em.rateOverTime = current < 0.02f ? 0f : rainMaxRate * current * share * DropsPerRate;
+        effects.strength = current;
         Shader.SetGlobalFloat(RainId, current);     // the flood shader's rain rings
 
         // follow the viewer, lean with the wind
         rainTf.position = RainAnchor().position + Vector3.up * rainHeight;
         float tilt = windTilt * current;
+        Vector3 blow = Quaternion.Euler(0f, windDirection, 0f) * Vector3.forward;
+        Shader.SetGlobalVector(WindId, new Vector4(blow.x, 0f, blow.z, 0.25f + 0.75f * current));      // leaves, clouds, foam
         rainTf.rotation = Quaternion.Euler(0f, windDirection, 0f) * Quaternion.Euler(90f - tilt, 0f, 0f);
     }
 
     // ------------------------------------------------------------------ sky / light / fog
     void UpdateAtmosphere()
     {
-        float f = flash;
+        if (current < MissionStorm) now.Blend(calmLook, missionLook, current / MissionStorm);
+        else now.Blend(missionLook, stormLook, (current - MissionStorm) / (1f - MissionStorm));
+        now.Push(flash);
+        Shader.SetGlobalVector(BoltId, new Vector4(boltWay.x, boltSeed, boltWay.y, flash));
 
         if (sun != null)
         {
-            float dim = Mathf.Lerp(1f, sunIntensityAtMax, current);
-            sun.intensity = baseSunIntensity * dim + flash * flashBrightness;
-            sun.color = Color.Lerp(Color.Lerp(baseSunColor, stormLightColor, current), Color.white, f * 0.7f);
+            sun.intensity = baseSunIntensity * now.sunIntensity + flash * flashBrightness;
+            sun.color = Color.Lerp(now.sun, Color.white, flash * 0.7f);
+            sun.shadowStrength = Mathf.Lerp(1f, 0.72f, now.cloudCover);     // the sun shines in under the cloud; the rest of the sky fills
+            if (now.sunHeight > 0f) sun.transform.rotation = Quaternion.Euler(now.sunHeight, now.sunBearing + 180f, 0f);
         }
 
-        RenderSettings.ambientIntensity = Mathf.Lerp(baseAmbient, baseAmbient * 0.6f, current) + flash * 0.8f;
+        float lift = 1f + flash * 0.8f;
+        RenderSettings.ambientSkyColor = now.ambientSky * lift;
+        RenderSettings.ambientEquatorColor = now.ambientSide * lift;
+        RenderSettings.ambientGroundColor = now.ambientGround * lift;
 
         RenderSettings.fog = true;
         RenderSettings.fogMode = FogMode.ExponentialSquared;
         // Never thinner than the GRAPHICS setting's floor, which hides where a shortened view ends (GameplayQuality).
         RenderSettings.fogDensity = Mathf.Max(Mathf.Lerp(baseFog ? baseFogDensity : 0f, fogDensityAtMax, current), GameplayQuality.FogFloor);
-        RenderSettings.fogColor = Color.Lerp(Color.Lerp(baseFogColor, stormFogColor, current), Color.white, f * 0.6f);
-
-        if (skyMat != null && skyMat.HasProperty("_Exposure"))
-            skyMat.SetFloat("_Exposure", Mathf.Lerp(baseSkyExposure, baseSkyExposure * skyExposureAtMax, current) + flash * 1.5f);
+        RenderSettings.fogColor = now.FogTowards(RainAnchor().forward, sun != null ? -sun.transform.forward : Vector3.up, flash);
+        skyMat.SetFloat("_Exposure", 1f + flash * 0.25f);      // the bolt has to stand out from it
     }
 
     // ------------------------------------------------------------------ waves
@@ -293,6 +314,10 @@ public class TyphoonWeather : MonoBehaviour
     /// </summary>
     IEnumerator Strike(float thunderDelay)
     {
+        // Somewhere ahead of the viewer, or nobody would see it. It is only as bright as the flash, so Reduce Motion hides it too.
+        Vector3 way = Quaternion.Euler(0f, Random.Range(-32f, 32f), 0f) * Vector3.ProjectOnPlane(RainAnchor().forward, Vector3.up).normalized;
+        boltWay = new Vector2(way.x, way.z);
+        boltSeed = Random.value;
         int flickers = Random.Range(1, 4);
         for (int i = 0; i < flickers; i++)
         {
@@ -303,11 +328,21 @@ public class TyphoonWeather : MonoBehaviour
         }
 
         // thunder arrives a moment after the light
-        if (thunderClips != null && thunderClips.Length > 0 && oneShotSource != null && thunderDelay >= 0f)
-        {
-            yield return new WaitForSeconds(thunderDelay);
-            oneShotSource.PlayOneShot(thunderClips[Random.Range(0, thunderClips.Length)], Random.Range(0.6f, 1f) * GameSettings.SfxVolume);
-        }
+        if (thunderDelay < 0f) yield break;
+        yield return new WaitForSeconds(thunderDelay);
+        Thunder();
+    }
+
+    /// <summary>One clap: the films' short ones, which start at once, so it follows its flash.</summary>
+    void Thunder()
+    {
+        var claps = CutsceneAssets.Current.thunder;
+        if (claps == null || claps.Length == 0) return;
+        var s = thunder[nextThunder];
+        nextThunder = (nextThunder + 1) % thunder.Length;
+        s.clip = claps[Random.Range(0, claps.Length)];
+        s.volume = Random.Range(0.6f, 1f) * GameSettings.SfxVolume;
+        s.Play();
     }
 
     // ------------------------------------------------------------------ cutscene control
@@ -338,9 +373,12 @@ public class TyphoonWeather : MonoBehaviour
     // ------------------------------------------------------------------ audio
     void BuildAudio()
     {
-        oneShotSource = gameObject.AddComponent<AudioSource>();
-        oneShotSource.spatialBlend = 0f;
-        oneShotSource.playOnAwake = false;
+        for (int i = 0; i < thunder.Length; i++)
+        {
+            thunder[i] = gameObject.AddComponent<AudioSource>();
+            thunder[i].spatialBlend = 0f;
+            thunder[i].playOnAwake = false;
+        }
 
         if (rainLoop != null)
         {

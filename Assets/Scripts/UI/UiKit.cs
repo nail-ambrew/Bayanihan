@@ -298,10 +298,10 @@ public static class UiKit
         Color fill, ink;
         switch (style)
         {
-            case ButtonStyle.Secondary: fill = UiTheme.CreamLight; ink = UiTheme.OrangeDeep; break;
+            case ButtonStyle.Secondary: fill = UiTheme.CreamLight; ink = UiTheme.OrangeBurnt; break;
             case ButtonStyle.Go:        fill = UiTheme.Green; ink = UiTheme.Ink; break;
             case ButtonStyle.Link:      fill = new Color(0, 0, 0, 0); ink = UiTheme.InkSoft; break;
-            default:                    fill = UiTheme.Orange; ink = UiTheme.White; break;
+            default:                    fill = UiTheme.Orange; ink = UiTheme.On(fill); break;
         }
 
         var img = style == ButtonStyle.Link ? Image("Button_" + text, parent, fill) : Panel("Button_" + text, parent, fill, UiTheme.SmallRadius);
@@ -317,6 +317,8 @@ public static class UiKit
         b.colors = c;
         b.onClick.AddListener(() => UiSound.Play(press));
         if (onClick != null) b.onClick.AddListener(onClick);
+        // Grows under a hovering pointer and shrinks while pressed, in every style (Link included).
+        UiMotion.Of(img.gameObject);
 
         label = Label("Label", img.transform, text, fontSize, ink, style == ButtonStyle.Link ? TextAnchor.MiddleLeft : TextAnchor.MiddleCenter,
                       heading: style != ButtonStyle.Link);
@@ -340,7 +342,7 @@ public static class UiKit
 
     /// <summary>
     /// One line of a Figma menu: the orange tab and a white word. The highlighted line (hovered, or the last one
-    /// tapped) becomes a full orange pill with cream text, as in the Figma frames.
+    /// tapped) becomes a full orange pill with dark text (cream, as in the Figma frames, does not read on it).
     /// </summary>
     public static UiMenuItem MenuItem(Transform parent, string text, UnityAction onClick, float height = 36f, float width = 170f)
     {
@@ -374,7 +376,7 @@ public static class UiKit
     }
 
     /// <summary>
-    /// The see-through orange board of the Figma "Mission Complete" frame: a white title across the top and a paper
+    /// The see-through orange board of the Figma "Mission Complete" frame: a dark title across the top and a paper
     /// card under it. The pages that have no frame of their own (How to Play, Settings, Credits, the full report)
     /// use it too. Returns the paper card; its heading goes in <paramref name="cardTitle"/>.
     /// </summary>
@@ -391,12 +393,16 @@ public static class UiKit
         brt.offsetMax = new Vector2(-43, -30);
         board.raycastTarget = true;
         float side = left > 230f ? 26f : 86f;      // a narrower board keeps less margin round its card
-        titleText = Label("Title", board.transform, title, UiTheme.TitleSize + 4, UiTheme.White, TextAnchor.MiddleCenter, heading: true);
+        titleText = Label("Title", board.transform, title, UiTheme.TitleSize + 4, UiTheme.On(UiTheme.Board), TextAnchor.MiddleCenter, heading: true);
         float titleSide = close != null ? 40f : 12f;     // clear of the back arrow, and centred all the same
         Inset(titleText.rectTransform, titleSide, 10, titleSide, 335 - 44);
-        titleText.TextShadow(UiTheme.TitleShadow);
         // A board can always be closed by tapping, not only with Esc or Android's back key: iOS has neither.
-        if (close != null) BackButton(board.transform, TopLeft, new Vector2(6, -8), close, 18f, UiTheme.White).name = "Close";
+        if (close != null)
+        {
+            var back = BackButton(board.transform, TopLeft, new Vector2(6, -8), close, 18f, UiTheme.On(UiTheme.Board));
+            back.name = "Close";
+            TouchArea(back.transform, new Vector2(2f, 2f));
+        }
 
         var paper = Panel("Card", board.transform, UiTheme.Paper, UiTheme.RadiusPanel);
         Inset(paper.rectTransform, side, 56, side, 17);
@@ -416,7 +422,7 @@ public static class UiKit
     /// The orange back arrow at the top left of the sign-in card and the loadout: the Figma export when there is one,
     /// otherwise a drawn chevron. The touch target is bigger than the arrow.
     /// </summary>
-    /// <param name="colour">The drawn arrow's colour: orange on paper and over the street, white on an orange board.</param>
+    /// <param name="colour">The drawn arrow's colour: orange on paper and over the street, dark on an orange board.</param>
     public static Button BackButton(Transform parent, Vector2 anchor, Vector2 pos, UnityAction onClick, float size = 20f, Color? colour = null)
     {
         Color ink = colour ?? UiTheme.Orange;
@@ -454,12 +460,12 @@ public static class UiKit
 
     /// <summary>
     /// A press the finger can see on a control that has no fill of its own (the back arrow, the item cards): it shrinks
-    /// a little while held, the way the orange buttons darken.
+    /// a little while held, the way the orange buttons darken, and grows under a hovering pointer.
     /// </summary>
     public static void PressFeedback(Selectable s)
     {
         s.transition = Selectable.Transition.None;
-        if (s.GetComponent<PressScale>() == null) s.gameObject.AddComponent<PressScale>();
+        UiMotion.Of(s.gameObject);
     }
 
     // ------------------------------------------------------------------ fields
@@ -503,6 +509,16 @@ public static class UiKit
         return field;
     }
 
+    /// <summary>Lets a small button or slider take a finger this far outside what is drawn of it, on each side.</summary>
+    public static void TouchArea(Transform control, Vector2 beyond)
+    {
+        var hit = Image("Hit", control, new Color(0, 0, 0, 0));
+        hit.raycastTarget = true;
+        Inset(hit.rectTransform, -beyond.x, -beyond.y, -beyond.x, -beyond.y);
+        hit.transform.SetAsFirstSibling();
+        hit.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
+    }
+
     // ------------------------------------------------------------------ settings widgets
     /// <summary>A labelled slider, 0..1 unless told otherwise.</summary>
     public static Slider Slider(Transform parent, string caption, float value, UnityAction<float> onChange, float min = 0f, float max = 1f)
@@ -518,8 +534,11 @@ public static class UiKit
         area.offsetMin = new Vector2(118, -6);
         area.offsetMax = new Vector2(-4, 6);
 
+        // The whole height of the row takes the finger: beside a bar this thin it would scroll the page instead.
+        TouchArea(area, new Vector2(6f, 10f));
+
         // a 6-high bar: rounded at half its height, a true pill
-        var track = Panel("Track", area, UiTheme.Cream, UiTheme.RadiusSmall);
+        var track = Panel("Track", area, UiTheme.Fade(UiTheme.Ink, 0.8f), UiTheme.RadiusSmall);
         Inset(track.rectTransform, 0, 3, 0, 3);
         var fillArea = Rect("FillArea", area);
         Inset(fillArea, 0, 3, 0, 3);
@@ -605,9 +624,10 @@ public static class UiKit
         var scrim = Image("Dialog", root, UiTheme.Scrim);
         Stretch(scrim.rectTransform);
         scrim.raycastTarget = true;
+        UiMotion.Of(scrim.gameObject).Enter(from: 1f);
 
         var q = Label("Question", scrim.transform, question, UiTheme.MenuSize, UiTheme.White, TextAnchor.MiddleCenter, heading: true);
-        Place(q.rectTransform, Center, new Vector2(0, 26), new Vector2(420, 40));
+        Place(q.rectTransform, Center, new Vector2(0, 26), new Vector2(560, 40));
 
         // The Figma NO / YES buttons are 97 x 32, 16 apart.
         const float answerW = 97f, answerH = 32f, gap = 16f;
@@ -641,8 +661,9 @@ public static class UiKit
         var scrim = Image("Choices", root, UiTheme.Scrim);
         Stretch(scrim.rectTransform);
         scrim.raycastTarget = true;
+        UiMotion.Of(scrim.gameObject).Enter(from: 1f);
         var column = Rect("Column", scrim.transform);
-        Place(column, Center, Vector2.zero, new Vector2(186, choices.Length * 30f));
+        Place(column, Center, Vector2.zero, new Vector2(186, choices.Length * (UiTheme.MinTouch + 7f) - 7f));
         var v = column.gameObject.AddComponent<VerticalLayoutGroup>();
         v.spacing = 7;
         v.childControlWidth = true;
@@ -670,8 +691,10 @@ public static class UiKit
         var scrim = Image("Notice", root, UiTheme.Scrim);
         Stretch(scrim.rectTransform);
         scrim.raycastTarget = true;
+        UiMotion.Of(scrim.gameObject).Enter(from: 1f);
         var card = Panel("Card", scrim.transform, UiTheme.Paper, UiTheme.RadiusBoard);
         card.gameObject.AddComponent<Shadow>().effectColor = new Color(0, 0, 0, 0.25f);
+        UiMotion.Of(card.gameObject).Enter();
         Place(card.rectTransform, Center, Vector2.zero, new Vector2(250, 150));
         var t = Label("Title", card.transform, title, UiTheme.TitleSize - 8, UiTheme.Ink, TextAnchor.MiddleCenter, heading: true);
         Place(t.rectTransform, Top, new Vector2(0, -10), new Vector2(230, 24));
@@ -681,6 +704,7 @@ public static class UiKit
         var go = scrim.gameObject;
         var ok = Button(card.transform, button, ButtonStyle.Primary, () => { UnityEngine.Object.Destroy(go); onClose?.Invoke(); });
         Place((RectTransform)ok.transform, Bottom, new Vector2(0, 10), new Vector2(150, 22));
+        TouchArea(ok.transform, new Vector2(6f, 6f));
         return go;
     }
 
@@ -872,6 +896,18 @@ public static class UiKit
         }
         var disc = Image("Icon", parent, def.color, Circle());
         disc.preserveAspect = true;
+        var flat = UiAssets.Current.FlatItemIcon(def.id);
+        if (flat != null)
+        {
+            // No colour picture of this one yet: its white HUD icon on a disc of its colour.
+            var white = Image("Flat", disc.transform, UiTheme.White, flat);
+            white.preserveAspect = true;
+            white.raycastTarget = false;
+            white.rectTransform.anchorMin = new Vector2(0.3f, 0.17f);
+            white.rectTransform.anchorMax = new Vector2(0.7f, 0.83f);
+            white.rectTransform.offsetMin = white.rectTransform.offsetMax = Vector2.zero;
+            return disc;
+        }
         var g = Label("Glyph", disc.transform, def.glyph, 14, UiTheme.White, TextAnchor.MiddleCenter, heading: true);
         Stretch(g.rectTransform);
         g.enableAutoSizing = true;
@@ -893,32 +929,6 @@ public static class UiKit
 
 /// <summary>Keeps its RectTransform inside Screen.safeArea, clear of a phone's notch and rounded corners.</summary>
 [RequireComponent(typeof(RectTransform))]
-/// <summary>Shrinks a control a little while a finger is on it, so a press on a card or arrow can be seen.</summary>
-public class PressScale : MonoBehaviour, IPointerDownHandler, IPointerUpHandler, IPointerExitHandler
-{
-    const float Pressed = 0.95f;
-    Vector3 rest = Vector3.one;
-    bool down;
-
-    void Awake() => rest = transform.localScale;
-    public void OnPointerDown(PointerEventData e)
-    {
-        var s = GetComponent<Selectable>();
-        if (s != null && !s.IsInteractable()) return;
-        down = true;
-        transform.localScale = rest * Pressed;
-    }
-    public void OnPointerUp(PointerEventData e) => Release();
-    public void OnPointerExit(PointerEventData e) => Release();
-    void OnDisable() => Release();
-    void Release()
-    {
-        if (!down) return;
-        down = false;
-        transform.localScale = rest;
-    }
-}
-
 public class SafeArea : MonoBehaviour
 {
     /// <summary>How much taller than the Figma frame a menu may grow before it is centred instead (tablets, 16:9).</summary>
@@ -927,6 +937,17 @@ public class SafeArea : MonoBehaviour
     Rect applied;
     Vector2Int size;
     float fitDesign;
+
+    /// <summary>
+    /// Stands in for <see cref="Screen.safeArea"/> while set, as a fraction of the screen (0..1, so it holds whatever
+    /// size the Editor's Game view reports): the HUD screenshot review (HudReview) uses it to show a phone's notch and
+    /// home bar. Null = the real safe area.
+    /// </summary>
+    public static Rect? Simulated;
+
+    static Rect Area => Simulated is Rect r
+        ? new Rect(r.x * Screen.width, r.y * Screen.height, r.width * Screen.width, r.height * Screen.height)
+        : Screen.safeArea;
 
     /// <summary>
     /// 0 = fill the whole safe area (the HUD, which sits in the corners). Otherwise the area is never taller than the
@@ -941,12 +962,12 @@ public class SafeArea : MonoBehaviour
     void OnEnable() => Apply();
     void Update()
     {
-        if (applied != Screen.safeArea || size.x != Screen.width || size.y != Screen.height) Apply();
+        if (applied != Area || size.x != Screen.width || size.y != Screen.height) Apply();
     }
 
     void Apply()
     {
-        applied = Screen.safeArea;
+        applied = Area;
         size = new Vector2Int(Screen.width, Screen.height);
         if (Screen.width <= 0 || Screen.height <= 0) return;
         Rect area = applied;
@@ -1002,13 +1023,14 @@ public class UiMenuItem : MonoBehaviour, IPointerEnterHandler, IPointerExitHandl
         pillLeft = r;
         label = UiKit.Label("Label", rt, text, Mathf.RoundToInt(height * 0.45f), UiTheme.White, TextAnchor.MiddleLeft, heading: true);
         UiKit.Inset(label.rectTransform, textLeft, 0, 6, 0);
-        label.TextShadow(new Color(0, 0, 0, 0.35f));
 
         button = gameObject.AddComponent<Button>();
         button.targetGraphic = pill;
         button.transition = Selectable.Transition.None;
         button.onClick.AddListener(() => { UiSound.Play(UiSoundKind.Open); Highlighted = this; Refresh(); });
         if (onClick != null) button.onClick.AddListener(onClick);
+        // The whole line grows under the pointer and shrinks while pressed, like the orange buttons.
+        UiMotion.Of(gameObject);
         Refresh();
     }
 
@@ -1042,7 +1064,9 @@ public class UiMenuItem : MonoBehaviour, IPointerEnterHandler, IPointerExitHandl
         bool on = hovered || Highlighted == this;
         pill.enabled = on;
         tab.enabled = !on;
-        label.color = on ? UiTheme.CreamLight : UiTheme.White;
+        label.color = on ? UiTheme.On(UiTheme.Orange) : UiTheme.White;
+        if (on) label.fontSharedMaterial = label.font.material;      // the shadow is for white over the street; it smudges dark letters
+        else label.TextShadow(new Color(0, 0, 0, 0.35f));
         label.rectTransform.offsetMin = new Vector2(on ? pillLeft : textLeft, 0);
         label.alignment = TextAlignmentOptions.Left;
     }
@@ -1088,7 +1112,7 @@ public class ChoiceRow : MonoBehaviour
         for (int i = 0; i < backs.Count; i++)
         {
             backs[i].color = i == selected ? UiTheme.Orange : UiTheme.CreamLight;
-            labels[i].color = i == selected ? UiTheme.White : UiTheme.OrangeDeep;
+            labels[i].color = i == selected ? UiTheme.On(UiTheme.Orange) : UiTheme.OrangeBurnt;
         }
     }
 }

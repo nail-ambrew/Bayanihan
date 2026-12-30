@@ -13,20 +13,26 @@ public static class ColorGrade
     /// <summary>What the Settings page offers, in order. Index 0 is the default.</summary>
     public static readonly string[] Names = { "DEFAULT", "VIBRANT", "STORMY" };
 
+    /// <summary>A look to use instead of the player's own, without saving it (the visual captures). Null = the player's.</summary>
+    public static int? Override;
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    static void ResetOverride() => Override = null;
+
     struct Look
     {
-        public float exposure, contrast, saturation, temperature, vignette;
+        public float exposure, contrast, saturation, temperature, vignette, toning;       // toning: cool shadows against warm lights, 0..1
         public Color filter;
     }
 
     static readonly Look[] looks =
     {
-        // DEFAULT: the storm with its colour back: brighter, livelier, a little warmer than the grey storm light.
-        new Look { exposure = 0.3f, contrast = 18f, saturation = 22f, temperature = 8f, vignette = 0.25f, filter = new Color(1f, 0.975f, 0.94f) },
+        // DEFAULT: nearly neutral. The mood comes from the light looks (LightLook); this only adds depth.
+        new Look { exposure = 0.2f, contrast = 20f, saturation = 10f, temperature = 0f, vignette = 0.28f, toning = 0.6f, filter = Color.white },
         // VIBRANT: bolder colour and contrast, for small screens and bright rooms.
-        new Look { exposure = 0.35f, contrast = 26f, saturation = 45f, temperature = 6f, vignette = 0.2f, filter = new Color(1f, 0.985f, 0.96f) },
-        // STORMY: the original grey, darker typhoon mood.
-        new Look { exposure = -0.4f, contrast = 0f, saturation = -25f, temperature = 0f, vignette = 0.2f, filter = Color.white },
+        new Look { exposure = 0.35f, contrast = 26f, saturation = 45f, temperature = 6f, vignette = 0.24f, toning = 0.4f, filter = new Color(1f, 0.985f, 0.96f) },
+        // STORMY: the darkest and coldest, with the warm light left in.
+        new Look { exposure = -0.1f, contrast = 24f, saturation = -4f, temperature = -5f, vignette = 0.34f, toning = 0.8f, filter = Color.white },
     };
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
@@ -43,9 +49,10 @@ public static class ColorGrade
     public static void ApplyToScene()
     {
         if (!Application.isPlaying) return;      // edits the Volumes' runtime copies, never the profile assets
-        var look = looks[GameSettings.ColorGrade];
+        var look = looks[Override ?? GameSettings.ColorGrade];
         foreach (var volume in Object.FindObjectsByType<Volume>(FindObjectsSortMode.None))
-            if (volume.isGlobal && (volume.HasInstantiatedProfile() || volume.sharedProfile != null))
+            if (volume.isGlobal && volume.GetComponentInParent<QuakeFilter>() == null && volume.GetComponentInParent<FireFilter>() == null       // the missions' own lie over the player's look
+                && (volume.HasInstantiatedProfile() || volume.sharedProfile != null))
                 Apply(volume.profile, look);      // .profile is the Volume's own runtime copy
     }
 
@@ -65,5 +72,16 @@ public static class ColorGrade
         if (!profile.TryGet<Vignette>(out var vignette)) vignette = profile.Add<Vignette>();
         vignette.active = true;
         vignette.intensity.Override(look.vignette);
+
+        if (!profile.TryGet<SplitToning>(out var tone)) tone = profile.Add<SplitToning>();
+        tone.active = true;
+        tone.shadows.Override(Color.Lerp(Color.gray, new Color(0.36f, 0.49f, 0.60f), look.toning));
+        tone.highlights.Override(Color.Lerp(Color.gray, new Color(0.62f, 0.51f, 0.38f), look.toning));
+
+        if (!profile.TryGet<Bloom>(out var bloom)) bloom = profile.Add<Bloom>();
+        bloom.active = true;
+        bloom.threshold.Override(0.95f);
+        bloom.intensity.Override(0.45f);
+        bloom.scatter.Override(0.62f);
     }
 }

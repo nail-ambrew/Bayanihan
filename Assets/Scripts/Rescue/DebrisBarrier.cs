@@ -72,8 +72,9 @@ public class DebrisBarrier : MonoBehaviour
         var pile = new GameObject("Pile").transform;
         pile.SetParent(transform, false);
 
-        // Long boards and logs make most of it; crates and drums fill in.
-        var kinds = new[] { DebrisKind.Plank, DebrisKind.Plank, DebrisKind.Plank, DebrisKind.Log, DebrisKind.Crate, DebrisKind.Drum };
+        // Long boards, logs and torn roofing make most of it; crates, drums and a branch or two fill in.
+        var kinds = new[] { DebrisKind.Plank, DebrisKind.Plank, DebrisKind.Plank, DebrisKind.Log, DebrisKind.Log, DebrisKind.RoofSheet,
+                            DebrisKind.RoofSheet, DebrisKind.Crate, DebrisKind.Drum, DebrisKind.Branch };
 
         // One piece to each strip of the channel's width, so the pile really does reach from side to side and a gap
         // that looks open is not blocked by something nobody can see. The strips are dealt out in a shuffled order.
@@ -112,7 +113,7 @@ public class DebrisBarrier : MonoBehaviour
     }
 }
 
-/// <summary>What each kind of wreckage looks like, weighs and measures. Built from primitives, so there is nothing to import.</summary>
+/// <summary>What each kind of wreckage looks like, weighs and measures. Drawn by <see cref="DebrisMeshes"/> or from the plant and bucket models.</summary>
 public static class DebrisProps
 {
     /// <summary>The box a piece fits in (its collider, and what its float points are taken from).</summary>
@@ -150,24 +151,7 @@ public static class DebrisProps
         }
     }
 
-    static Color ColourOf(DebrisKind kind)
-    {
-        switch (kind)
-        {
-            case DebrisKind.Plank: return new Color(0.58f, 0.45f, 0.30f);
-            case DebrisKind.Crate: return new Color(0.66f, 0.48f, 0.27f);
-            case DebrisKind.Drum:  return new Color(0.20f, 0.36f, 0.62f);
-            case DebrisKind.Branch:     return new Color(0.37f, 0.31f, 0.26f);
-            case DebrisKind.BananaLeaf: return new Color(0.29f, 0.50f, 0.19f);
-            case DebrisKind.GrassMat:   return new Color(0.43f, 0.62f, 0.22f);
-            case DebrisKind.WeedRaft:   return new Color(0.25f, 0.48f, 0.18f);
-            case DebrisKind.Bucket:     return new Color(0.18f, 0.43f, 0.77f);
-            case DebrisKind.RoofSheet:  return new Color(0.55f, 0.36f, 0.22f);
-            default:               return new Color(0.38f, 0.29f, 0.20f);
-        }
-    }
-
-    /// <summary>Adds a piece's looks (no collider) as a child. Boards and crates are cubes; drums and logs are cylinders.</summary>
+    /// <summary>Adds a piece's looks (no collider) as a child.</summary>
     public static GameObject AddVisual(Transform parent, DebrisKind kind, Vector3 localPosition, Quaternion localRotation)
     {
         if (FloatingDebris.PlantScraps is var scraps && System.Array.IndexOf(scraps, kind) >= 0)
@@ -175,47 +159,17 @@ public static class DebrisProps
             var plant = PlantVisual(parent, kind, localPosition, localRotation);
             if (plant != null) return plant;
         }
-        if (kind == DebrisKind.Bucket || kind == DebrisKind.RoofSheet)
+        if (kind == DebrisKind.Bucket)
         {
-            var scrap = HouseholdVisual(parent, kind, localPosition, localRotation);
+            var scrap = BucketVisual(parent, kind, localPosition, localRotation);
             if (scrap != null) return scrap;
         }
-        bool round = kind == DebrisKind.Drum || kind == DebrisKind.Log;
-        var piece = GameObject.CreatePrimitive(round ? PrimitiveType.Cylinder : PrimitiveType.Cube);
-        piece.name = kind.ToString();
-
-        var collider = piece.GetComponent<Collider>();
-        if (collider != null)
-        {
-            collider.enabled = false;
-            Object.Destroy(collider);
-        }
-
-        var t = piece.transform;
-        t.SetParent(parent, false);
-        t.localPosition = localPosition;
-
-        Vector3 size = Size(kind);
-        if (kind == DebrisKind.Log)
-        {
-            // A cylinder stands along its y axis; a log lies along z.
-            t.localRotation = localRotation * Quaternion.Euler(90f, 0f, 0f);
-            t.localScale = new Vector3(size.x, size.z * 0.5f, size.y);
-        }
-        else if (kind == DebrisKind.Drum)
-        {
-            t.localRotation = localRotation;
-            t.localScale = new Vector3(size.x, size.y * 0.5f, size.z);
-        }
-        else
-        {
-            t.localRotation = localRotation;
-            t.localScale = size;
-        }
-
-        var renderer = piece.GetComponent<Renderer>();
-        renderer.sharedMaterial = ProceduralArt.SharedLit(ColourOf(kind));
-        renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On;
+        var piece = new GameObject(kind.ToString());
+        piece.transform.SetParent(parent, false);
+        piece.transform.localPosition = localPosition;
+        piece.transform.localRotation = localRotation;
+        piece.AddComponent<MeshFilter>().sharedMesh = DebrisMeshes.Of(kind, parent != null ? parent.TransformPoint(localPosition) : localPosition);
+        piece.AddComponent<MeshRenderer>().sharedMaterial = RoadsideMesh.Material;
         return piece;
     }
 
@@ -268,10 +222,9 @@ public static class DebrisProps
     }
 
     /// <summary>
-    /// A bucket bobbing on its side, or a corrugated sheet torn off a roof and lying flat, from the prop packs. Null if the set or
-    /// the model is missing (the drawn shape is used then).
+    /// A bucket bobbing on its side, from the prop pack. Null if the set or the model is missing (a drawn shape is used then).
     /// </summary>
-    static GameObject HouseholdVisual(Transform parent, DebrisKind kind, Vector3 localPosition, Quaternion localRotation)
+    static GameObject BucketVisual(Transform parent, DebrisKind kind, Vector3 localPosition, Quaternion localRotation)
     {
         var set = PropDebrisSet.Current;
         var prefab = set != null ? set.For(kind) : null;
@@ -297,16 +250,8 @@ public static class DebrisProps
 
         var m = model.transform;
         Vector3 size = Size(kind);
-        if (kind == DebrisKind.Bucket)
-        {
-            m.localRotation = Quaternion.Euler(80f, 0f, 0f);                     // tipped over, mouth downstream
-            m.localPosition = new Vector3(0f, 0f, -size.z * 0.5f);
-        }
-        else
-        {
-            m.localRotation = Quaternion.identity;                              // the sheets are made lying flat
-            m.localPosition = new Vector3(0f, -0.04f, 0f);
-        }
+        m.localRotation = Quaternion.Euler(80f, 0f, 0f);                     // tipped over, mouth downstream
+        m.localPosition = new Vector3(0f, 0f, -size.z * 0.5f);
         return holder;
     }
 }

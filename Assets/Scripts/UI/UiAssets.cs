@@ -58,7 +58,7 @@ public class UiAssets : ScriptableObject
     [Tooltip("The arrow at the top left of the sign-in card.")]
     public Sprite backArrow;
 
-    [Header("Items, in the order of RescueItemId: Lifebuoy, FirstAid, Flashlight, Rope, Radio, Raincoat")]
+    [Header("Items, in the order of RescueItemId: Lifebuoy, FirstAid, Flashlight, Rope, Radio, Raincoat (the land missions' items have none: they use the flat icon on a disc)")]
     public Sprite[] itemIcons = new Sprite[6];
 
     [Header("Headers")]
@@ -72,6 +72,25 @@ public class UiAssets : ScriptableObject
     public Sprite survivorsIcon;
     public Sprite areasIcon;
     public Sprite suppliesIcon;
+
+    [Header("HUD (Figma HUD and Icons frames; white, tinted in code). Filled by Bayanihan > UI > Assign Figma Sprites")]
+    public Sprite clockIcon;
+    public Sprite shieldIcon;
+    public Sprite boatIcon;
+    public Sprite trophyIcon;
+    public Sprite pauseIcon;
+    [Tooltip("The RESCUE button's icon.")]
+    public Sprite handshakeIcon;
+    [Tooltip("The soft orange glow behind the RESCUE and THROW buttons.")]
+    public Sprite buttonGlow;
+    [Tooltip("The arrow on the NEXT button of the selection screens.")]
+    public Sprite nextArrow;
+    [Tooltip("Flat white item icons, in the order of RescueItemId. The THROW button uses the rope.")]
+    public Sprite[] flatItemIcons = new Sprite[6];
+
+    [Header("Game Mode screen (the Category and Mission pictures are on their own assets)")]
+    public Sprite modeOffline;
+    public Sprite modeMultiplayer;
 
     static UiAssets cached;
     static bool looked;
@@ -99,5 +118,12 @@ public class UiAssets : ScriptableObject
     {
         int i = (int)id;
         return itemIcons != null && i >= 0 && i < itemIcons.Length ? itemIcons[i] : null;
+    }
+
+    /// <summary>The flat white icon of an item for the HUD, or null if Figma has none (the raincoat).</summary>
+    public Sprite FlatItemIcon(RescueItemId id)
+    {
+        int i = (int)id;
+        return flatItemIcons != null && i >= 0 && i < flatItemIcons.Length ? flatItemIcons[i] : null;
     }
 }

@@ -48,6 +48,14 @@ public class CutsceneAssetTests
         foreach (var name in new[] { "Cast_Show_HomeAll", "Cast_Show_Hall", "Cue_PhotoDrop", "Cue_ShantyFall", "Cue_PowerOut", "Cue_TitleHit" })
             Assert.IsTrue(emitters.Any(e => e.asset.name == name), "the film cues " + name);
 
+        // the siren turns and sounds for as long as its shot shows it, and the hall's crew is gone when the boat, with one of them in it, is shown
+        double Ends(TrackAsset track, string clip) => track.GetClips().Single(c => c.displayName == clip).end;
+        double At(string cue) => emitters.Single(e => e.asset.name == cue).time;
+        double cut = Ends(tracks.OfType<CinemachineTrack>().Single(), "Shot_05a_HallSiren");
+        Assert.AreEqual(cut, At("Cue_Siren_Off"), 0.05, "the siren's light goes out with its shot");
+        Assert.AreEqual(cut, tracks.OfType<AudioTrack>().Single(a => a.name == "Siren").GetClips().Max(c => c.end), 0.05, "and so does its sound");
+        Assert.AreEqual(cut, At("Cast_Hide_Hall"), 0.05, "nobody is on the balcony and in the boat at once");
+
         // the flood ends at mission level, so the hand-over has no jump
         var flood = tracks.OfType<FloodLevelTrack>().First().GetClips().OrderBy(c => c.end).Last();
         Assert.AreEqual(0f, ((FloodLevelClip)flood.asset).to, 1e-4f);
@@ -88,8 +96,25 @@ public class CutsceneAssetTests
             Assert.IsTrue(intro.shots.Length >= 15 && intro.shots.All(s => s != null), "shots");
             Assert.IsTrue(intro.debris.extraKinds.Length >= 6 && intro.debris.extraKinds.All(k => k != null), "six kinds of rubbish");
             AssertShotsResolve(intro.manager.GetComponent<PlayableDirector>());
+
+            // Film props have no colliders, so only their own shapes tell whether they stand in each other or round a camera.
+            var shanty = Shape(intro.shanty);
+            var tricycle = Shape(intro.tricycle);
+            Assert.IsFalse(shanty.Intersects(tricycle), "the tricycle stands in the shanty");
+            foreach (var move in intro.shots.Select(s => s.GetComponent<ShotMove>()))
+            foreach (var eye in new[] { move.fromPosition, move.toPosition })
+                Assert.IsFalse(shanty.Contains(eye) || tricycle.Contains(eye), move.name + " is filmed from inside a prop");
+            Assert.Greater(intro.castRoot.Find("Beacon").Cast<Transform>().Max(t => t.localScale.x), 2f, "the light Lola Nena sees has a glow that shows from 70 m");
         }
         finally { EditorSceneManager.CloseScene(scene, true); }
+    }
+
+    static Bounds Shape(Component prop)
+    {
+        var parts = prop.GetComponentsInChildren<Renderer>();
+        var all = parts[0].bounds;
+        foreach (var r in parts) all.Encapsulate(r.bounds);
+        return all;
     }
 
     [Test]

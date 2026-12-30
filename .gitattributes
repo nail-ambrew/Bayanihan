@@ -38,6 +38,8 @@
 # Unity YAML files
 *.anim                  unity-yaml
 *.asset                 unity-yaml
+# Baked walkable ground is binary even when everything else is text: changing its line ends breaks it.
+*NavMesh.asset          binary -eol
 *.brush                 unity-yaml
 *.controller            unity-yaml
 *.flare                 unity-yaml
@@ -91,6 +93,9 @@ Packages/packages-lock.json linguist-generated
 *.ma                    lfs
 *.max                   lfs
 *.mb                    lfs
+# The vehicles and the people; the older .glb files are in git itself, and moving them would rewrite history.
+"Assets/3D Models/Vehicles/*.glb" lfs
+"Assets/3D Models/People/*.glb" lfs
 *.obj                   lfs
 *.ply                   lfs
 *.skp                   lfs

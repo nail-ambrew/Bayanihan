@@ -94,6 +94,11 @@ public class MissionDefinitionTests
 
         var one = Mission(Spec("a", "X", Situation.OpenWater, Need.None));
         StringAssert.Contains("1 resident on the roster", one.Meta(3));
+
+        // On land it is about the ambulance, and short enough for the one line it has in the loadout.
+        one.onLand = true;
+        one.setting = "Daytime · Earthquake";
+        Assert.AreEqual("Daytime · Earthquake · 1 resident · ambulance holds 2", one.Meta(4));
     }
 
     [Test]
@@ -147,7 +152,7 @@ public class MissionDefinitionTests
     public void The_shipped_mission_mixes_every_situation_and_every_need()
     {
         var def = Shipped();
-        foreach (Situation situation in System.Enum.GetValues(typeof(Situation)))
+        foreach (var situation in System.Enum.GetValues(typeof(Situation)).Cast<Situation>().Where(s => !s.OnLand()))
             Assert.Greater(def.Count(situation), 0, "nobody is " + situation);
         Assert.Greater(def.CountNeeding(Need.Lifebuoy), 0);
         Assert.Greater(def.CountNeeding(Need.Rope), 0);

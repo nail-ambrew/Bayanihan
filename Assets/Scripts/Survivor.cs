@@ -16,6 +16,9 @@ public class Survivor : MonoBehaviour
     [Tooltip("Family name. Residents who share one are a household, and getting all of them to the hall earns a bonus.")]
     public string household = "";
 
+    [Tooltip("Child, teen, adult or elder, for somebody with no character of their own (a baby in arms). Otherwise the character says.")]
+    public CharacterCategory category = CharacterCategory.Adult;
+
     [Header("Where they are")]
     [Tooltip("Open water and clinging can be reached by the boat or by a thrown line. A rooftop, or behind debris, " +
              "can only be reached by a line (or a swimmer).")]
@@ -58,7 +61,12 @@ public class Survivor : MonoBehaviour
     /// <summary>Hurt to begin with: needs the Botika.</summary>
     public bool Injured => (needs & Need.FirstAid) != 0;
 
-    /// <summary>Standing in water with a live wire in it (set by LiveWireZone).</summary>
+    /// <summary>On land: the crew has treated them, so they weaken more slowly while they wait.</summary>
+    public bool Treated { get; set; }
+    /// <summary>On land: being escorted, carried or driven, so they are not getting worse.</summary>
+    public bool InCare { get; set; }
+
+    /// <summary>In reach of a live wire: in the water with it (LiveWireZone), or beside a downed line.</summary>
     public bool InLiveWire { get; set; }
 
     public SurvivorCondition Condition { get; private set; }
@@ -67,7 +75,10 @@ public class Survivor : MonoBehaviour
     public bool IsCritical => Condition != null && Condition.IsCritical;
 
     /// <summary>The first-aid hold is needed: they were hurt, or they have been left too long.</summary>
-    public bool NeedsFirstAidKit => Injured || IsCritical;
+    public bool NeedsFirstAidKit => Injured || (IsCritical && !situation.OnLand());
+
+    /// <summary>They cannot walk: a leg pinned, a head wound, or left too long. On land only, and not where the crew carries people in its arms.</summary>
+    public bool NeedsStretcher => (needs & Need.Stretcher) != 0 || (IsCritical && situation.OnLand() && !MissionDefinition.Current.carryInArms);
 
     public Triage Triage => Condition != null ? Condition.Triage : Triage.Green;
 
@@ -80,11 +91,24 @@ public class Survivor : MonoBehaviour
     public bool LineDelivered { get; set; }
 
     /// <summary>Somebody has hold of them and is bringing them in: a line from the boat, or a swimmer towing.</summary>
-    public bool IsHeld { get; set; }
+    public bool IsHeld
+    {
+        get => isHeld;
+        set
+        {
+            if (isHeld == value) return;
+            isHeld = value;
+            RescueManager.Instance?.OnHeld(this, value);
+        }
+    }
+    bool isHeld;
 
     public enum Arrival { Boat, Line, Swimmer }
     /// <summary>How they got to the boat: it went to them, a thrown line brought them, or a swimmer towed them.</summary>
     public Arrival ArrivedBy { get; set; } = Arrival.Boat;
+
+    /// <summary>The very room they are in is alight (set by FireGround): it wears them down twice as fast.</summary>
+    public bool InTheHeat { get; set; }
 
     /// <summary>The line from the boat that has hold of them, while it does.</summary>
     public RescueLine Line { get; set; }
@@ -217,7 +241,10 @@ public class Survivor : MonoBehaviour
     /// <summary>Everything they need is packed. Says nothing about whether they can be reached.</summary>
     public bool HasRequiredItems =>
         !Missing(Need.Lifebuoy, RescueItemId.Lifebuoy) && !Missing(Need.Rope, RescueItemId.Rope) &&
-        (!NeedsFirstAidKit || LoadoutState.Has(RescueItemId.FirstAid));
+        (!NeedsFirstAidKit || LoadoutState.Has(RescueItemId.FirstAid)) &&
+        (!NeedsStretcher || LoadoutState.Has(RescueItemId.Stretcher)) &&
+        !Missing(Need.Wedge, RescueItemId.Wedge) && !Missing(Need.Radio, RescueItemId.Radio) &&
+        !Missing(Need.Mask, RescueItemId.Mask) && !Missing(Need.Crowbar, RescueItemId.Crowbar);
 
     bool Missing(Need flag, RescueItemId item) => needs.HasFlag(flag) && !LoadoutState.Has(item);
 
@@ -231,7 +258,6 @@ public class Survivor : MonoBehaviour
         IsRescued = true;
         IsHeld = false;
         if (Line != null) Line.Retrieve();      // the ring and the rope come back aboard with them
-        boardingEpoch = boat != null ? boat.BoardingEpoch : 0;
 
         // Count which packed items actually earned their slot (shown in the end-of-mission report)
         if (needs.HasFlag(Need.Lifebuoy)) LoadoutState.RegisterUse(RescueItemId.Lifebuoy);
@@ -255,7 +281,19 @@ public class Survivor : MonoBehaviour
         gameObject.SetActive(false);
     }
 
-    int boardingEpoch;
+    /// <summary>
+    /// On land: the crew have them from here on, on their feet, on the stretcher or in the ambulance. Their tag and condition
+    /// are noted and stop changing.
+    /// </summary>
+    public void TakeIntoCare()
+    {
+        if (IsRescued) return;
+        RescueManager.Instance?.OnSurvivorPickedUp(this);
+        IsRescued = InCare = true;
+        InView = false;
+        var col = GetComponent<Collider>();
+        if (col != null) col.enabled = false;
+    }
 
     /// <summary>Tells the boat to show this person on board (BoatPassengers), as the same character.</summary>
     void NotifyBoat(Transform boat)
@@ -264,7 +302,7 @@ public class Survivor : MonoBehaviour
         var passengers = boat.GetComponent<BoatPassengers>();
         if (passengers == null) return;
         var visual = GetComponent<SurvivorVisual>();
-        passengers.AddPassenger(visual != null ? visual.Character : null, boardingEpoch, this);
+        passengers.AddPassenger(visual != null ? visual.Character : null, this);
     }
 
     /// <summary>
@@ -320,7 +358,7 @@ public class Survivor : MonoBehaviour
         }
 
         var character = visual.Release();
-        passengers.SeatExisting(character, seat, boardingEpoch, this);
+        passengers.SeatExisting(character, seat, this);
         gameObject.SetActive(false);
     }
 

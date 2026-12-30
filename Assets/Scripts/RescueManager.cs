@@ -2,7 +2,6 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Text;
 using UnityEngine;
-using UnityEngine.SceneManagement;
 
 /// <summary>
 /// Tracks score, timer and win/lose, and builds the end-of-mission report that tells the player what their pack
@@ -43,7 +42,12 @@ public class RescueManager : MonoBehaviour
     /// <summary>The score, broken down. Rebuilt after every registration, and once more when the mission ends.</summary>
     public ScoreSheet Sheet { get; private set; }
     /// <summary>The registration desk at the hall, if the scene has an evacuation centre.</summary>
-    public RegistrationDesk Desk { get; private set; }
+    public RegistrationDesk Desk
+    {
+        get => LandMission.Instance != null ? LandMission.Instance.ActiveDesk : desk;
+        private set => desk = value;
+    }
+    RegistrationDesk desk;
 
     /// <summary>Everybody the mission is about, with how each of them is getting on.</summary>
     public Roster Roster { get; private set; }
@@ -51,6 +55,12 @@ public class RescueManager : MonoBehaviour
     public float StartedAt { get; private set; }
     /// <summary>Seconds of game time since the mission began.</summary>
     public float Elapsed => Time.time - StartedAt;
+    /// <summary>Seconds the mission took: up to the last registration (or the end of the clock), not to the report, which waits for the walk indoors.</summary>
+    public float TimeTaken => GameOver ? endedAt : Elapsed;
+    float endedAt;
+
+    /// <summary>Set by the end screen: closes the full report if it is open, and says whether it was. Back does that first.</summary>
+    public System.Func<bool> CloseFullReport { get; set; }
 
     float timeLeft;
     bool reportVisible;
@@ -94,10 +104,8 @@ public class RescueManager : MonoBehaviour
         {
             // Keyboard shortcuts on the end screen; it has buttons for the same.
             if (!reportVisible || SceneFlow.IsLoading) return;
-            if (InputHelper.RestartPressed())
-                SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
-            else if (InputHelper.BackPressed() && Application.CanStreamedLevelBeLoaded(loadoutSceneName))
-                SceneManager.LoadScene(loadoutSceneName);
+            if (InputHelper.RestartPressed()) Restart();
+            else if (InputHelper.BackPressed() && !(CloseFullReport != null && CloseFullReport())) Repack();
             return;
         }
 
@@ -115,6 +123,15 @@ public class RescueManager : MonoBehaviour
             TimeIsUp = true;
             EndGame(0f);
         }
+    }
+
+    /// <summary>A line or a swimmer has taken hold of somebody, or has let them go again. Once aboard or ashore it changes nothing.</summary>
+    public void OnHeld(Survivor survivor, bool held)
+    {
+        var record = Roster != null ? Roster.Find(survivor) : null;
+        if (record == null) return;
+        if (held && record.status == ResidentStatus.Waiting) record.status = ResidentStatus.Held;
+        else if (!held && record.status == ResidentStatus.Held) record.status = ResidentStatus.Waiting;
     }
 
     /// <summary>
@@ -138,18 +155,20 @@ public class RescueManager : MonoBehaviour
         record.broughtBySwimmer = survivor.ArrivedBy == Survivor.Arrival.Swimmer;
     }
 
-    /// <summary>The boat has unloaded at the hall. They are ashore, not yet safe: each still has to be registered.</summary>
-    public void OnDroppedOff(int count, IList<Survivor> residents)
+    /// <summary>Somebody has been helped off the boat at the hall. They are ashore, not yet safe: they still have to be registered.</summary>
+    public void OnDroppedOff(Survivor resident)
     {
-        if (residents == null) return;
-        foreach (var s in residents)
-        {
-            var record = Roster != null ? Roster.Find(s) : null;
-            if (record == null) continue;
-            record.status = ResidentStatus.Ashore;
-            record.droppedAt = Elapsed;
-        }
+        var record = Roster != null ? Roster.Find(resident) : null;
+        if (record == null) return;
+        record.status = ResidentStatus.Ashore;
+        record.droppedAt = Elapsed;
     }
+
+    /// <summary>Raised as each registered resident goes in at the hall's door: the HUD celebrates them.</summary>
+    public event System.Action<ResidentRecord> Rescued;
+
+    /// <summary>A registered resident has gone inside the hall.</summary>
+    public void OnInside(ResidentRecord record) => Rescued?.Invoke(record);
 
     /// <summary>The desk has written this resident on the list: they are safe, and they score.</summary>
     public void OnRegistered(ResidentRecord record)
@@ -158,7 +177,7 @@ public class RescueManager : MonoBehaviour
 
         record.status = ResidentStatus.Registered;
         record.registeredAt = Elapsed;
-        record.points = Rules.Points(record.tagWhenPickedUp, record.criticalWhenPickedUp);
+        record.points = Rules.Points(record.ScoredTag, record.criticalWhenPickedUp);
         Evacuated++;
         RefreshScore(false);
 
@@ -196,6 +215,16 @@ public class RescueManager : MonoBehaviour
                 safety.UnneededSwims = player.Rescue.UnneededSwims;
             }
         }
+        var land = LandMission.Instance;
+        if (land != null)
+        {
+            safety.Shocks += land.Shocks;
+            safety.DebrisHits = land.DebrisHits;
+            safety.VehicleStrikes = land.HardStrikes;
+            if (FireGround.Instance != null) safety.TurnedBack = FireGround.Instance.TurnedBack;
+            safety.LiftSlips = land.Decisions.liftSlips;
+            safety.NotCovered = land.Decisions.shelter >= CrewDecisions.Shelter.NotCovered ? 1 : 0;
+        }
         return safety;
     }
 
@@ -203,6 +232,7 @@ public class RescueManager : MonoBehaviour
     {
         if (GameOver) return;
         GameOver = true;
+        endedAt = Elapsed;
         StartCoroutine(ShowReport(delay));
     }
 
@@ -212,11 +242,13 @@ public class RescueManager : MonoBehaviour
 
         // The report stops time, so anybody still stepping ashore would be left frozen mid-stride under it, and
         // anybody on the porch not yet written down would never be. They come off one after another and the desk
-        // sees them one at a time, so wait until both are done - but never for ever.
+        // sees them one at a time, so wait until both are done, the last is inside and has been celebrated - but never for ever.
         var riders = boat != null ? boat.GetComponent<BoatPassengers>() : null;
         float giveUpAt = Time.realtimeSinceStartup + maxRegistrationWait;
+        var hud = GetComponent<GameHud>();
         while (Time.realtimeSinceStartup < giveUpAt &&
-               ((riders != null && riders.IsUnloading) || (Desk != null && Desk.Pending > 0)))
+               ((riders != null && riders.IsUnloading) || (Desk != null && Desk.Pending > 0) ||
+                (LandMission.Instance != null && LandMission.Instance.Busy) || (evac != null && evac.GoingIn > 0) || (hud != null && hud.Celebrating)))
             yield return null;
 
         RefreshScore(true);
@@ -239,6 +271,14 @@ public class RescueManager : MonoBehaviour
         {
             var s = record.survivor;
             if (s != null && s.DiscoveredAt >= 0f && record.foundAt < 0f) record.foundAt = Mathf.Max(0f, s.DiscoveredAt - StartedAt);
+            var onLand = s != null ? s.GetComponent<LandCase>() : null;
+            if (onLand != null)
+            {
+                var led = onLand.Carrier != null ? onLand.Carrier : onLand;
+                record.cameIn = led.CameIn;
+                record.byStretcher = led.CameByStretcher;
+                record.freedBy = onLand.FreedBy;
+            }
             if (record.status == ResidentStatus.Registered || s == null) continue;
 
             record.endTag = s.Triage;
@@ -255,11 +295,17 @@ public class RescueManager : MonoBehaviour
             sheet = Sheet,
             safety = Safety(),
             timeUp = TimeIsUp,
-            elapsed = Elapsed,
+            elapsed = TimeTaken,
             timeLimit = timeLimit,
             hasLoadout = LoadoutState.HasLoadout,
             pack = pack,
-            isPacked = LoadoutState.Has
+            isPacked = LoadoutState.Has,
+            onLand = LandMission.Instance != null,
+            carryInArms = MissionDefinition.Current.carryInArms,
+            debrisSign = MissionDefinition.Current.debrisSign,
+            crew = LandMission.Instance != null ? LandMission.Instance.Decisions : null,
+            advice = MissionDefinition.Current.advice,
+            fireGround = FireGround.Instance != null ? FireGround.Instance.Report() : null
         };
 
         ReportTitle = AfterActionReport.Title(input);
@@ -289,13 +335,43 @@ public class RescueManager : MonoBehaviour
         bool canRescue = target != null && target.CanBeRescued(out reason);
 
         if (status != null) { tone = PromptTone.Notice; return status; }
+        if (boat.Berth != null && boat.IsPlayerAboard) return BoatAction;
         if (target != null && boat.IsFull) return "Boat full! Go to the evacuation center";
         if (target != null && !canRescue) { tone = PromptTone.Warning; return reason; }
         if (target != null && boat.TooFastToRescue) { tone = PromptTone.Warning; return "Slow down and come alongside"; }
-        if (target != null && target.RequiresStabilise) return InputHelper.Hold("E", "RESCUE") + " to treat and rescue";
-        if (target != null) return InputHelper.Press("E", "RESCUE") + " to rescue";
+        if (target != null) return BoatAction;
         if (boat.IsFull) return "Boat full! Go to the evacuation center";
         return null;
+    }
+
+    /// <summary>What E would do from the boat right now, as a prompt, or null. A status line on show does not hide it, unlike in <see cref="BoatPrompt"/>.</summary>
+    string BoatAction
+    {
+        get
+        {
+            if (boat.Berth != null && boat.IsPlayerAboard)
+            {
+                var riders = boat.GetComponent<BoatPassengers>();
+                if (riders.NextAshore == null) return null;         // still being hauled aboard
+                var next = riders.NextAshoreIs;
+                return InputHelper.Hold("E", "HELP OFF") + " to help " + (next != null ? next.DisplayName : "them") + " off the boat";
+            }
+            var target = boat.CurrentTarget;
+            if (target == null || boat.IsFull || boat.TooFastToRescue || !target.CanBeRescued(out _)) return null;
+            return target.RequiresStabilise ? InputHelper.Hold("E", "TREAT") + " to treat and rescue" : InputHelper.Press("E", "RESCUE") + " to rescue";
+        }
+    }
+
+    /// <summary>What E would do right now on the flood, from the boat or in the water, as a prompt, or null if nothing. The big button takes its name from it.</summary>
+    public string MainAction
+    {
+        get
+        {
+            if (player == null || boat == null || GameOver) return null;
+            if (player.IsMounted) return boat.CurrentTarget != null || boat.Berth != null ? BoatAction : player.InteractPrompt;
+            var swim = player.Rescue;
+            return swim != null && swim.OffersInteract ? swim.Prompt : player.InteractPrompt;
+        }
     }
 
     /// <summary>Boarding or stepping off, when the boat has nothing more urgent to say.</summary>
@@ -304,7 +380,7 @@ public class RescueManager : MonoBehaviour
         get
         {
             if (player == null || GameOver) return null;
-            if (boat != null && (boat.ActiveStatus != null || boat.CurrentTarget != null)) return null;
+            if (boat != null && (boat.ActiveStatus != null || boat.CurrentTarget != null || (boat.Berth != null && boat.IsPlayerAboard))) return null;
             return player.InteractPrompt;
         }
     }

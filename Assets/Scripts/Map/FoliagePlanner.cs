@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 
 /// <summary>One plant on the map: which species, where (metres east, north), turned and scaled how.</summary>
@@ -61,6 +62,7 @@ public static class FoliagePlanner
         public int w, h;
         public CellKind[] kind;
         public bool[] keepClear;
+        public bool[] yard;         // open ground in a landmark's own lot: low grass only, so no trunk is in the boat's way
         public sbyte[] areaKind;
         public ushort[] distBuilding, distRoad, distWater;
 
@@ -72,6 +74,7 @@ public static class FoliagePlanner
             int n = w * h;
             kind = new CellKind[n];
             keepClear = new bool[n];
+            yard = new bool[n];
             areaKind = new sbyte[n];
             for (int i = 0; i < n; i++) areaKind[i] = -1;
         }
@@ -159,7 +162,9 @@ public static class FoliagePlanner
                     if (p.kind == PlacementKind.House && !outlineHouses) break;
                     // A model may be bigger than the outline it stands on (a landmark scaled to its lot).
                     var half = new Vector2(p.modelSize.x * p.scale.x, p.modelSize.z * p.scale.z) * 0.5f;
-                    FillRotatedBox(g, p.position, half, p.yaw, i => g.kind[i] = CellKind.Building);
+                    if (p.kind == PlacementKind.Model && FillModel(g, p, i => g.kind[i] = CellKind.Building))
+                        FillRotatedBox(g, p.position, half, p.yaw, i => g.yard[i] = true);
+                    else FillRotatedBox(g, p.position, half, p.yaw, i => g.kind[i] = CellKind.Building);
                     break;
                 case PlacementKind.Block:
                 case PlacementKind.Shed:
@@ -210,7 +215,7 @@ public static class FoliagePlanner
     /// <summary>What a free cell is, or None if nothing may grow there.</summary>
     static FoliageHabitat HabitatOf(Grid g, int i, FoliageLibrary flora)
     {
-        if (g.kind[i] != CellKind.Free || g.keepClear[i]) return FoliageHabitat.None;
+        if (g.kind[i] != CellKind.Free || g.keepClear[i] || g.yard[i]) return FoliageHabitat.None;
         if (g.distBuilding[i] <= Mathf.CeilToInt(flora.buildingMargin)) return FoliageHabitat.None;
         if (g.distRoad[i] <= Mathf.CeilToInt(flora.roadMargin)) return FoliageHabitat.None;
         if (g.distWater[i] <= 1) return FoliageHabitat.None;
@@ -453,6 +458,30 @@ public static class FoliagePlanner
     {
         var b = MapGeometry.BoundsOf(ring);
         ForCellsIn(g, b, (x, y, i) => { if (MapGeometry.Contains(ring, g.Centre(x, y))) mark(i); });
+    }
+
+    /// <summary>
+    /// The ground a landmark's model really covers, seen from above, so grass grows in the open corner of an L-shaped
+    /// mall. False if the model has no mesh to look at.
+    /// </summary>
+    static bool FillModel(Grid g, MockPlacement p, Action<int> mark)
+    {
+        if (p.prefab == null) return false;
+        var place = Matrix4x4.TRS(new Vector3(p.position.x, 0f, p.position.y), Quaternion.Euler(0f, p.yaw, 0f), p.scale) * p.prefab.transform.worldToLocalMatrix;
+        bool any = false;
+        foreach (var f in p.prefab.GetComponentsInChildren<MeshFilter>())
+        {
+            if (f.sharedMesh == null) continue;
+            var toMap = place * f.transform.localToWorldMatrix;
+            var points = f.sharedMesh.vertices.Select(v => toMap.MultiplyPoint3x4(v)).Select(v => new Vector2(v.x, v.z)).ToArray();
+            var t = f.sharedMesh.triangles;
+            for (int i = 0; i + 2 < t.Length; i += 3)
+            {
+                any = true;
+                FillPolygon(g, new[] { points[t[i]], points[t[i + 1]], points[t[i + 2]] }, mark);
+            }
+        }
+        return any;
     }
 
     static void FillRotatedBox(Grid g, Vector2 centre, Vector2 half, float yawDegrees, Action<int> mark)

@@ -31,6 +31,9 @@ public static class CutsceneHold
         }
     }
 
+    /// <summary>How long the hold has been counted for, against <see cref="MaxSeconds"/> (seconds, real time).</summary>
+    public static float HeldFor => active ? Time.unscaledTime - beganAt : 0f;
+
     /// <summary>Real time the last hold was released, or -1.</summary>
     public static float ReleasedAt { get; private set; } = -1f;
 

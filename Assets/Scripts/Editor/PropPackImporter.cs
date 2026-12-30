@@ -98,8 +98,6 @@ public static class PropPackImporter
         // ---- the GLBs, one prefab per jeepney and per person
         lib.jeepneys = SplitGlb(Source + "/philippine-jeepneys.glb", n => n.StartsWith("jeepney_"), "Jeepney_", Solid.Mesh, slippery, true, 0.02f);
         var crowd = SplitGlb(Source + "/filipino-assembly-30.glb", n => true, "Person_", Solid.None, slippery, false, 0.04f);
-        lib.people = crowd.Where(p => !p.name.Contains("rescuer")).ToList();
-        lib.rescuers = crowd.Where(p => p.name.Contains("rescuer")).ToList();
 
         // ---- concrete, drawn
         lib.blockStacks = new List<GameObject> { Concrete("Concrete_BlockStack_Full", materials, slippery, BlockStack(3, 5, 8)),
@@ -111,7 +109,6 @@ public static class PropPackImporter
         EditorUtility.SetDirty(lib);
 
         debris.buckets = new List<GameObject>(lib.buckets);
-        debris.roofSheets = new List<GameObject>(lib.roofSheets);
         EditorUtility.SetDirty(debris);
 
         int trees2 = AddLowPolyTrees(AssetDatabase.LoadAssetAtPath<FoliageLibrary>(FoliageImporter.LibraryPath));
@@ -266,8 +263,7 @@ public static class PropPackImporter
         bool plastic = name.StartsWith("plastic") || name.StartsWith("label");
         m.SetFloat("_Metallic", metal ? (name.StartsWith("rust") ? 0.15f : 0.45f) : 0f);
         m.SetFloat("_Smoothness", plastic ? 0.45f : metal ? 0.3f : 0.08f);
-        m.enableInstancing = true;
-        EditorUtility.SetDirty(m);
+        LookBuilder.Dress(m);
         made[name] = m;
         return m;
     }
@@ -347,6 +343,7 @@ public static class PropPackImporter
                 while (t.childCount == 1) t = t.GetChild(0);
                 var copy = t.Find(partName);
                 copy.SetParent(go.transform, true);
+                OpenHelmet(copy);
 
                 var b = Drawn(go);
                 if (b.size.x > b.size.z * 1.5f && b.size.x > 2f)
@@ -366,6 +363,19 @@ public static class PropPackImporter
             }
         }
         return made;
+    }
+
+    /// <summary>The pack's rescuers wear a box with a slit. Makes it a hard hat above the eyes, so they have a face like everyone else.</summary>
+    public static void OpenHelmet(Transform person)
+    {
+        var parts = person.GetComponentsInChildren<Transform>(true);
+        var shell = parts.FirstOrDefault(t => t.name == "helmet_shell");
+        if (shell == null) return;
+        shell.localScale = new Vector3(1f, 0.42f, 1f);
+        shell.localPosition = new Vector3(0f, 0.15f, -0.007f);
+        foreach (var t in parts)
+            if (t.name == "helmet_peak") t.localPosition = new Vector3(0f, 0.105f, 0.13f);
+            else if (t.name == "visor") t.gameObject.SetActive(false);
     }
 
     static Bounds Drawn(GameObject go)

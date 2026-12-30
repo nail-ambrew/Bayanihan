@@ -1,89 +1,116 @@
-# Bayanihan — notes for Claude
+# Bayanihan: project rules
 
-**Bayanihan: Disaster Rescue Game**, the ELEV8 GAMES capstone. The player drives a rescue boat through a flooded Filipino
-barangay, finds and triages residents, treats and tows them, and registers them at the evacuation hall before time runs
-out. Unity 6000.3.9f1, URP, uGUI built in code, Input System, Cinemachine 3 and Timeline.
+The single source of truth for how work is done on **Bayanihan: Disaster Rescue Game** (ELEV8 GAMES capstone). Agent
+files and notes add detail for one area; where they disagree with this file, this file wins and the other gets fixed.
 
-This folder is `Game/` inside `~/Documents/Bayanihan` (see the README there). The notes are an Obsidian vault: read
-`Docs/Home.md` and open only the notes the task needs.
+<!-- The model is named on this line and nowhere else, so an upgrade is one edit. -->
+Model these rules are kept for: **Claude Opus 5.6** (`claude-opus-5-6`). Agents carry no `model:` field, so they use the session's.
 
-## What the game is aiming for
+## The game
 
-- **Real place, real people.** Barangay Mabuhay, Carmona, Cavite is built from OpenStreetMap with its real landmarks;
-  the residents and crew are Filipino characters. Keep Filipino terms and context where the game already uses them.
-- **Bayanihan.** Triage, families, the community response. Rescue decisions should matter more than reflexes.
-- **Phone first, landscape**, with touch controls; keyboard and mouse work too (a gamepad only skips cutscenes).
-- **Accessible.** Settings for Reduce Motion and Subtitles; lightning never flashes more than 3 times a second; SKIP on
-  every cutscene. Honour these in anything new.
-- **Assessed with ISO 25010** (`Docs/Evaluation/`): functional fit, performance, usability and reliability count, so
-  test what you build and keep the player from ever getting stuck.
+The player drives a rescue boat through a flooded Filipino barangay, finds and triages residents, treats and tows them,
+and registers them at the evacuation hall before time runs out.
 
-## The game today
+- **Stack:** Unity 6000.3.9f1, URP 17.3, uGUI built in code, Input System, Cinemachine 3, Timeline, Unity Authentication and Cloud Save.
+- **Real place, real people.** Barangay Mabuhay, Carmona, Cavite, from OpenStreetMap. Residents and crew are Filipino
+  characters; keep Filipino terms where the game uses them. Rescue decisions matter more than reflexes.
+- **Phone first, landscape,** with touch; keyboard and mouse work too (a gamepad only skips cutscenes).
+- **Accessible.** Reduce Motion, Subtitles, at most 3 lightning flashes a second, SKIP on every cutscene. New work honours all four.
+- **Assessed with ISO 25010** (`Docs/Evaluation/`): the player must never get stuck, and claims need a test behind them.
+- **Not built yet:** multiplayer, Earthquake Mission 2 and Fire Mission 2. They are menu placeholders. Don't build them unless asked.
 
-- **Flow:** `Account` → `MainMenu` (start scene, looping storm behind the menu) → `Loadout` (pick the map and 4 of 6
-  items on a 3D packing stage; LAUNCH plays READY) → the mission. On Mabuhay with *Play Intro* on, a 24 s flood intro
-  plays over the held mission first.
-- **Maps:** **Barangay Mabuhay** (the default, `Assets/Scenes/Maps/MabuhayGameplay.unity`) and **Manila** (a sample,
-  `Assets/Scenes/Gameplay.unity`). Ten residents, hazards (live wire, debris jam, rising water), a scored report.
-- **The rescuer starts at the helm** with the boat's chase camera (`PlayerRescuer.startAboard`); E / RESCUE steps off
-  into the water, where the swimmer's own first- or third-person view takes over.
-- **Code:** game code is the `Bayanihan` assembly (`Assets/Scripts`), editor code `Bayanihan.Editor`
-  (`Assets/Scripts/Editor`), tests in `Assets/Tests/EditMode` and `Assets/Tests/PlayMode`. Cinematics are in
-  `Assets/Scripts/Cutscenes` and `Assets/Cutscenes` (guide: `Assets/Cutscenes/README.md`).
+Flow: `Account` → `MainMenu` → PLAY (Game Mode, Category, Mission) → `Loadout` → the mission. On Mabuhay with *Play Intro*
+on, a 55 s story film plays over the held mission first. Maps: **Barangay Mabuhay** (default) and **Manila** (a sample).
+Earthquake Mission 1 (*Unang Yanig*) is played on dry land in `MabuhayEarthquake`, built from the finished flood map: rebuild it after
+any change to that map (`Docs/Systems/Earthquake Mission.md`). Fire Mission 1 (*Unang Alarma*) likewise, in `MabuhayFire`
+(`Docs/Systems/Fire Mission.md`): it shares the earthquake's code for people, vehicles and helpers, so test both after a change there.
 
-## Rules
+## Where things are
 
-- **Two version controls.** Git (`origin` = github.com/nail-ambrew/Bayanihan): work on `account-login-and-figma-ui`,
-  finished work reaches `main` by pull request with a merge commit. Unity Version Control (`Capstone/Bayanihan`):
-  **never check in**; `cm status` is safe.
-- **Commit, push, open or merge a PR only when asked.** Commit file by file; never sweep in unrelated changes.
-- **Teammates leave uncommitted work** (UI, audio, settings, TextMesh Pro). Leave it alone unless the owner says to
-  include it; for a file you share with them, stage only your hunks. Say what you left out.
-- **Scenes and cutscenes are built, not hand-edited.** Change the builder and rerun it from the `Bayanihan` menu:
-  *Build Mabuhay Gameplay Scene*; *Cutscenes > Build Audio / Build Intro / Build Menu Cinematic*. Don't edit the scene
-  files as text; if one shows as modified and you didn't rebuild it, find out why before committing.
-- **Add, don't break.** New features sit beside gameplay, saves and sign-in; existing tests must keep passing. When a
-  test encodes old behaviour you were asked to change, update the test and say so.
-- **Every placeholder is listed.** Generated stand-in art or sound goes in the relevant README or REPORT with how to
-  replace it (scripts for them live in `../Source Assets`).
+| Path | What |
+|---|---|
+| `Assets/Scripts` | Game code, assembly `Bayanihan`. Editor code: `Assets/Scripts/Editor` (`Bayanihan.Editor`) |
+| `Assets/Tests/EditMode`, `PlayMode` | Tests |
+| `Assets/Scenes`, `Assets/Cutscenes` | Scenes and films: all generated by builders |
+| `Assets/Settings`, `Assets/Art` | Render pipeline assets, volume profiles; shared shaders, master materials, look presets |
+| `Docs/Home.md` | Index of the notes. Open only the notes the task needs |
+| `Docs/ART_BIBLE.md` | The look: palette, budgets, materials, light, effects, UI. Read it before any visual change |
+| `Docs/DECISIONS.md` | Choices made without asking, with reasons. Add one whenever you make one |
+| `Docs/ASSET_CREDITS.md` | Source and licence of everything not made by the team |
+| `../` | Outside git: `Capstone/` (school documents), `Source Assets/` (raw art), `Builds/`, `HQ/` (a separate tool), `.claude/agents` |
+
+## Conventions
+
+- **Code:** comments are plain sentences saying why; public members get `<summary>` docs. Input only through `InputHelper`
+  and `TouchInput`. UI only through `UiKit` and `UiTheme`. Reuse before adding; no new package without asking.
+- **Scenes and films are built, not edited.** Change the builder, rerun its item in the `Bayanihan` menu. Never edit a
+  `.unity` file as text. If a scene shows as changed and you didn't rebuild it, find out why before committing.
+- **Assets:** move or rename only inside the Unity Editor, so `.meta` files follow. Models, textures and audio go through Git LFS.
+- **Licences:** only assets the team may use (own work, CC0, CC BY with credit), logged in `Docs/ASSET_CREDITS.md`. Never
+  another game's assets. Never Google Street View captures as textures or as something to model from.
+- **Placeholders** are listed in the nearest README or REPORT with how to replace them.
+- **Docs follow the code:** a change in behaviour updates its note in the same commit. Dated reports, plans and
+  `Capstone/` manuscripts are history: leave them.
+
+## Agents
+
+Do the work in the main session when it is quick or its steps share context. Use an agent for wide searches, long test logs,
+work that can run beside yours, and any review: the reviewer must not be whoever made the thing.
+
+| Agent | Owns |
+|---|---|
+| `map-level-builder` | `Scripts/Map`, map builders and importers in `Scripts/Editor`, layouts, `Docs/Maps`, model imports |
+| `vfx-environment` | Shaders, water, weather, light, `Assets/Settings`, `Assets/Art`, effects |
+| `animation-characters` | `Scripts/Characters`, the character library, poses, skins |
+| `ui-frontend` | `Scripts/UI`, `Assets/UI` |
+| `gameplay-scripter` | Boat, rescuer, residents, mission flow |
+| `physics-colliders` | Colliders, buoyancy, layers, NavMesh |
+| `backend-data` | `Scripts/Account`, saves |
+| `audio` | `Assets/Audio`, sound code |
+| `qa-tester` | `Assets/Tests`; reports bugs, doesn't fix game code |
+| `art-reviewer` | Nothing: reads and judges against the art bible |
+
+- Give an agent its exact files, limits and acceptance checks. Two agents never edit the same file, prefab, material or scene.
+- Only the lead session changes scenes, drives the Unity Editor, runs builders and commits. Agents report: files changed,
+  how it was checked, what is left.
+
+## Done means checked
+
+1. It compiles (`unity cmd recompile`) and the Console has no new errors or warnings.
+2. The tests for the area pass, old ones included. If a test holds old behaviour you were asked to change, update it and say so.
+3. Anything you can see was looked at: capture the fixed views (`Docs/Workflows/Visual Captures.md`) and compare them.
+4. Map, light or effect changes stay inside the budgets in `Docs/ART_BIBLE.md`.
+5. The report says what ran and what didn't. Never call something working that you have not run.
+
+How to run tests, and the Editor's traps: `Docs/Workflows/Running Tests.md`.
+
+## Protected, and what needs the owner
+
+- **WalterMart and Macaria Business Center** (OSM `r10749166`, `r10977833`, `r10749164`): nothing placed, moved, reshaped
+  or removed inside them or their 5 m buffer. Only scene-wide light and post-processing may change how they look.
+- **Mission streets** Bagumbayan (`w668009058`) and A. Mapalad (`w145889435`): nothing is placed on them.
+- **Ask first:** pushing, opening or merging a pull request, rewriting history, deleting assets, buying anything, adding
+  a package, switching render pipeline, changing scoring, controls, mission flow or saved data.
+- **Commit** only when asked, or when the task says to commit as it goes; one subject per commit, never sweeping in
+  unrelated changes. If there is uncommitted work you did not make, leave it alone and say so.
+- **Unity Version Control** (`Capstone/Bayanihan`): never check in. `cm status` is safe.
 - **No passwords or sign-in** on Unity Authentication or any other account.
-- **Docs follow the code.** When behaviour changes, update the note in `Docs/` (and `Docs/Home.md` for a new one).
-- **Code comments** are plain sentences explaining why, as in the existing scripts; public members get `<summary>` docs.
+- **`HQ/`** is a separate tool with its own repo. It never goes into `Game/`.
 
-## Facts that are easy to get wrong
+Branches and pull requests: `Docs/Workflows/Git and Version Control.md`.
 
-- The flood is at y = 0 (it rises up to +0.6). The ground *level* is y = -1, but on Mabuhay the terrain rises and falls
-  from it (`MapHeightField.Sample`, made by `TerrainBuilder`). It is held at -1 along the mission route, deeper in the
-  east and the creek valley, and dry in the west and south. Anything under 1 m on flooded ground is hidden.
-  `FloodLevel.Offset` moves the flood for cutscenes (0 = mission level).
-- Mabuhay is drawn at real size (`MabuhayGameplayBuilder.MapScale` = 1): houses, streets and the crew are in proportion.
-- Layer 8 is **Debris** (floating debris and the jam; the chase camera ignores it). Layer 30 is the loadout's packing
-  stage.
-- Mission streets: Bagumbayan (`w668009058`) and A. Mapalad (`w145889435`). Nothing is placed on them.
-- Every solid part of the map must be the shape drawn there (mesh colliders per drawn part); a test checks it.
-- The swimmer's head is always on; first person keeps the eye outside the head (`Docs/Systems/Swim and Boat Cameras.md`).
-- There are two gameplay cameras: the boat's chase camera and the swimmer's, which is live (priority 20) only in the
-  water. Anything that hands over to gameplay must land on whichever is live.
-- `CutsceneHold.Active` freezes the mission clock, residents' condition, the flood's climb, the controls and the HUD.
-- The menu cinematic must not become the active scene: `SceneFlow.Reload` reloads the active scene.
-- The finished Mabuhay map is sorted under `BarangayMock` into Terrain, Roads, Residential, Commercial, Landmarks,
-  Foliage and Props (`MapFinisher`, last step of the build). Find groups with `MapGroups` paths, not old names.
-- Performance: Mabuhay's rows are about 6,600 houses. They share one material and cull below 1.5 % of screen height.
-  From the boat's start, meshes in view are about 1.1M triangles (plus instanced grass and plants, and the shadows). That
-  is fine on PC and far too much for a low-end phone. New work should not add to it; see `Docs/Systems/Map and Props.md`.
+## Easy to get wrong
 
-## Working with the Editor
-
-Drive the open Editor with the `unity` CLI (`unity cmd <command>`): `eval`, `eval_file`, `menu --path`, `recompile`,
-`editor_play` / `editor_stop`, `capture_game_view`, `get_performance_stats`, `console`. In short (details in
-`Docs/Workflows/Running Tests.md`):
-- PlayMode tests run only asynchronously: `run_tests --mode playmode --filter X --async_tests true`, then poll
-  `test_status`. Wait until it reports *running* before polling, or you read the previous run's results; if it sticks
-  on *running* with the Editor stopped, `cancel_tests`.
-- `eval` has a 5 s limit and `EditorApplication.delayCall` may never fire while the Editor is in the background: run
-  long jobs as menu items.
-- In the background the Game view doesn't redraw: capture with `capture_game_view` (camera only, no UI) or read a
-  RenderTexture, not `ScreenCapture`. Frame timings are unreliable then too.
-- The connection drops on every recompile and Play-mode change; wait for port 7800.
-- PlayMode tests that pause time or leave a mission loaded affect later tests: reset `Time.timeScale` and start from a
-  clean scene.
+- The flood is at y = 0 and rises to +0.6. Ground level is y = -1, but the terrain varies (`MapHeightField.Sample`): -1
+  along the mission route, deeper in the east and the creek valley, dry in the west and south. Anything under 1 m on
+  flooded ground is hidden. `FloodLevel.Offset` moves the flood for films only.
+- The map is at real size (`MabuhayGameplayBuilder.MapScale` = 1). Find its groups with `MapGroups` paths, not names.
+- Every solid part of the map needs a mesh collider of the shape drawn there; a test checks it.
+- Layer 8 is **Debris** (the chase camera ignores it). Layer 30 is the loadout's packing stage.
+- Two gameplay cameras: the boat's chase camera, and the swimmer's, live (priority 20) only in the water. Hand-overs land
+  on whichever is live.
+- The rescuer starts at the helm (`PlayerRescuer.startAboard`). The swimmer's head is always on; first person keeps the eye outside it.
+- `CutsceneHold.Active` freezes the clock, residents' condition, the flood's climb, the controls and the HUD.
+- The menu cinematic must never become the active scene: `SceneFlow.Reload` reloads the active one.
+- A phone build has only the *Mobile* quality level and a PC build only *PC*; the GRAPHICS setting works at run time (`GameplayQuality`).
+- The phone pipeline asset has no depth or opaque texture: every shader needs a path without them.

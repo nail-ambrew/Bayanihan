@@ -51,22 +51,24 @@ public class SwimViewTests
 
     Transform Head() => player.GetComponentInChildren<CharacterAnimator>().Bone("Head");
 
-    /// <summary>The head's vertices where they are drawn now.</summary>
+    /// <summary>The head's vertices where they are drawn now, at every level of detail.</summary>
     List<Vector3> HeadPoints()
     {
-        var skin = player.GetComponentInChildren<SkinnedMeshRenderer>();
-        int index = System.Array.IndexOf(skin.bones, Head());
-        var baked = new Mesh();
-        skin.BakeMesh(baked, true);
-        var vertices = baked.vertices;
-        var weights = skin.sharedMesh.boneWeights;
         var points = new List<Vector3>();
-        for (int i = 0; i < vertices.Length; i++)
+        var baked = new Mesh();
+        foreach (var skin in player.GetComponentsInChildren<SkinnedMeshRenderer>())
         {
-            var w = weights[i];
-            float onHead = (w.boneIndex0 == index ? w.weight0 : 0f) + (w.boneIndex1 == index ? w.weight1 : 0f) +
-                           (w.boneIndex2 == index ? w.weight2 : 0f) + (w.boneIndex3 == index ? w.weight3 : 0f);
-            if (onHead > 0.05f) points.Add(skin.transform.TransformPoint(vertices[i]));
+            int index = System.Array.IndexOf(skin.bones, Head());
+            skin.BakeMesh(baked, true);
+            var vertices = baked.vertices;
+            var weights = skin.sharedMesh.boneWeights;
+            for (int i = 0; i < vertices.Length; i++)
+            {
+                var w = weights[i];
+                float onHead = (w.boneIndex0 == index ? w.weight0 : 0f) + (w.boneIndex1 == index ? w.weight1 : 0f) +
+                               (w.boneIndex2 == index ? w.weight2 : 0f) + (w.boneIndex3 == index ? w.weight3 : 0f);
+                if (onHead > 0.05f) points.Add(skin.transform.TransformPoint(vertices[i]));
+            }
         }
         Object.Destroy(baked);
         return points;
@@ -84,7 +86,7 @@ public class SwimViewTests
         float near = 0.05f;
         float facing = player.transform.eulerAngles.y;
         foreach (float yaw in new[] { 0f, 60f, 135f, 200f, 300f })
-            foreach (float pitch in new[] { player.pitchLimits.x, 0f, 15f, player.firstPersonMaxDown })
+            foreach (float pitch in new[] { player.pitchRange.x, 0f, 15f, 45f, player.firstPersonDownLimit })
             {
                 Look(facing + yaw, pitch, turnTheBody: true);
                 foreach (var p in HeadPoints())
@@ -101,7 +103,7 @@ public class SwimViewTests
         player.SetView(PlayerRescuer.PovMode.FirstPerson);
         typeof(PlayerRescuer).GetField("camPitch", Private).SetValue(player, 80f);
         Invoke(player, "Look");
-        Assert.LessOrEqual((float)typeof(PlayerRescuer).GetField("camPitch", Private).GetValue(player), player.firstPersonMaxDown + 0.01f);
+        Assert.LessOrEqual((float)typeof(PlayerRescuer).GetField("camPitch", Private).GetValue(player), player.firstPersonDownLimit + 0.01f);
 
         float turnTo = player.transform.eulerAngles.y + 120f;
         typeof(PlayerRescuer).GetField("camYaw", Private).SetValue(player, turnTo);
@@ -153,7 +155,7 @@ public class SwimViewTests
 
         // Looking up: the camera swings low, but not into the water.
         typeof(PlayerRescuer).GetField("shownDistance", Private).SetValue(player, 0f);
-        Look(facing, player.pitchLimits.x, turnTheBody: true);
+        Look(facing, player.pitchRange.x, turnTheBody: true);
         float water = WaterSurface.Instance.GetHeight(cam.position);
         Assert.Greater(cam.position.y, water + 0.4f, "the camera stays above the water");
     }

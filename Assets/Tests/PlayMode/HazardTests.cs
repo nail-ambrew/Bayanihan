@@ -1,5 +1,6 @@
 using System.Collections;
 using System.Collections.Generic;
+using System.Reflection;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.TestTools;
@@ -21,6 +22,7 @@ public class HazardTests
     static readonly Vector3 West = Vector3.left;
     static readonly Vector3 StreetSpot = new Vector3(-30f, 0f, -6.5f);
     TouchMode touchBefore;
+    PlayerRescuer.PovMode viewBefore;
 
     [UnitySetUp]
     public IEnumerator Load()
@@ -28,6 +30,7 @@ public class HazardTests
         // The prompts are checked in their keyboard wording. On Auto, a PC with a touchscreen gets the phone wording
         // ("tap POWER CUT"), so keyboard prompts are asked for outright and the player's setting put back afterwards.
         touchBefore = GameSettings.Touch;
+        viewBefore = GameSettings.SwimView;
         GameSettings.Touch = TouchMode.Off;
         LoadoutState.Clear();
         yield return LoadGameplay();
@@ -47,6 +50,7 @@ public class HazardTests
     public IEnumerator Restore()
     {
         GameSettings.Touch = touchBefore;
+        GameSettings.SwimView = viewBefore;
         LoadoutState.Clear();
         Time.timeScale = 1f;
         yield return null;
@@ -114,20 +118,25 @@ public class HazardTests
     }
 
     [UnityTest]
-    public IEnumerator A_swimmer_in_a_live_wire_is_stunned_and_thrown_clear()
+    public IEnumerator A_swimmer_in_a_live_wire_is_stunned_and_thrown_clear([Values] PlayerRescuer.PovMode view)
     {
+        GameSettings.SwimView = view;
         var zone = MakeZone(StreetSpot + West * 20f);
+        zone.shockInterval = 30f;                   // the throw ends at the zone's very edge: one shock is all this is about
         Assert.IsFalse(player.IsMounted, "the player starts in the water");
+        // Facing the way they will be thrown, which is where the throw used to be taken for swimming and added to itself.
+        foreach (var turned in new[] { "yaw", "camYaw" })
+            typeof(PlayerRescuer).GetField(turned, BindingFlags.Instance | BindingFlags.NonPublic).SetValue(player, 90f);
         PutSwimmerAt(zone.transform.position + Vector3.right * 2f);
         yield return WaitSeconds(0.2f);
 
         Assert.IsTrue(player.IsStunned);
         Assert.AreEqual(1, player.ShocksTaken);
 
-        float before = Vector3.Distance(Flat(player.transform.position), zone.transform.position);
         yield return WaitSeconds(0.8f);
-        float after = Vector3.Distance(Flat(player.transform.position), zone.transform.position);
-        Assert.Greater(after, before + 1.5f, "thrown clear of the wire");
+        float thrown = Vector3.Distance(Flat(player.transform.position), zone.transform.position) - 2f;
+        Assert.Greater(thrown, 1.5f, "thrown clear of the wire");
+        Assert.Less(thrown, 4f, "clear of it, not across the barangay");
 
         yield return WaitSeconds(zone.swimmerStunSeconds);
         Assert.IsFalse(player.IsStunned, "able to swim again");
@@ -339,6 +348,7 @@ public class HazardTests
         FloodCurrent.Instance.slackDistance = 0f;
 
         var plank = FloatingDebris.Spawn(DebrisKind.Plank, new Vector3(-60f, 0f, -6.5f));
+        Assert.LessOrEqual(plank.Body.maxDepenetrationVelocity, 1f, "a piece wedged against a wall is eased out, not shot into the air");
         yield return WaitSeconds(0.5f);
         float start = plank.transform.position.x;
 

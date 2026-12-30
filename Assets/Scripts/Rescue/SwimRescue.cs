@@ -44,6 +44,8 @@ public class SwimRescue : MonoBehaviour
     /// <summary>What the prompt says: how to take hold, or why not. Null when nobody is in reach.</summary>
     public string Prompt { get; private set; }
     public bool PromptIsWarning { get; private set; }
+    /// <summary>E takes hold of somebody or lets them go now, and the prompt says so.</summary>
+    public bool OffersInteract => Prompt != null && !PromptIsWarning && (Target != null || (Towing != null && !handedOver));
     /// <summary>True on a frame when E went to a resident, so the player does not also climb aboard.</summary>
     public bool InteractConsumedThisFrame { get; private set; }
 
@@ -318,7 +320,9 @@ public class SwimRescue : MonoBehaviour
         outward /= Mathf.Max(distance, 0.01f);
         float away = Vector3.Dot(velocity, outward);
         if (away > 0f) velocity -= outward * away;                      // the line is taut: no further out
-        if (distance > tetherLength + 0.3f) velocity -= outward * 3f;   // and it draws them back in if they were thrown past it
+        // Past its end it draws them back in, at 3 m/s and no more: the swimmer's speed carries over from step to step, so
+        // a pull added every time would grow without end.
+        if (distance > tetherLength + 0.3f) velocity -= outward * Mathf.Max(0f, 3f + Vector3.Dot(velocity, outward));
         return velocity;
     }
 
@@ -342,6 +346,7 @@ public class SwimRescue : MonoBehaviour
             tether.receiveShadows = false;
             var shader = Shader.Find("Sprites/Default");
             tetherMaterial = new Material(shader != null ? shader : Shader.Find("Hidden/InternalErrorShader")) { color = new Color(0.86f, 0.72f, 0.42f) };
+            tetherMaterial.renderQueue = LiveWireZone.OverTheFlood;
             tether.sharedMaterial = tetherMaterial;
         }
         ShowTether(true);
@@ -394,12 +399,12 @@ public class SwimRescue : MonoBehaviour
 
         if (Towing != null)
         {
-            Prompt = handedOver ? "The crew are taking " + Towing.DisplayName + " aboard..." : "Tow " + Towing.DisplayName + " to the boat · " + InputHelper.Key("E", "RESCUE") + " to let go";
+            Prompt = handedOver ? "The crew are taking " + Towing.DisplayName + " aboard..." : "Tow " + Towing.DisplayName + " to the boat · " + InputHelper.Key("E", "RELEASE") + " to let go";
         }
         else if (Target != null)
         {
             string block = GrabBlock(Target);
-            Prompt = block != null ? Target.DisplayName + ": " + block : InputHelper.Key("E", "RESCUE") + " · take hold of " + Target.DisplayName;
+            Prompt = block != null ? Target.DisplayName + ": " + block : InputHelper.Key("E", "HOLD") + " · take hold of " + Target.DisplayName;
             PromptIsWarning = block != null;
         }
         else if (!IsTethered && untetheredFor > 0.5f)

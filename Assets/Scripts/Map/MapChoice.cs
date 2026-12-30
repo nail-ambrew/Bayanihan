@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-/// <summary>One place the flood-rescue mission can be played: the scene it is in, and the mission that goes with it.</summary>
+/// <summary>One place a mission can be played: the scene it is in, and the mission that goes with it.</summary>
 public sealed class PlayableMap
 {
     public readonly string id;
@@ -45,6 +45,15 @@ public static class MapChoice
     public const string ManilaScene = "Gameplay";
     public const string MabuhayScene = "MabuhayGameplay";
     public const string MabuhayMissionResource = "Maps/MabuhayMission";
+    /// <summary>Earthquake Mission 1: the same barangay, dry and shaken.</summary>
+    public const string QuakeId = "mabuhay_earthquake";
+    public const string QuakeScene = "MabuhayEarthquake";
+    public const string QuakeMissionResource = "Maps/MabuhayEarthquakeMission";
+
+    /// <summary>Fire Mission 1: the same barangay, dry, with a row of rooms on fire.</summary>
+    public const string FireId = "mabuhay_fire";
+    public const string FireScene = "MabuhayFire";
+    public const string FireMissionResource = "Maps/MabuhayFireMission";
 
     static readonly List<PlayableMap> all = new List<PlayableMap>
     {
@@ -52,12 +61,19 @@ public static class MapChoice
         new PlayableMap(ManilaId, "Manila · Sample map", "The first sample map: a slum street in Manila", ManilaScene, null)
     };
 
+    // Missions with one map of their own, picked on the Mission screen. They are not offered in the loadout's map selector.
+    static readonly List<PlayableMap> ownMaps = new List<PlayableMap>
+    {
+        new PlayableMap(QuakeId, "Mabuhay · Earthquake", "The real barangay, after an earthquake", QuakeScene, QuakeMissionResource),
+        new PlayableMap(FireId, "Mabuhay · Fire", "The real barangay, with a row of rooms on fire", FireScene, FireMissionResource)
+    };
+
     static PlayableMap selected;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     static void ResetStatics() { selected = null; }
 
-    /// <summary>Every map there is to play, the default first.</summary>
+    /// <summary>The maps the flood mission can be played on (the loadout's selector), the default first.</summary>
     public static IReadOnlyList<PlayableMap> All => all;
 
     /// <summary>The map picked, the default (Barangay Mabuhay) if none has been.</summary>
@@ -66,9 +82,23 @@ public static class MapChoice
     /// <summary>True while the default map (Barangay Mabuhay) is the one picked.</summary>
     public static bool IsDefault => Selected == all[0];
 
+    /// <summary>The picked map belongs to a mission of its own, so there is no map to choose.</summary>
+    public static bool HasOwnMap => ownMaps.Contains(Selected);
+
+    /// <summary>
+    /// A mission was picked on the Mission screen. One with a map of its own selects it; any other goes back to the flood's
+    /// maps, on whichever of them was last picked.
+    /// </summary>
+    public static void SelectForMission(string mapId)
+    {
+        if (!string.IsNullOrEmpty(mapId)) Select(mapId);
+        else if (HasOwnMap) Select(all[0].id);
+    }
+
     public static PlayableMap Find(string id)
     {
         foreach (var m in all) if (m.id == id) return m;
+        foreach (var m in ownMaps) if (m.id == id) return m;
         return null;
     }
 
@@ -76,6 +106,7 @@ public static class MapChoice
     public static PlayableMap ForScene(string sceneName)
     {
         foreach (var m in all) if (m.sceneName == sceneName) return m;
+        foreach (var m in ownMaps) if (m.sceneName == sceneName) return m;
         return null;
     }
 

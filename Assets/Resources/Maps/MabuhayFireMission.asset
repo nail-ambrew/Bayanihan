@@ -1,0 +1,286 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fe8b4c4ac166645688cf003a1ef72207, type: 3}
+  m_Name: MabuhayFireMission
+  m_EditorClassIdentifier: Bayanihan::MissionDefinition
+  title: "Unang Alarma \xB7 First Alarm"
+  briefing: Fire on A. Mapalad Street, Barangay Mabuhay. A three-door paupahan is
+    burning and people are still inside. Set up your water, knock the fire down and
+    bring everyone to the Barangay Hall.
+  setting: "Daytime \xB7 Fire"
+  reports:
+  - The middle unit is alight. A man is down in its kitchen, and a boy is hiding
+    in the back room.
+  - The shacks behind the row burned first. Everybody from them is out.
+  - A service line is sparking over the east door. Only the Radyo can have the power
+    cut.
+  - An LPG tank stands behind the west unit. Cool it with the hose before you go
+    near.
+  - There is a working hydrant across the street, close enough for the truck.
+  timeLimit: 480
+  stormIntensity: 0
+  waterRisePerMinute: 0
+  maxWaterRise: 0
+  rules:
+    drainOpenWater: 0.28
+    drainClinging: 0.2
+    drainTrapped: 0.16
+    drainRooftop: 0.08
+    drainOutdoors: 0.02
+    drainAtHome: 0.02
+    drainFire: 0.1
+    drainBehindDebris: 0.04
+    drainPinned: 0.05
+    drainInSmoke: 0.04
+    drainBurningRoom: 0.06
+    treatedFactor: 0.35
+    kidFactor: 1.5
+    teenFactor: 1
+    adultFactor: 1
+    elderFactor: 1.4
+    injuredFactor: 1.5
+    liveWireFactor: 2
+    heldFactor: 0.5
+    stormExtra: 0.5
+    risingWaterExtra: 0.8
+    redAt: 0.6
+    yellowAt: 0.3
+    kidVulnerability: 0.25
+    elderVulnerability: 0.2
+    injuredVulnerability: 0.2
+    openWaterExposure: 0.1
+    pointsPerResident: 100
+    redMultiplier: 1.5
+    yellowMultiplier: 1.25
+    greenMultiplier: 1
+    lateMultiplier: 0.5
+    householdBonusPerMember: 50
+    cleanRunBonus: 100
+    priorityBonusMax: 100
+  items: 0100000004000000090000000a00000002000000
+  recommended: 0100000004000000090000000a000000
+  itemNotes:
+  - id: 1
+    text: Treats burns and smoke, and steadies the critical.
+  - id: 4
+    text: Has the power cut on a live line, and finds the nearest missing resident.
+  - id: 2
+    text: Spots people from further away. More use at night.
+  onLand: 1
+  quakeStrength: 0
+  aftershockAt: 0
+  aftershockSeconds: 10
+  objectives:
+  - 'Everybody goes to the Barangay Hall: the medical station and registration.'
+  - Fire truck for water, ambulance for the hurt. The hose reaches 25 m from the
+    parked truck.
+  - Left alone, the fire takes the next unit after 2:30.
+  hydrantAt: across the road from the row
+  ridesNote: The short cut to the hall is the footpath west of the row.
+  debrisSign: watch for sparks and listen for a crackle
+  fireStrength: 0.4
+  spreadSeconds: 150
+  carryInArms: 1
+  tips:
+  - 'Bayanihan: when a community lifts together, no one is left behind.'
+  - 'Low and slow: crawl under smoke. The cleaner air is near the floor.'
+  - Water, power, fire, then search.
+  - Never put water on a live line. Pack the Radyo and have the power cut.
+  - 'Park the fire truck by the hydrant and connect it: then the water does not run
+    out.'
+  - Give the nozzle to your partner. They keep the fire down while you go in.
+  - 'Knocked down is not out: a fire you leave flares up again.'
+  - 'Children hide from fire: under beds, behind curtains, in wardrobes.'
+  - Feel a door before you open it. A hot door has fire behind it.
+  - Once you are out, stay out. Nothing in the house is worth going back for.
+  - Treat people in clear air, not in the smoke.
+  - Know two ways out of every room.
+  advice: 'Get out, stay out, call for help. Low and slow: crawl under smoke.'
+  residents:
+  - id: ana
+    displayName: Ana Lopez
+    household: Lopez
+    category: 2
+    characterId: C20
+    situation: 4
+    needs: 0
+    vehicles: 0
+    carriedBy: 
+    overcome: 0
+    startCondition: 1
+    anchor: Anchor_ana
+    call: Ang anak ko! Bimbo is still inside!
+    signs: []
+    answersWithin: 60
+    note: Unhurt. Her boy is still inside
+  - id: bimbo
+    displayName: Bimbo Lopez
+    household: Lopez
+    category: 0
+    characterId: C06
+    situation: 10
+    needs: 64
+    vehicles: 0
+    carriedBy: 
+    overcome: 0
+    startCondition: 1
+    anchor: Anchor_bimbo
+    call: 
+    signs: []
+    answersWithin: 0
+    note: Frightened
+  - id: pacing
+    displayName: Pacing Gonzalez
+    household: Gonzalez
+    category: 4
+    characterId: C26
+    situation: 9
+    needs: 192
+    vehicles: 0
+    carriedBy: 
+    overcome: 0
+    startCondition: 1
+    anchor: Anchor_pacing
+    call: Tulong! The door won't open!
+    signs: []
+    answersWithin: 60
+    note: Door jammed by the heat
+  - id: toto
+    displayName: Toto Gonzalez
+    household: Gonzalez
+    category: 1
+    characterId: C09
+    situation: 4
+    needs: 4
+    vehicles: 0
+    carriedBy: 
+    overcome: 0
+    startCondition: 1
+    anchor: Anchor_toto
+    call: Ate, dito! I burned my hand.
+    signs:
+    - Walks alone
+    - Breathes normally
+    - Talks clearly
+    - Needs help to walk
+    - Breathes normally
+    - Talks clearly
+    - Cannot get up
+    - Breathes too fast
+    - Slow, confused
+    answersWithin: 60
+    note: Minor burn on his hand
+  - id: rico
+    displayName: Rico Aquino
+    household: Aquino
+    category: 2
+    characterId: C13
+    situation: 10
+    needs: 68
+    vehicles: 1
+    carriedBy: 
+    overcome: 1
+    startCondition: 0.45
+    anchor: Anchor_rico
+    call: 
+    signs: []
+    answersWithin: 0
+    note: Overcome by smoke
+  - id: liza
+    displayName: Liza Aquino
+    household: Aquino
+    category: 2
+    characterId: C14
+    situation: 5
+    needs: 32
+    vehicles: 0
+    carriedBy: 
+    overcome: 0
+    startCondition: 1
+    anchor: Anchor_liza
+    call: There's a wire over my door! Natatakot ako!
+    signs: []
+    answersWithin: 60
+    note: Live line over her door
+  - id: celso
+    displayName: Celso Rivera
+    household: Rivera
+    category: 4
+    characterId: C27
+    situation: 9
+    needs: 64
+    vehicles: 2
+    carriedBy: 
+    overcome: 0
+    startCondition: 1
+    anchor: Anchor_celso
+    call: Dito sa likod! The tank is hissing!
+    signs: []
+    answersWithin: 60
+    note: Walks with a cane
+  - id: joan
+    displayName: Joan Rivera
+    household: Rivera
+    category: 2
+    characterId: C18
+    situation: 5
+    needs: 0
+    vehicles: 2
+    carriedBy: 
+    overcome: 0
+    startCondition: 1
+    anchor: Anchor_joan
+    call: Ang init ng pader! My wall is burning hot!
+    signs: []
+    answersWithin: 60
+    note: Her store's wall is heating up
+  - id: jomar
+    displayName: Jomar Salazar
+    household: Salazar
+    category: 1
+    characterId: C07
+    situation: 4
+    needs: 4
+    vehicles: 1
+    carriedBy: 
+    overcome: 0
+    startCondition: 0.8
+    anchor: Anchor_jomar
+    call: I'm fine... I just can't... stop coughing.
+    signs:
+    - Walks alone
+    - Breathes normally
+    - Answers clearly
+    - Dizzy, needs help
+    - Breathes normally
+    - Answers clearly
+    - Cannot get up
+    - Breathes too fast
+    - Slow, confused
+    answersWithin: 60
+    note: Breathed smoke
+  - id: lyka
+    displayName: Lyka Salazar
+    household: Salazar
+    category: 0
+    characterId: C01
+    situation: 4
+    needs: 0
+    vehicles: 0
+    carriedBy: 
+    overcome: 0
+    startCondition: 1
+    anchor: Anchor_lyka
+    call: Kuya Jomar! Nasaan kayo?
+    signs: []
+    answersWithin: 60
+    note: Lost her family in the smoke

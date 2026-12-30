@@ -124,6 +124,7 @@ public static class CutsceneAudio
     /// <summary>Sets the mixer's group levels from the Settings sliders.</summary>
     public static void ApplyVolumes()
     {
+        if (!Application.isPlaying) return;     // the mixer is an asset: the Editor's copy stays as it was made
         var m = CutsceneAssets.Current.mixer;
         if (m == null) return;
         m.SetFloat(MusicParam, ToDecibels(GameSettings.MusicVolume));

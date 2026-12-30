@@ -96,6 +96,11 @@ public class LoadingScreen : MonoBehaviour
         UiKit.Logo(safe, UiKit.TopLeft, new Vector2(14, -10));
         UiKit.Version(safe);
 
+        // White words over a pale street: a dark card behind the tip, the bar and the percentage.
+        var shade = UiKit.Panel("Shade", safe, UiTheme.Fade(UiTheme.Ink, 0.75f), UiTheme.RadiusCard);
+        shade.raycastTarget = false;
+        UiKit.Place(shade.rectTransform, UiKit.Bottom, new Vector2(0, 24), new Vector2(684, 72));
+
         var tipText = UiKit.Label("Tip", safe, tip, UiTheme.BodySize + 1, UiTheme.White, TextAnchor.LowerCenter, heading: true);
         UiKit.Place(tipText.rectTransform, UiKit.Bottom, new Vector2(0, 62), new Vector2(620, 28));
         tipText.TextShadow(new Color(0, 0, 0, 0.6f));
@@ -135,9 +140,19 @@ public static class LoadingTips
         "Slow down to come alongside. Nobody can be pulled aboard from a speeding boat.",
         "A live wire in the water stops your engine. Pack the Radio and call for the power to be cut.",
         "People on roofs and behind debris need a line. Throw the Floatie or the Rope.",
-        "Nobody is safe until their name is written at the evacuation centre.",
+        "Nobody is safe until their name is written at the evacuation center.",
         "Without the Rope packed, a swimmer has no tether back to the boat."
     };
+
+    /// <summary>The picked mission's own tips, or these if it has none.</summary>
+    static string[] Fitting
+    {
+        get
+        {
+            var mission = MissionDefinition.Current;
+            return mission.tips != null && mission.tips.Length > 0 ? mission.tips : All;
+        }
+    }
 
     static int last = -1;
 
@@ -147,9 +162,10 @@ public static class LoadingTips
     /// <summary>A tip, never the same one twice in a row.</summary>
     public static string Next()
     {
-        int i = Random.Range(0, All.Length);
-        if (All.Length > 1 && i == last) i = (i + 1) % All.Length;
+        var tips = Fitting;
+        int i = Random.Range(0, tips.Length);
+        if (tips.Length > 1 && i == last) i = (i + 1) % tips.Length;
         last = i;
-        return All[i];
+        return tips[i];
     }
 }

@@ -15,7 +15,11 @@ public class FloatOnWater : MonoBehaviour
     Quaternion baseRotation;
     bool captured;
 
-    void Start() => phase = Random.value * 10f;
+    void Start()
+    {
+        phase = Random.value * 10f;
+        if (CharacterRig.FindDeep(transform, BoatHull.DeckName) != null) gameObject.AddComponent<BoatHull>();
+    }
 
     void LateUpdate()
     {

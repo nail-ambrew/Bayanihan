@@ -22,6 +22,8 @@ public class IntroPropMotion : MonoBehaviour
     public Vector3 tiltAxis = Vector3.forward;
     public float tiltDegrees = 38f;
     public float sinkMetres = 1.6f;
+    [Tooltip("It goes over on an edge this far out from its middle, as something on wheels does (metres). 0 = about its own middle.")]
+    public float edgeMetres;
     public float seconds = 3.2f;
 
     Vector3 startPosition;
@@ -68,8 +70,11 @@ public class IntroPropMotion : MonoBehaviour
             float k = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(t / seconds));
             // A last shudder as it goes, so it does not just slide.
             float shudder = Mathf.Sin(t * 22f) * (1f - k) * 1.5f * Mathf.Clamp01(t * 2f);
-            transform.rotation = Quaternion.AngleAxis(tiltDegrees * k + shudder, tiltAxis) * startRotation;
-            transform.position = startPosition + Vector3.down * (sinkMetres * k);
+            var tilt = Quaternion.AngleAxis(tiltDegrees * k + shudder, tiltAxis);
+            // The side that goes down when it turns about the axis.
+            Vector3 edge = Vector3.Cross(tiltAxis, Vector3.up).normalized * edgeMetres;
+            transform.rotation = tilt * startRotation;
+            transform.position = startPosition + edge - tilt * edge + Vector3.down * (sinkMetres * k);
             if (t >= seconds) Playing = false;
         }
         else if (mode == Mode.Fall)

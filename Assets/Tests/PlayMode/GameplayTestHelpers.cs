@@ -17,6 +17,7 @@ public static class GameplayTestHelpers
     {
         Application.runInBackground = true;     // keep simulating if the Editor is not the front window
         Time.timeScale = 1f;
+        TouchInput.Reset();                     // a test that failed with a button held must not hold it in the next
         // These tests begin with the rescuer in the water beside the boat (the game starts them at the helm; see
         // StartsAboardTests). Board() puts them aboard when a test needs it.
         PlayerRescuer.StartAboardOverride = false;
@@ -34,11 +35,16 @@ public static class GameplayTestHelpers
     /// <summary>Waits for something to become true, in real time, and fails the test rather than hanging if it never does.</summary>
     public static IEnumerator WaitUntil(Func<bool> condition, float timeoutSeconds, string what)
     {
-        float end = Time.realtimeSinceStartup + timeoutSeconds;
+        float end = Time.realtimeSinceStartup + timeoutSeconds, game = Time.time, longest = 0f;
+        int frames = Time.frameCount;
         while (!condition())
         {
-            if (Time.realtimeSinceStartup > end) Assert.Fail("Timed out after " + timeoutSeconds + " s waiting for " + what);
+            // How the time went tells a game that is stuck from an Editor that stood still.
+            if (Time.realtimeSinceStartup > end)
+                Assert.Fail("Timed out after " + timeoutSeconds + " s waiting for " + what + " (" + (Time.time - game).ToString("F1") + " s of game time, " +
+                            (Time.frameCount - frames) + " frames, the longest " + longest.ToString("F1") + " s)");
             yield return null;
+            longest = Mathf.Max(longest, Time.unscaledDeltaTime);
         }
     }
 
@@ -81,6 +87,19 @@ public static class GameplayTestHelpers
         Vector3 hall = evac.GetComponent<Collider>().bounds.center;
         hall.y = boat.transform.position.y;
         Teleport(boat, hall, Vector3.left);
+    }
+
+    /// <summary>
+    /// The whole drop-off as the player does it, with them at the helm: alongside the hall, then RESCUE held until the last of them
+    /// has been helped off the boat.
+    /// </summary>
+    public static IEnumerator DropOffAtTheHall(SimpleBoat boat)
+    {
+        ArriveAtTheHall(boat);
+        yield return WaitUntil(() => boat.Berth != null, 5f, "the boat to be alongside the hall");
+        TouchInput.Press(TouchAction.Interact);
+        yield return WaitUntil(() => boat.Passengers == 0, 15f, "everybody to be helped off");
+        TouchInput.Release(TouchAction.Interact);
     }
 
     /// <summary>Winds the mission clock to this many seconds left.</summary>

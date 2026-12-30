@@ -8,7 +8,7 @@ using UnityEngine;
 ///   move forward to the bow as lookout, and go back when the player leaves.
 /// - Every rescued resident is seated in the next free seat - the same character that was in the water, at the
 ///   same size - and is given a life vest.
-/// - When the boat unloads at the evacuation centre they stand up and step ashore one after another.
+/// - At the evacuation centre the player helps them off one at a time: they stand up, wade to the porch and join the line.
 /// Added to the boat automatically by SimpleBoat. Select the boat to see the seat positions as cyan/orange gizmos.
 /// </summary>
 [RequireComponent(typeof(SimpleBoat))]
@@ -45,7 +45,7 @@ public class BoatPassengers : MonoBehaviour
     [Range(0f, 110f)] public float thighBend = 85f;
     [Tooltip("How far the knees bend back down from the thigh. 90 = shins vertical.")]
     [Range(0f, 110f)] public float shinBend = 80f;
-    [Tooltip("How high the hips sit above the seat point, in the character's own units.")]
+    [Tooltip("How high the hips sit above the seat point, for somebody 1.7 m tall. The others in proportion.")]
     public float seatHipHeight = 0.09f;
 
     [Header("Tiller")]
@@ -59,9 +59,12 @@ public class BoatPassengers : MonoBehaviour
     public Color vestColor = new Color(1f, 0.42f, 0.05f);
 
     [Header("Unloading")]
+    [Tooltip("Seconds it takes to step off the boat, before the walk to the porch.")]
     public float unloadDuration = 0.8f;
-    [Tooltip("Seconds between one evacuee stepping off and the next.")]
-    public float unloadStagger = 0.35f;
+    [Tooltip("How fast they wade from the boat to the porch (m/s).")]
+    public float wadeSpeed = 2f;
+    [Tooltip("Where the player stands to help somebody off, above the boat's origin: the deck, not the tubes (metres).")]
+    public float deckHeight = 0.3f;
     [Tooltip("Raise/lower where evacuees land on the evacuation centre.")]
     public float landingYOffset = 0f;
 
@@ -153,6 +156,7 @@ public class BoatPassengers : MonoBehaviour
         driver = MakeRider(anim);
         var t = anim.transform;
         t.localPosition = Vector3.zero;                     // the player object itself is already at the helm
+        anim.SeatedTurn = LegsInboard;
         Sit(driver);
         SetTiller(driver, true);
     }
@@ -162,6 +166,13 @@ public class BoatPassengers : MonoBehaviour
     {
         if (driver == null) return;
         driver.Stand();
+        if (driver.anim != null) driver.anim.Overlays &= ~PoseOverlay.HoldOn;
+        if (driver.Root != null && driverAway)      // they were helping somebody off
+        {
+            driver.Root.localPosition = Vector3.zero;
+            driver.Root.localRotation = helmFacing;
+        }
+        driverAway = false;
         driver = null;
     }
 
@@ -360,6 +371,7 @@ public class BoatPassengers : MonoBehaviour
         Vector3 local = crew[Mathf.Clamp(crewSpot, 0, crew.Length - 1)];
         t.localPosition = local;
         t.localRotation = SeatFacing(local, crewSpot == 0, r.anim.ForwardSign());
+        r.anim.SeatedTurn = crewSpot == 0 ? LegsInboard : 0f;
         r.Stand();
         if (sit && sitPassengers) Sit(r);
     }
@@ -372,6 +384,15 @@ public class BoatPassengers : MonoBehaviour
         r.anim.HandTarget = holding ? tillerGrip : null;
         r.anim.Refresh();
     }
+
+    /// <summary>How far the helmsman's legs turn (degrees): they face the bow, but the tube they sit on is where their feet would be.</summary>
+    float LegsInboard => faceInboard ? -50f * TubeOf(DriverSeatLocalPosition) : 0f;
+
+    /// <summary>
+    /// How much nearer to the tiller the helmsman's body sits than the helm spot (metres): inboard, and towards the bow. This way
+    /// the hand keeps the grip as the motor swings, and the tiller does not go into the hip when it swings towards them.
+    /// </summary>
+    static readonly Vector2 NearerTheTiller = new Vector2(0.12f, 0.06f);
 
     /// <summary>
     /// Sits somebody down: the seated overlay bends the legs after every clip sample (so the upper body keeps
@@ -393,7 +414,12 @@ public class BoatPassengers : MonoBehaviour
         {
             r.body.localPosition = r.standingLocalPos;
             Vector3 hipsLocal = anim.transform.InverseTransformPoint(hips.position);
-            r.body.localPosition += Vector3.down * (hipsLocal.y - seatHipHeight);
+            r.body.localPosition += Vector3.down * (hipsLocal.y - seatHipHeight * CharacterPoses.Size(anim));
+            if (anim.SeatedTurn != 0f && tillerGrip != null)        // only at the helm do the legs turn
+            {
+                Vector3 inboard = Vector3.Cross(Vector3.up, boat.LocalBow) * -TubeOf(DriverSeatLocalPosition);
+                r.body.position += transform.TransformDirection(inboard * NearerTheTiller.x + boat.LocalBow * NearerTheTiller.y);
+            }
         }
         r.seated = true;
     }
@@ -466,15 +492,12 @@ public class BoatPassengers : MonoBehaviour
     /// Takes over a character that has just been hauled aboard (see Survivor.BoardBoat) and sits them down in the
     /// seat that was held for them.
     /// </summary>
-    /// <param name="boardingEpoch">The boat's BoardingEpoch when this person was picked up. If the boat has
-    /// unloaded since (they were still coming over the side), they belong on shore, not on an emptied deck.</param>
-    public void SeatExisting(CharacterAnimator anim, int seat, int boardingEpoch, Survivor who = null)
+    public void SeatExisting(CharacterAnimator anim, int seat, Survivor who = null)
     {
-        bool stale = boat != null && boardingEpoch != boat.BoardingEpoch;
-        if (!stale) reservedSeats.Remove(seat);         // an unload has already let go of every seat held before it
+        reservedSeats.Remove(seat);
         if (anim == null) return;
 
-        if (!enabled || stale)
+        if (!enabled)
         {
             Destroy(anim.gameObject);
             return;
@@ -497,10 +520,9 @@ public class BoatPassengers : MonoBehaviour
 
     /// <summary>Called when a resident is counted aboard without a character of their own to bring.</summary>
     /// <param name="entry">Who they are, so the same person appears on the boat.</param>
-    public void AddPassenger(CharacterEntry entry, int boardingEpoch, Survivor who = null)
+    public void AddPassenger(CharacterEntry entry, Survivor who = null)
     {
         if (!enabled) return;
-        if (boat != null && boardingEpoch != boat.BoardingEpoch) return;
 
         int cap = boat != null ? Mathf.Max(1, boat.capacity) : seats.Length;
         if (riders.Count + reservedSeats.Count >= cap)
@@ -516,24 +538,17 @@ public class BoatPassengers : MonoBehaviour
 
         var anim = CharacterRig.Spawn(entry, transform, CharacterPose.Idle);
         if (anim == null) return;
-        SeatExisting(anim, ReserveSeat(), boardingEpoch, who);   // no hop to show: straight into a seat
+        SeatExisting(anim, ReserveSeat(), who);   // no hop to show: straight into a seat
     }
 
     /// <summary>
-    /// A blocky orange life vest over the chest. Nobody rides a rescue boat without one, and it also makes the
+    /// An orange life vest round the chest. Nobody rides a rescue boat without one, and it also makes the
     /// people who have been rescued easy to tell from the people who have not.
     /// </summary>
     void PutOnVest(CharacterAnimator anim)
     {
         var chest = anim.Bone("Chest");
-        var spine = anim.Bone("Spine");
-        var armL = anim.Bone("UpperArmL");
-        var armR = anim.Bone("UpperArmR");
         if (chest == null || chest.Find("LifeVest") != null) return;
-
-        // Sized from this person's own skeleton, so it fits a child as well as an adult.
-        float width = armL != null && armR != null ? Vector3.Distance(armL.position, armR.position) * 0.95f : 0.38f;
-        float height = spine != null ? Vector3.Distance(spine.position, chest.position) * 2.1f : 0.32f;
 
         if (vestMaterial == null)
         {
@@ -543,18 +558,10 @@ public class BoatPassengers : MonoBehaviour
         }
         vestMaterial.color = vestColor;
 
-        var vest = GameObject.CreatePrimitive(PrimitiveType.Cube);
-        vest.name = "LifeVest";
-        Destroy(vest.GetComponent<Collider>());
-        vest.GetComponent<MeshRenderer>().sharedMaterial = vestMaterial;
-
-        var t = vest.transform;
-        t.SetParent(chest, false);
-        t.localPosition = new Vector3(0f, 0.02f, 0f);
-        t.localRotation = Quaternion.identity;
-        Vector3 scale = chest.lossyScale;
-        t.localScale = new Vector3(width / Mathf.Max(scale.x, 0.001f), height / Mathf.Max(scale.y, 0.001f),
-                                   width * 0.72f / Mathf.Max(scale.z, 0.001f));
+        var vest = new GameObject("LifeVest");
+        vest.transform.SetParent(chest, false);
+        vest.AddComponent<MeshFilter>().sharedMesh = LifeVest.For(anim.Entry, anim.ForwardSign());
+        vest.AddComponent<MeshRenderer>().sharedMaterial = vestMaterial;
     }
 
     // ------------------------------------------------------------------ unloading
@@ -563,49 +570,106 @@ public class BoatPassengers : MonoBehaviour
     /// <summary>True while anybody is still on their way ashore. The mission report waits for this to be over.</summary>
     public bool IsUnloading => unloading > 0;
 
+    /// <summary>The person who would be helped off next (the first one brought aboard), or null if nobody is in a seat.</summary>
+    public Transform NextAshore => riders.Count > 0 ? riders[0].Root : null;
+    /// <summary>Who that is. Null as well for somebody who was not a resident of the mission.</summary>
+    public Survivor NextAshoreIs => riders.Count > 0 ? riders[0].who : null;
+
+    Rider helped;                   // being helped up right now
+    bool driverAway;                // the player's character has left the tiller to do it
+    Quaternion helmFacing;
+
     /// <summary>
-    /// Called by SimpleBoat.DropOffAll. Everyone stands up and steps ashore, one after another.
+    /// Called every frame by the boat. While the player is helping, the next person gets to their feet and the player's
+    /// character goes and gives them both hands. When they stop, the person sits down again and the player goes back to the tiller.
     /// </summary>
-    /// <param name="residents">Filled with the residents who are getting off (those rescued from the water).</param>
-    /// <param name="onLanded">Called for each of them, with the character they are, once they are standing ashore.</param>
-    public void UnloadAll(Collider destination, List<Survivor> residents = null, System.Action<Survivor, Transform> onLanded = null)
+    public void Help(bool helping)
     {
-        for (int i = 0; i < riders.Count; i++)
+        var next = helping && riders.Count > 0 ? riders[0] : null;
+        if (next != helped)
         {
-            if (riders[i].who != null && residents != null) residents.Add(riders[i].who);
-            StartCoroutine(StepAshore(riders[i], destination, i * unloadStagger, onLanded));
+            if (helped != null && riders.Contains(helped)) Sit(helped);
+            helped = next;
+            if (next != null) next.Stand();
         }
-        riders.Clear();
-        reservedSeats.Clear();
+        if (driver == null || driver.Root == null || (helped == null && !driverAway)) return;
+
+        var t = driver.Root;
+        if (!driverAway)
+        {
+            driverAway = true;
+            helmFacing = t.localRotation;
+            SetTiller(driver, false);
+            driver.Stand();
+        }
+
+        // Beside them, in the middle of the boat; or back at the helm, which is where the player object itself is.
+        Vector3 to = Vector3.zero, face = Vector3.zero;
+        if (helped != null)
+        {
+            Vector3 seat = helped.Root.localPosition;
+            // Half a metre nearer the helm than they are, so that the two are seen side by side from across the boat.
+            float helm = transform.InverseTransformPoint(t.parent.position).z;
+            to = t.parent.InverseTransformPoint(transform.TransformPoint(new Vector3(seat.x * 0.2f, deckHeight, Mathf.MoveTowards(seat.z, helm, 0.5f))));
+            face = helped.Root.position - t.position;
+        }
+        t.localPosition = Vector3.MoveTowards(t.localPosition, to, 4f * Time.deltaTime);
+        bool there = (t.localPosition - to).sqrMagnitude < 0.01f;
+
+        if (helped == null)
+        {
+            driver.anim.Overlays &= ~PoseOverlay.HoldOn;
+            if (!there) return;
+            driverAway = false;
+            t.localPosition = Vector3.zero;
+            t.localRotation = helmFacing;
+            Sit(driver);
+            SetTiller(driver, true);
+            return;
+        }
+
+        face.y = 0f;
+        if (face.sqrMagnitude > 0.01f)
+            t.rotation = Quaternion.Slerp(t.rotation, Quaternion.LookRotation(face * driver.anim.ForwardSign()), 1f - Mathf.Exp(-12f * Time.deltaTime));
+        if (!there) return;
+        Vector3 hands = helped.Root.position - face.normalized * 0.25f + Vector3.up * 0.95f;
+        Vector3 across = Vector3.Cross(Vector3.up, face.normalized) * 0.16f;
+        driver.anim.RightHandPoint = hands + across;
+        driver.anim.LeftHandPoint = hands - across;
+        driver.anim.Overlays |= PoseOverlay.HoldOn;
     }
 
-    IEnumerator StepAshore(Rider r, Collider dest, float wait, System.Action<Survivor, Transform> onLanded)
+    /// <summary>The next person steps off the boat and makes for the hall's porch, where they join the line. Returns who it is.</summary>
+    public Survivor StepOff(EvacuationCenter hall)
+    {
+        var r = riders[0];
+        riders.RemoveAt(0);
+        StartCoroutine(StepAshore(r, hall));
+        return r.who;
+    }
+
+    IEnumerator StepAshore(Rider r, EvacuationCenter hall)
     {
         unloading++;
-        try { yield return StartCoroutine(Disembark(r, dest, wait)); }
+        try { yield return StartCoroutine(Disembark(r, hall.RandomLandingPoint(landingYOffset))); }
         finally
         {
             // Landed (or lost on the way): either way, the desk is told so it is not left waiting for somebody.
-            if (r.who != null && onLanded != null) onLanded(r.who, r.Root);
+            if (r.who != null) hall.JoinTheLine(r.who, r.Root);
             unloading--;
         }
     }
 
-    IEnumerator Disembark(Rider r, Collider dest, float wait)
+    IEnumerator Disembark(Rider r, Vector3 end)
     {
-        if (wait > 0f) yield return new WaitForSeconds(wait);
-
         Transform c = r.Root;
         if (c == null) yield break;
 
-        // stand up again, and get moving
         r.Stand();
         r.anim?.Play(CharacterPose.Walk);
-
         c.SetParent(null, true);
 
         Vector3 start = c.position;
-        Vector3 end = LandingPoint(dest);
         Vector3 heading = end - start;
         heading.y = 0f;
         Quaternion startRotation = Quaternion.Euler(0f, c.eulerAngles.y, 0f);
@@ -613,39 +677,32 @@ public class BoatPassengers : MonoBehaviour
             ? Quaternion.LookRotation(heading * r.anim.ForwardSign())
             : startRotation;
 
-        float dur = unloadDuration + heading.magnitude * 0.12f;
-        float t = 0f;
-
-        while (t < 1f)
+        // Over the tube, through the water between the boat and the porch, and up onto it. A short gap is a single step.
+        float far = heading.magnitude;
+        float over = far > 0.01f ? Mathf.Clamp01(1.2f / far) : 1f, up = Mathf.Clamp01(1f - 0.8f / Mathf.Max(far, 0.01f));
+        float dur = unloadDuration + far / Mathf.Max(wadeSpeed, 0.1f);
+        for (float t = 0f; t < 1f; t += Time.deltaTime / dur)
         {
-            t += Time.deltaTime / dur;
-            float k = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(t));
-            Vector3 p = Vector3.Lerp(start, end, k);
-            p.y += Mathf.Sin(k * Mathf.PI) * 0.35f;         // a step up and over the tube, not a leap
-            c.SetPositionAndRotation(p, Quaternion.Slerp(startRotation, walkRotation, Mathf.Clamp01(t * 3f)));
+            if (c == null) yield break;
+            Vector3 p = Vector3.Lerp(start, end, t);
+            if (over < up)
+            {
+                float wade = Mathf.Min(start.y, end.y);
+                if (WaterSurface.Instance != null) wade = Mathf.Min(wade, WaterSurface.Instance.GetHeight(p) - WadeDepth);
+                p.y = t < over ? Mathf.Lerp(start.y, wade, Mathf.SmoothStep(0f, 1f, t / over)) + Mathf.Sin(t / over * Mathf.PI) * 0.3f
+                    : t > up   ? Mathf.Lerp(wade, end.y, Mathf.SmoothStep(0f, 1f, (t - up) / (1f - up)))
+                    : wade;
+            }
+            else p.y += Mathf.Sin(t * Mathf.PI) * 0.35f;
+            c.SetPositionAndRotation(p, Quaternion.Slerp(startRotation, walkRotation, Mathf.Clamp01(t * 4f)));
             yield return null;
         }
-        c.position = end;
-        r.anim?.Play(CharacterPose.Idle);   // safe and sound
+        c.SetPositionAndRotation(end, walkRotation);
+        r.anim?.Play(CharacterPose.Idle);
     }
 
-    Vector3 LandingPoint(Collider dest)
-    {
-        if (dest == null)
-            return transform.position + new Vector3(Random.Range(-4f, 4f), 0f, Random.Range(-4f, 4f));
-
-        // An evacuation centre knows where its own landing is (a porch, a dock) better than its trigger box does.
-        var centre = dest.GetComponent<EvacuationCenter>();
-        if (centre != null) return centre.RandomLandingPoint(landingYOffset);
-
-        Bounds b = dest.bounds;
-        float mx = Mathf.Min(0.6f, b.extents.x * 0.5f);
-        float mz = Mathf.Min(0.6f, b.extents.z * 0.5f);
-        return new Vector3(
-            Random.Range(b.min.x + mx, b.max.x - mx),
-            b.max.y + landingYOffset,
-            Random.Range(b.min.z + mz, b.max.z - mz));
-    }
+    /// <summary>How deep they are in the water on the way to the porch: to the thighs, so a child's head is well clear (metres).</summary>
+    const float WadeDepth = 0.55f;
 
     // ------------------------------------------------------------------ gizmos
     void OnDrawGizmosSelected()

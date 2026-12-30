@@ -179,8 +179,7 @@ public static class FoliageImporter
             m.SetColor("_BaseColor", c);
             m.SetFloat("_Smoothness", 0.1f);
             m.SetFloat("_Metallic", 0f);
-            m.enableInstancing = true;
-            EditorUtility.SetDirty(m);
+            LookBuilder.Dress(m);
             result[kv.Key] = m;
         }
         return result;

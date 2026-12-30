@@ -36,7 +36,7 @@ public class IntroCutscene : MonoBehaviour
     [Tooltip("The cutscene's own look: depth of field, film grain, chromatic aberration, a stronger vignette.")]
     public Volume look;
     [Tooltip("The story's cast: one child object per place a character stands in the story (HomeAll, RoofBen, WaterJoy, Hall...), " +
-             "each holding CharacterSpots. Cast_Show_<name> / Cast_Hide_<name> cues show and hide them, so the actors can be in " +
+             "each holding CharacterSpots. Cast_Show_<name> / Cast_Hide_<name> cues on the Timeline say when each is there, so the actors can be in " +
              "different places from one shot to the next without anybody walking across the map.")]
     public Transform castRoot;
     [Tooltip("The photo that slips out of Lola Nena's hands (Cue_PhotoDrop).")]
@@ -65,9 +65,11 @@ public class IntroCutscene : MonoBehaviour
         new List<(CinemachineCamera, CinemachineVirtualCameraBase.StandbyUpdateMode)>();
     float camerasFoundAt = -1f;
     TyphoonWeather weather;
-    float stormBefore, rainScaleBefore;
+    float stormBefore, rainScaleBefore, rainVolumeBefore, windVolumeBefore;
+    const float RainUnder = 0.12f, WindUnder = 0.10f;       // the film has its own rain and wind: the map's stay under the voices
     bool lightningBefore;
     readonly List<(Rigidbody body, bool kinematic, Vector3 pos, Quaternion rot)> held = new List<(Rigidbody, bool, Vector3, Quaternion)>();
+    readonly List<DebrisField> drifting = new List<DebrisField>();
     SimpleBoat boat;
     Vector3 boatPos;
     Quaternion boatRot;
@@ -100,6 +102,7 @@ public class IntroCutscene : MonoBehaviour
         if (cues != null) cues.Cue += OnCue;
 
         manager.Finished += OnFinished;
+        CutsceneHold.Begin();                   // its limit counts from here: on a slow phone, loading would use up what the film needs
         manager.Play();
         Started = true;
         ScreenFade.In(0.6f);
@@ -157,7 +160,10 @@ public class IntroCutscene : MonoBehaviour
     /// <summary>The camera the mission will be seen through when the intro hands over.</summary>
     public CinemachineCamera GameplayCamera => gameplayCamera;
 
-    /// <summary>The boat and the residents keep their starting places while the water comes up under them.</summary>
+    /// <summary>
+    /// The boat and the residents keep their starting places while the water comes up under them, and the mission's floating
+    /// wreckage is put away: the film starts before the flood, on the street it would be lying in.
+    /// </summary>
     void Hold()
     {
         foreach (var body in FindObjectsByType<Rigidbody>(FindObjectsSortMode.None))
@@ -169,6 +175,12 @@ public class IntroCutscene : MonoBehaviour
             held.Add((body, body.isKinematic, body.position, body.rotation));
             body.isKinematic = true;
         }
+        foreach (var field in FindObjectsByType<DebrisField>(FindObjectsSortMode.None))
+        {
+            if (field.gameObject.scene == gameObject.scene) continue;
+            drifting.Add(field);
+            field.gameObject.SetActive(false);
+        }
         if (boat != null) { boatPos = boat.transform.position; boatRot = boat.transform.rotation; }
         if (weather != null)
         {
@@ -176,6 +188,10 @@ public class IntroCutscene : MonoBehaviour
             lightningBefore = weather.autoLightning;
             rainScaleBefore = weather.rainRateScale;
             weather.autoLightning = false;
+            rainVolumeBefore = weather.rainVolume;
+            windVolumeBefore = weather.windVolume;
+            weather.rainVolume = RainUnder;
+            weather.windVolume = WindUnder;
         }
     }
 
@@ -210,6 +226,9 @@ public class IntroCutscene : MonoBehaviour
         }
     }
 
+    // The Timeline's Cast_ cues, in order: who is where, from when.
+    readonly List<(double at, string group, bool show)> places = new List<(double, string, bool)>();
+
     /// <summary>
     /// Every actor is made while the screen is still black (so no shot has a hitch when somebody first appears), then each
     /// group is hidden until its Cast_Show cue.
@@ -223,14 +242,31 @@ public class IntroCutscene : MonoBehaviour
             foreach (var spot in group.GetComponentsInChildren<CharacterSpot>(true)) spot.Spawn();
             group.gameObject.SetActive(false);
         }
+        if (!(director.playableAsset is TimelineAsset timeline) || timeline.markerTrack == null) return;
+        const string shows = "Cast_Show_", hides = "Cast_Hide_";
+        foreach (var marker in timeline.markerTrack.GetMarkers())
+        {
+            if (!(marker is SignalEmitter e) || e.asset == null) continue;
+            string cue = e.asset.name;
+            if (cue.StartsWith(shows)) places.Add((e.time, cue.Substring(shows.Length), true));
+            else if (cue.StartsWith(hides)) places.Add((e.time, cue.Substring(hides.Length), false));
+        }
+        places.Sort((a, b) => a.at.CompareTo(b.at));
     }
 
-    /// <summary>Shows or hides one of the cast's places (by the child object's name).</summary>
-    public void SetCast(string group, bool show)
+    /// <summary>
+    /// Everybody where the story has them at this time. Read off the Timeline and not acted on as the cues go by, so the right people are
+    /// there after a jump in time as well.
+    /// </summary>
+    void PlaceCast(double t)
     {
         if (castRoot == null) return;
-        var g = castRoot.Find(group);
-        if (g != null) g.gameObject.SetActive(show);
+        foreach (Transform group in castRoot)
+        {
+            bool here = false;
+            foreach (var p in places) if (p.at <= t && p.group == group.name) here = p.show;
+            if (group.gameObject.activeSelf != here) group.gameObject.SetActive(here);
+        }
     }
 
     /// <summary>Is this cast group on screen now (for tests)?</summary>
@@ -267,8 +303,6 @@ public class IntroCutscene : MonoBehaviour
     {
         if (cue.StartsWith("Beat_") && int.TryParse(cue.Substring(5), out int b)) { Beat = b; BeatsSeen.Add(b); }
         var a = CutsceneAssets.Current;
-        if (cue.StartsWith("Cast_Show_")) { SetCast(cue.Substring("Cast_Show_".Length), true); return; }
-        if (cue.StartsWith("Cast_Hide_")) { SetCast(cue.Substring("Cast_Hide_".Length), false); return; }
         switch (cue)
         {
             case "Cue_Debris": if (debris != null) debris.Release(); break;
@@ -315,6 +349,7 @@ public class IntroCutscene : MonoBehaviour
         // The mission's own residents wait out the film, unseen: the story's cast stand in for them, and they appear at the
         // hand-over exactly where the cast ended (Nena on her roof, Ben at his post, Joy adrift).
         ShowResidents(false);
+        PlaceCast(t);
         if (powerOutAt >= 0f)
         {
             float k = Mathf.Clamp01((Time.unscaledTime - powerOutAt) / 0.7f);
@@ -342,7 +377,11 @@ public class IntroCutscene : MonoBehaviour
         float toEnd = (float)(length - t);
         float handover = Mathf.Clamp01(1f - toEnd / Mathf.Max(0.01f, lookFadeSeconds));
         if (weather != null)
+        {
             weather.rainRateScale = Mathf.Lerp(quality.rainRate / Mathf.Max(1f, weather.rainMaxRate), rainScaleBefore, handover);
+            weather.rainVolume = Mathf.Lerp(RainUnder, rainVolumeBefore, handover);
+            weather.windVolume = Mathf.Lerp(WindUnder, windVolumeBefore, handover);
+        }
         if (look != null) look.weight = 1f - handover;
         InstancedFoliage.DistanceScale = Mathf.Lerp(quality.foliageDistance, 1f, handover);
 
@@ -366,7 +405,7 @@ public class IntroCutscene : MonoBehaviour
         {
             weather.SnapIntensity(stormBefore);
             weather.autoLightning = lightningBefore;
-            weather.rainRateScale = rainScaleBefore;
+            WeatherAsBefore();
         }
         InstancedFoliage.DistanceScale = 1f;
         FloodLevel.Set(0f);
@@ -378,6 +417,7 @@ public class IntroCutscene : MonoBehaviour
             if (!h.kinematic) { h.body.linearVelocity = Vector3.zero; h.body.angularVelocity = Vector3.zero; }
         }
         if (boat != null) boat.transform.SetPositionAndRotation(boatPos, boatRot);
+        foreach (var field in drifting) if (field != null) field.gameObject.SetActive(true);
         if (debris != null) debris.Clear();
         if (siren != null) siren.SetOn(false);
         RestoreLights();
@@ -405,17 +445,25 @@ public class IntroCutscene : MonoBehaviour
         SceneManager.UnloadSceneAsync(scene);
     }
 
+    void WeatherAsBefore()
+    {
+        weather.rainRateScale = rainScaleBefore;
+        weather.rainVolume = rainVolumeBefore;
+        weather.windVolume = windVolumeBefore;
+    }
+
     void OnDestroy()
     {
         if (Current == this) Current = null;
         if (lookProfile != null) Destroy(lookProfile);
-        if (!Ended && Started)
-        {
-            InstancedFoliage.DistanceScale = 1f;
-            // Unloaded mid-way (a test, the editor): never leave the mission held.
-            FloodLevel.Set(0f);
-            CutsceneHold.Release();
-        }
+        if (Ended) return;
+        // Unloaded mid-way, or before it began (a test, the editor): never leave the mission held.
+        CutsceneHold.Release();
+        if (!Started) return;
+        if (weather != null) WeatherAsBefore();
+        InstancedFoliage.DistanceScale = 1f;
+        FloodLevel.Set(0f);
+        foreach (var field in drifting) if (field != null) field.gameObject.SetActive(true);
     }
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]

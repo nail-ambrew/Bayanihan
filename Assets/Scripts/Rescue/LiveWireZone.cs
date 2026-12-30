@@ -26,6 +26,9 @@ public class LiveWireZone : MonoBehaviour
     [Tooltip("Where the cable comes from: a pole top, say. Empty = it hangs from 9 m above this object.")]
     public Transform cableFrom;
 
+    [Tooltip("It lies on dry ground, after an earthquake: whoever steps near it is thrown clear, and a vehicle that touches it is marked.")]
+    public bool onLand;
+
     [Header("Shock")]
     [Tooltip("How long the boat's engine stays cut out after a shock (seconds).")]
     public float boatStallSeconds = 3f;
@@ -51,7 +54,9 @@ public class LiveWireZone : MonoBehaviour
 
     // what is on show
     GameObject disc;
-    Material discMaterial;
+    Material discMaterial, edgeMaterial;
+    float ground;           // how far the ground in the middle is from this object; only a draped disc knows
+    bool draped;
     Texture2D discTexture;
     LineRenderer cable;
     Material cableMaterial;
@@ -89,6 +94,7 @@ public class LiveWireZone : MonoBehaviour
     void OnDestroy()
     {
         if (discMaterial != null) Destroy(discMaterial);
+        if (edgeMaterial != null) Destroy(edgeMaterial);
         if (discTexture != null) Destroy(discTexture);
         if (cableMaterial != null) Destroy(cableMaterial);
         if (sparkMaterial != null) Destroy(sparkMaterial);
@@ -134,6 +140,11 @@ public class LiveWireZone : MonoBehaviour
         CutTimeLeft = 0f;
         ClearFlags();
         if (boat != null) boat.SetStatus("The power is off - the wire is dead.", 3f);
+        if (onLand && LandMission.Instance != null)
+        {
+            LandMission.Instance.SetStatus("The power is off - the wire is dead.", 3f);
+            QuakeSounds.At(QuakeSound.PowerOut, transform.position, 0.8f);
+        }
     }
 
     // ------------------------------------------------------------------ each frame
@@ -172,6 +183,7 @@ public class LiveWireZone : MonoBehaviour
     void ShockWhoeverIsInIt()
     {
         if (!IsLive) return;
+        if (onLand) { ShockOnLand(); return; }
 
         if (boat != null && boat.Hull != null && Time.time >= nextBoatShockAt)
         {
@@ -196,7 +208,35 @@ public class LiveWireZone : MonoBehaviour
         }
     }
 
+    void ShockOnLand()
+    {
+        var mission = LandMission.Instance;
+        var walker = FootRescuer.Instance;
+        if (mission == null) return;
+        if (walker != null && !walker.IsMounted && Time.time >= nextPlayerShockAt && Contains(walker.transform.position))
+        {
+            nextPlayerShockAt = Time.time + shockInterval;
+            Vector3 away = walker.transform.position - transform.position;
+            away.y = 0f;
+            walker.Stumble(1.5f, (away.sqrMagnitude > 0.01f ? away.normalized : Vector3.right) * 3f);
+            Spark(walker.transform.position, 40);
+            mission.Shocked("Live wire! Keep clear until the power is off.");
+        }
+        if (Time.time < nextBoatShockAt) return;
+        foreach (var v in RescueVehicle.All)
+        {
+            // The disc on the ground is where the line is live; a vehicle has to reach well into it.
+            if (!v.IsDriven || v.DistanceTo(transform.position) > radius * 0.6f) continue;
+            nextBoatShockAt = Time.time + shockInterval;
+            Spark(v.transform.position + Vector3.up, 40);
+            mission.Shocked("The " + v.displayName + " touched a live line! Back off and have the power cut.");
+        }
+    }
+
     // ------------------------------------------------------------------ what it looks like
+    // The flood is see-through too, and paints over whatever is drawn before it.
+    public const int OverTheFlood = (int)UnityEngine.Rendering.RenderQueue.Transparent + 10;
+
     void BuildVisuals()
     {
         // The danger disc: red while live, green once dead.
@@ -205,8 +245,12 @@ public class LiveWireZone : MonoBehaviour
         disc.AddComponent<MeshFilter>().sharedMesh = ProceduralArt.Disc(radius);
         var discRenderer = disc.AddComponent<MeshRenderer>();
         discTexture = ProceduralArt.ZoneRim();
-        discMaterial = ProceduralArt.Unlit(new Color(1f, 0.2f, 0.15f, 0.5f), discTexture);
+        discMaterial = onLand ? ProceduralArt.Unlit(new Color(1f, 0.2f, 0.15f, 0.5f), discTexture)
+                              : ProceduralArt.OnWater(new Color(1f, 0.2f, 0.15f, 0.5f), discTexture);
+        discMaterial.renderQueue = OverTheFlood;
         discRenderer.sharedMaterial = discMaterial;
+        // In the fire it lies half on the road and half on the sidewalk, which would hide a flat one.
+        if (onLand && FireGround.Instance != null) Drape(discRenderer);
         discRenderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
         discRenderer.receiveShadows = false;
 
@@ -219,6 +263,7 @@ public class LiveWireZone : MonoBehaviour
         cable.widthMultiplier = 0.07f;
         cable.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
         cableMaterial = ProceduralArt.Unlit(new Color(0.06f, 0.06f, 0.07f));
+        cableMaterial.renderQueue = OverTheFlood + 1;
         cable.sharedMaterial = cableMaterial;
 
         // The sparks.
@@ -252,11 +297,12 @@ public class LiveWireZone : MonoBehaviour
         fade.color = gradient;
         sparkTexture = ProceduralArt.SoftDot();
         sparkMaterial = ProceduralArt.Unlit(Color.white, sparkTexture);
+        sparkMaterial.renderQueue = OverTheFlood + 2;
         var sparkRenderer = sparkObject.GetComponent<ParticleSystemRenderer>();
         sparkRenderer.sharedMaterial = sparkMaterial;
         sparkRenderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
 
-        // A flicker of blue-white light where the wire meets the water.
+        // A blue-white light where the wire meets the water.
         var glowObject = new GameObject("Glow");
         glowObject.transform.SetParent(transform, false);
         glowObject.transform.localPosition = Vector3.up * 0.8f;
@@ -268,34 +314,89 @@ public class LiveWireZone : MonoBehaviour
         glow.shadows = LightShadows.None;
     }
 
+    /// <summary>Lays the disc over kerb, sidewalk and steps, 0.04 m clear of them, with a solid edge that shows from afar. Once: the ground does not move.</summary>
+    void Drape(MeshRenderer on)
+    {
+        const int rings = 7, around = 36;           // the last two rings are the edge
+        const float clear = 0.04f, edge = 0.12f;
+        Vector3 middle = transform.position;
+        var found = new float[rings + 1, around];
+        for (int r = 0; r <= rings; r++)
+            for (int i = 0; i < around; i++) found[r, i] = Ground(middle + Out(r, i));
+
+        Vector3 Out(int r, int i)
+        {
+            float a = i * Mathf.PI * 2f / around, away = r == rings ? radius : (radius - edge) * r / (rings - 1f);
+            return new Vector3(Mathf.Sin(a) * away, 0f, Mathf.Cos(a) * away);
+        }
+        float Ground(Vector3 at)
+        {
+            // From under the eaves. People and vehicles are not ground.
+            if (Physics.Raycast(at + Vector3.up * 1.2f, Vector3.down, out var hit, 2.4f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)
+                && hit.normal.y > 0.6f && hit.rigidbody == null && !(hit.collider is CharacterController) && hit.point.y < middle.y + 0.6f) return hit.point.y - middle.y;
+            return 0f;
+        }
+
+        var points = new Vector3[(rings + 1) * around];
+        var uv = new Vector2[points.Length];
+        List<int> fill = new List<int>(), rim = new List<int>();
+        for (int r = 0; r <= rings; r++)
+            for (int i = 0; i < around; i++)
+            {
+                // As high as the highest beside it, or a kerb between two points cuts through.
+                float high = float.MinValue;
+                for (int dr = -1; dr <= 1; dr++)
+                    for (int di = -1; di <= 1; di++) high = Mathf.Max(high, found[Mathf.Clamp(r + dr, 0, rings), (i + di + around) % around]);
+                int at = r * around + i, next = r * around + (i + 1) % around;
+                points[at] = Out(r, i) + Vector3.up * (high + clear);
+                uv[at] = Vector2.one * 0.5f + new Vector2(Out(r, i).x, Out(r, i).z) / (radius * 2f);
+                if (r < rings) (r == rings - 1 ? rim : fill).AddRange(new[] { at, at + around, next + around, at, next + around, next });
+            }
+        var mesh = new Mesh { name = "Draped disc", vertices = points, uv = uv, subMeshCount = 2 };
+        mesh.SetTriangles(fill, 0);
+        mesh.SetTriangles(rim, 1);
+        mesh.RecalculateBounds();
+        on.GetComponent<MeshFilter>().sharedMesh = mesh;
+        edgeMaterial = ProceduralArt.Unlit(Color.white);
+        edgeMaterial.renderQueue = OverTheFlood;
+        on.sharedMaterials = new[] { discMaterial, edgeMaterial };
+        ground = found[0, 0];
+        draped = true;
+    }
+
     void UpdateVisuals()
     {
         if (disc == null) return;
 
         var water = WaterSurface.Instance;
-        float surface = water != null ? water.GetHeight(transform.position) : transform.position.y;
+        float surface = water != null ? water.GetHeight(transform.position) : transform.position.y + ground;
 
-        // The disc rides just above the highest the waves get, so a crest never cuts a bite out of it.
-        disc.transform.position = new Vector3(transform.position.x, surface + 0.22f, transform.position.z);
+        // A little under the water, so the boat's floor and stern hide it. It is drawn after the water, so it still shows.
+        // On dry ground it lies just clear of the road, which is 0.1 m above the ground.
+        if (draped) disc.transform.SetPositionAndRotation(transform.position, Quaternion.identity);
+        else disc.transform.position = new Vector3(transform.position.x, onLand ? surface + 0.13f : surface - 0.35f, transform.position.z);
 
         // Red and pulsing while live, amber once the power company has been called, a calm green once it is dead.
         float pulse = 0.82f + 0.18f * Mathf.Sin(Time.time * (CutRequested ? 6f : 3.5f));
         Color target;
-        if (IsLive) target = CutRequested ? new Color(1f, 0.72f, 0.12f, 0.5f * pulse) : new Color(1f, 0.18f, 0.12f, 0.55f * pulse);
+        if (IsLive) target = CutRequested ? new Color(1f, 0.72f, 0.12f, 0.42f * pulse) : new Color(0.75f, 0.06f, 0.1f, 0.66f * pulse);
         else target = new Color(0.25f, 0.85f, 0.4f, 0.3f);
         discMaterial.color = target;
+        if (draped) edgeMaterial.color = !IsLive ? new Color(0.25f, 0.85f, 0.4f, 0.6f) : CutRequested ? new Color(1f, 0.72f, 0.12f, 0.85f) : new Color(0.75f, 0.098f, 0.157f, 0.85f);
 
         DrawCable(surface);
 
         if (IsLive && Time.time >= nextSparkAt)
         {
-            nextSparkAt = Time.time + Random.Range(0.25f, 1.1f);
-            Spark(new Vector3(transform.position.x, surface + 0.1f, transform.position.z), Random.Range(8, 18));
+            // Short gaps: the sparks must be there whenever somebody looks (Docs/ART_BIBLE.md, readability 2).
+            nextSparkAt = Time.time + Random.Range(0.12f, 0.4f);
+            Spark(new Vector3(transform.position.x, surface + 0.1f, transform.position.z), Random.Range(5, 16));
         }
 
         if (glow != null)
         {
-            glow.intensity = IsLive ? Random.Range(0f, 3.2f) * (Random.value < 0.3f ? 1.8f : 1f) : 0f;
+            // It fills the picture for whoever stands near, so it wavers and never flashes: the sparks do the crackling.
+            glow.intensity = IsLive ? 2f * Mathf.Lerp(0.75f, 1.25f, FlashLimiter.Waver(Time.time)) : 0f;
             glow.transform.position = new Vector3(transform.position.x, surface + 0.8f, transform.position.z);
         }
     }

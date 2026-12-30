@@ -27,6 +27,8 @@ public class PackingStageTests
         yield return null;
         screen = Object.FindFirstObjectByType<LoadoutScreen>();
         Assert.IsNotNull(screen.Stage, "the packing stage is on the LOADOUT card");
+        var rescuer = GameObject.Find("Rescuer").GetComponentInChildren<CharacterAnimator>();
+        Assert.AreEqual(0f, rescuer.animateWithinDistance, "the main camera is 500 m off: any other number and they move in jerks");
     }
 
     [UnityTearDown]

@@ -60,6 +60,15 @@ public abstract class RescuerViewChecks
     public IEnumerator The_player_wears_the_water_rescuer_body()
     {
         var skin = CharacterSkin.Load();
+        if (CharacterLibrary.Instance.HasOutfits)
+        {
+            // The model brings her as she is, with her levels of detail; the old body would not fit her.
+            Assert.IsNull(skin, "the old body is still put on");
+            Assert.AreEqual("C24", body.Entry.id, "the flood's outfit");
+            Assert.AreEqual(3, body.GetComponent<LODGroup>().lodCount);
+            foreach (var level in body.Character.GetComponentsInChildren<SkinnedMeshRenderer>()) StringAssert.StartsWith("C24_mesh", level.name);
+            yield break;
+        }
         Assert.IsNotNull(skin, "the water rescuer skin is missing from Resources");
         var renderer = body.Character.GetComponentInChildren<SkinnedMeshRenderer>();
         Assert.AreSame(skin.mesh, renderer.sharedMesh, "the body on the player is not the water rescuer's");
@@ -108,14 +117,13 @@ public abstract class RescuerViewChecks
     public IEnumerator Looking_ahead_and_a_little_down_nothing_of_his_body_fills_the_middle_of_the_view()
     {
         player.SetView(PlayerRescuer.PovMode.FirstPerson);
-        var mesh = body.Character.GetComponentInChildren<SkinnedMeshRenderer>();
 
-        foreach (float pitch in new[] { 0f, 10f, 20f, player.firstPersonMaxDown })
+        foreach (float pitch in new[] { 0f, 10f, 20f, 25f, 40f, 55f, player.firstPersonDownLimit })
         {
             LookAt(pitch);
             yield return WaitSeconds(0.2f);
 
-            int inTheMiddle = CountBodyInTheMiddleOfView(mesh, SwimmersView());
+            int inTheMiddle = CountBodyInTheMiddleOfView(SwimmersView());
             Assert.AreEqual(0, inTheMiddle, "looking at pitch " + pitch + " his own body is in the middle of the view");
         }
     }
@@ -123,8 +131,8 @@ public abstract class RescuerViewChecks
     [UnityTest]
     public IEnumerator The_checks_would_catch_an_eye_inside_the_head_or_looking_steeply_down()
     {
-        // The controls for the tests above. An eye in the middle of the head must see some of the head, and looking 50°
-        // down (past what first person allows) must put the body in the middle of the view. Otherwise the checks prove nothing.
+        // The controls for the tests above. An eye in the middle of the head must see some of the head, and looking
+        // straight down from there must put the body in the middle of the view. Otherwise the checks prove nothing.
         player.SetView(PlayerRescuer.PovMode.FirstPerson);
         yield return WaitSeconds(0.2f);
         Assert.IsTrue(player.HeadSphere(out Vector3 centre, out _), "the head was measured");
@@ -132,31 +140,32 @@ public abstract class RescuerViewChecks
         inside.transform.position = centre;
         Assert.Greater(CountHeadInView(inside), 0, "an eye inside the head should see the head");
 
-        LookAt(50f);                                // past the limit, placed the way the game would place it
-        Invoke(player, "PlaceCamera");
+        // Straight down over the body. (Where the game puts the eye, it is far enough out that even 80° down shows water.)
         var eye = SwimmersView();
-        int inTheMiddle = CountBodyInTheMiddleOfView(body.Character.GetComponentInChildren<SkinnedMeshRenderer>(), eye);
-        Assert.Greater(inTheMiddle, 0, "looking 50° down should have shown the body in the middle of the view");
+        eye.transform.SetPositionAndRotation(centre, Quaternion.LookRotation(Vector3.down, player.transform.forward));
+        Assert.Greater(CountBodyInTheMiddleOfView(eye), 0, "looking straight down over the body should have shown it in the middle of the view");
     }
 
     /// <summary>Vertices of his head in front of the eye's near plane (anything there could be drawn across the view).</summary>
     int CountHeadInView(Camera eye)
     {
-        var mesh = body.Character.GetComponentInChildren<SkinnedMeshRenderer>();
-        int head = System.Array.IndexOf(mesh.bones, body.Bone("Head"));
-        var baked = new Mesh();
-        mesh.BakeMesh(baked, true);
-        var vertices = baked.vertices;
-        var weights = mesh.sharedMesh.boneWeights;
         int count = 0;
-        for (int i = 0; i < vertices.Length; i++)
+        var baked = new Mesh();
+        foreach (var mesh in body.Character.GetComponentsInChildren<SkinnedMeshRenderer>())
         {
-            var w = weights[i];
-            float onHead = (w.boneIndex0 == head ? w.weight0 : 0f) + (w.boneIndex1 == head ? w.weight1 : 0f) +
-                           (w.boneIndex2 == head ? w.weight2 : 0f) + (w.boneIndex3 == head ? w.weight3 : 0f);
-            if (onHead < 0.05f) continue;
-            Vector3 p = mesh.transform.TransformPoint(vertices[i]);
-            if (Vector3.Dot(p - eye.transform.position, eye.transform.forward) > eye.nearClipPlane) count++;
+            int head = System.Array.IndexOf(mesh.bones, body.Bone("Head"));
+            mesh.BakeMesh(baked, true);
+            var vertices = baked.vertices;
+            var weights = mesh.sharedMesh.boneWeights;
+            for (int i = 0; i < vertices.Length; i++)
+            {
+                var w = weights[i];
+                float onHead = (w.boneIndex0 == head ? w.weight0 : 0f) + (w.boneIndex1 == head ? w.weight1 : 0f) +
+                               (w.boneIndex2 == head ? w.weight2 : 0f) + (w.boneIndex3 == head ? w.weight3 : 0f);
+                if (onHead < 0.05f) continue;
+                Vector3 p = mesh.transform.TransformPoint(vertices[i]);
+                if (Vector3.Dot(p - eye.transform.position, eye.transform.forward) > eye.nearClipPlane) count++;
+            }
         }
         Object.DestroyImmediate(baked);
         Object.DestroyImmediate(eye.gameObject);
@@ -182,18 +191,21 @@ public abstract class RescuerViewChecks
     /// Vertices of his own body that are in front of the eye, within a metre, and in the middle of the screen (the
     /// horizon and the water ahead). The bottom edge is excluded: the hands reach there when looking down.
     /// </summary>
-    static int CountBodyInTheMiddleOfView(SkinnedMeshRenderer mesh, Camera eye)
+    int CountBodyInTheMiddleOfView(Camera eye)
     {
         var baked = new Mesh();
-        mesh.BakeMesh(baked);
-        Matrix4x4 toWorld = mesh.transform.localToWorldMatrix;
         int count = 0;
-        foreach (var local in baked.vertices)
+        foreach (var mesh in body.Character.GetComponentsInChildren<SkinnedMeshRenderer>())
         {
-            Vector3 vp = eye.WorldToViewportPoint(toWorld.MultiplyPoint3x4(local));
-            if (vp.z < eye.nearClipPlane || vp.z > 1f) continue;
-            if (vp.x < 0.2f || vp.x > 0.8f || vp.y < 0.2f || vp.y > 0.8f) continue;
-            count++;
+            mesh.BakeMesh(baked);
+            Matrix4x4 toWorld = mesh.transform.localToWorldMatrix;
+            foreach (var local in baked.vertices)
+            {
+                Vector3 vp = eye.WorldToViewportPoint(toWorld.MultiplyPoint3x4(local));
+                if (vp.z < eye.nearClipPlane || vp.z > 1f) continue;
+                if (vp.x < 0.2f || vp.x > 0.8f || vp.y < 0.2f || vp.y > 0.8f) continue;
+                count++;
+            }
         }
         Object.DestroyImmediate(baked);
         Object.DestroyImmediate(eye.gameObject);

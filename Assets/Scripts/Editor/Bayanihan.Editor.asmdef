@@ -5,6 +5,7 @@
         "Bayanihan",
         "Unity.Cinemachine",
         "Unity.Timeline",
+        "Unity.TextMeshPro",
         "Unity.RenderPipelines.Core.Runtime",
         "Unity.RenderPipelines.Universal.Runtime",
         "Unity.AI.Navigation"

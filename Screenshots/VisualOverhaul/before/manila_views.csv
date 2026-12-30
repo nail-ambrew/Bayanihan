@@ -1,0 +1,3 @@
+view,preset,triangles,draw_calls,batches,setpass,frame_ms
+00_chase_camera,High,429545,21677,21677,74,66.86
+00_chase_camera,Low,158391,7947,7947,33,23.06

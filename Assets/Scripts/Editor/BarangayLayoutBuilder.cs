@@ -17,7 +17,7 @@ public static class BarangayLayoutBuilder
 {
     public const string SourceFile = "Docs/Maps/mabuhay-carmona.geojson";
     static string Folder => "Assets/Resources/" + BarangayLayout.ResourceFolder;
-    static string AssetPath => Folder + "/MabuhayCarmona.asset";
+    public static string AssetPath => Folder + "/MabuhayCarmona.asset";
     static string ProjectFolder => Directory.GetParent(Application.dataPath).FullName;
 
     // The focus area is drawn around these, plus a margin: the hall, its court, the school, the hospital, the market.

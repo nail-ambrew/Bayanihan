@@ -173,7 +173,7 @@ public class AfterActionReportTests
         var lines = Section(AfterActionReport.Build(Input(wire, critical, coming)), "RESIDENTS").lines.Select(l => l.text).ToList();
         StringAssert.Contains("left in a live wire - the power was never cut", lines[0]);
         StringAssert.Contains("critical by the time anybody came", lines[1]);
-        StringAssert.Contains("still coming in on the line", lines[2]);
+        StringAssert.Contains("still being brought in", lines[2]);
     }
 
     [Test]

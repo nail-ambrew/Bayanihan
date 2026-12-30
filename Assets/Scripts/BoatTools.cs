@@ -134,7 +134,7 @@ public class BoatTools : MonoBehaviour
         bool radio = LoadoutState.Has(RescueItemId.Radio);
         if (nearest.CutRequested)
         {
-            PowerPrompt = "Power company: the line will be cut in " + Mathf.CeilToInt(nearest.CutTimeLeft) + " s - keep clear";
+            PowerPrompt = Counted("Power company: the line will be cut in ", Mathf.CeilToInt(nearest.CutTimeLeft), " s - keep clear");
         }
         else if (!radio)
         {
@@ -143,13 +143,28 @@ public class BoatTools : MonoBehaviour
         }
         else if (nearestEdge > nearest.requestRange)
         {
-            PowerPrompt = "Live wire " + Mathf.Max(0, Mathf.RoundToInt(nearestEdge)) + " m off - close in to radio it";
+            PowerPrompt = Counted("Live wire ", Mathf.Max(0, Mathf.RoundToInt(nearestEdge)), " m off - close in to radio it");
         }
         else
         {
-            PowerPrompt = "Live wire - " + (InputHelper.TouchActive ? "tap POWER CUT" : "press C") + " to have the power cut (Radio)";
+            PowerPrompt = InputHelper.TouchActive ? "Live wire - tap POWER CUT to have the power cut (Radio)" : "Live wire - press C to have the power cut (Radio)";
             ZoneToCut = nearest;
         }
+    }
+
+    string counted, countedBefore;
+    int countedNumber;
+
+    /// <summary>A prompt with a number in it, written again only when the number changes, not every frame.</summary>
+    string Counted(string before, int number, string after)
+    {
+        if (countedBefore != before || countedNumber != number)
+        {
+            countedBefore = before;
+            countedNumber = number;
+            counted = before + number + after;
+        }
+        return counted;
     }
 
     /// <summary>Asks the power company to cut the nearest live line in range. True if the call was made.</summary>

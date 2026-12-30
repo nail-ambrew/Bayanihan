@@ -1,4 +1,6 @@
 using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
 
 /// <summary>
 /// Low-poly animated water. Builds a flat-shaded (faceted) grid mesh and moves it with a few
@@ -103,6 +105,21 @@ public class WaterSurface : MonoBehaviour
     void LateUpdate()
     {
         UpdateMesh();
+        TellShaders();
+    }
+
+    static readonly int FloodYId = Shader.PropertyToID("_BayanihanFloodY"), DepthId = Shader.PropertyToID("_BayanihanDepth");
+    const string Mirror = "_BAYANIHAN_MIRROR";
+
+    /// <summary>What the look needs to know: where the flood stands (mud lines), and what this device can draw (reflections).</summary>
+    void TellShaders()
+    {
+        Shader.SetGlobalFloat(FloodYId, transform.position.y);
+        var pipeline = UniversalRenderPipeline.asset;
+        bool depth = pipeline != null && pipeline.supportsCameraDepthTexture;
+        Shader.SetGlobalFloat(DepthId, depth ? 1f : 0f);
+        if (depth && pipeline.supportsCameraOpaqueTexture && GameplayQuality.Applied.reflections) Shader.EnableKeyword(Mirror);
+        else Shader.DisableKeyword(Mirror);
     }
 
     // ------------------------------------------------------------------ wave math

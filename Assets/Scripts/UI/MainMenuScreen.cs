@@ -2,14 +2,16 @@ using UnityEngine;
 
 /// <summary>
 /// The Figma "Main Menu" frame: the logo, and HOW TO PLAY, PLAY, SETTINGS, CREDITS, QUIT down the left over the
-/// flooded street. PLAY opens the loadout; the other pages open on the board to the right; QUIT asks
+/// flooded street. PLAY opens the Game Mode, Category and Mission screens (<see cref="PlaySelection"/>); the other
+/// pages open on the board to the right; QUIT asks
 /// Return to Login / Exit Game / CANCEL.
 /// The whole UI is built in code: the only setup is this component on an empty object in the MainMenu scene.
 /// </summary>
 public class MainMenuScreen : MonoBehaviour
 {
-    RectTransform safe;
+    RectTransform safe, menu, logo;
     GameObject page, dialog;
+    PlaySelection selection;
 
     void Start()
     {
@@ -26,10 +28,11 @@ public class MainMenuScreen : MonoBehaviour
         }
         else UiKit.Background(canvas.transform);
 
-        LogoFx.Add(UiKit.Logo(safe, UiKit.TopLeft, new Vector2(92, -28), 164f));
+        logo = UiKit.Logo(safe, UiKit.TopLeft, new Vector2(92, -28), 164f);
+        LogoFx.Add(logo);
         UiKit.Version(safe);
 
-        var menu = UiKit.MenuColumn(safe, new Vector2(92, -110), 38f, 15f, 174f);
+        menu = UiKit.MenuColumn(safe, new Vector2(92, -110), 38f, 15f, 174f);
         MenuParallax.Add(menu);
         UiKit.MenuItem(menu, "HOW TO PLAY", () => Open(MenuPages.HowToPlay(safe, ClosePage)), 38f, 174f);
         UiKit.MenuItem(menu, "PLAY", Play, 38f, 174f);
@@ -57,7 +60,8 @@ public class MainMenuScreen : MonoBehaviour
     void Update()
     {
         if (!InputHelper.BackPressed()) return;
-        if (dialog != null) { Destroy(dialog); dialog = null; }
+        if (selection != null) selection.Back();
+        else if (dialog != null) CloseDialog();
         else if (page != null) ClosePage();
         else AskQuit();
     }
@@ -78,10 +82,27 @@ public class MainMenuScreen : MonoBehaviour
         UiMenuItem.ClearHighlight();
     }
 
+    /// <summary>CANCEL and Esc: the question goes and QUIT is no longer lit.</summary>
+    void CloseDialog()
+    {
+        if (dialog != null) Destroy(dialog);
+        dialog = null;
+        UiMenuItem.ClearHighlight();
+    }
+
     void Play()
     {
         if (page != null) { Destroy(page); page = null; }
-        SceneFlow.Load(SceneFlow.Loadout);
+        if (selection != null) return;
+        // The selection screens take the screen: the logo and the menu step aside until BACK brings them back.
+        SetMenuShown(false);
+        selection = PlaySelection.Open(safe, () => { selection = null; SetMenuShown(true); UiMenuItem.ClearHighlight(); });
+    }
+
+    void SetMenuShown(bool shown)
+    {
+        if (menu != null) menu.gameObject.SetActive(shown);
+        if (logo != null) logo.gameObject.SetActive(shown);
     }
 
     void AskQuit()
@@ -90,7 +111,7 @@ public class MainMenuScreen : MonoBehaviour
         dialog = UiKit.Choices(safe,
             ("Return to Login", ButtonStyle.Secondary, () => { dialog = null; SignOut(); }),
             ("Exit Game", ButtonStyle.Secondary, () => { dialog = null; Exit(); }),
-            ("CANCEL", ButtonStyle.Primary, () => dialog = null));
+            ("CANCEL", ButtonStyle.Primary, CloseDialog));
     }
 
     bool signingOut;

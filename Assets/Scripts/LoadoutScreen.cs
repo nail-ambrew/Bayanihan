@@ -1,10 +1,11 @@
 using TMPro;
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 using UnityEngine.UI;
 
 /// <summary>
-/// The pre-mission screen, as in the Figma "Loadout" frame: the Equipment grid on the left (six items), the Loadout on
+/// The pre-mission screen, as in the Figma "Loadout" frame: the Equipment grid on the left (five or six items), the Loadout on
 /// the right (four numbered slots), Dispatch and Objectives under the slots, and RECOMMENDED PACK / CLEAR / LAUNCH.
 /// Tapping an item packs it into the next free slot, tapping it again (or its slot) takes it out.
 ///
@@ -55,7 +56,7 @@ public class LoadoutScreen : MonoBehaviour
     readonly List<MapButton> mapButtons = new List<MapButton>();
     readonly Slot[] slots = new Slot[RescueItems.Slots];
     MissionDefinition mission;
-    TMP_Text titleText, briefText, metaText, objectivesText, launchLabel;
+    TMP_Text titleText, briefText, metaText, reportsHead, reportsText, objectivesText, launchLabel;
     ScrollRect briefingScroll;
     RectTransform safe;
     /// <summary>The 3D packing stage on the LOADOUT card (the bag, the rescuer, the pack meter).</summary>
@@ -70,7 +71,7 @@ public class LoadoutScreen : MonoBehaviour
         TakeMission();
 
         // Remember the previous pack if the player comes back from a mission
-        foreach (var id in LoadoutState.Selected) picked.Add(id);
+        foreach (var id in LoadoutState.Selected) if (Offered.Contains(id)) picked.Add(id);     // another mission's gear stays behind
 
         UiKit.EnsureEventSystem();
         BuildUI();
@@ -85,6 +86,9 @@ public class LoadoutScreen : MonoBehaviour
         if (InputHelper.BackPressed() && !SceneFlow.IsLoading) Back();
     }
 
+    IReadOnlyList<RescueItemId> Offered => mission != null ? mission.ItemOrder : RescueItems.DisplayOrder;
+    IReadOnlyList<RescueItemId> Suggested => mission != null ? mission.Suggested : RescueItems.Suggested;
+
     void TakeMission()
     {
         mission = useMissionAsset ? (MapChoice.Selected.LoadMission() ?? MissionDefinition.LoadShipped()) : null;
@@ -96,7 +100,7 @@ public class LoadoutScreen : MonoBehaviour
 
     /// <summary>
     /// What the crew has to do, from the mission itself so it cannot disagree with the level: who is out there and
-    /// where, what to pack for them, the evacuation centre, the hazards and the clock.
+    /// where, what to pack for them, the evacuation center, the hazards and the clock.
     /// </summary>
     public static string Objectives(MissionDefinition m)
     {
@@ -105,6 +109,8 @@ public class LoadoutScreen : MonoBehaviour
                    "• Move the residents to the nearest evacuation center.\n" +
                    "• Avoid hazards.\n" +
                    "• Complete the mission within the time limit.";
+
+        if (m.onLand) return LandObjectives(m);
 
         var lines = new List<string>();
         var where = new List<string>();
@@ -124,6 +130,31 @@ public class LoadoutScreen : MonoBehaviour
         lines.Add("Avoid hazards: live wires and floating debris.");
         int mins = Mathf.FloorToInt(m.timeLimit / 60f), secs = Mathf.FloorToInt(m.timeLimit % 60f);
         lines.Add("Complete the mission within " + mins + ":" + secs.ToString("00") + ".");
+        return "• " + string.Join("\n• ", lines);
+    }
+
+    /// <summary>What dispatch has heard besides who is out there: the hazards, mostly. Empty when there is nothing.</summary>
+    public static string Reports(MissionDefinition m)
+    {
+        var lines = new List<string>();
+        if (m != null && m.reports != null)
+            foreach (var r in m.reports) if (!string.IsNullOrWhiteSpace(r)) lines.Add("• " + r.Trim());
+        return string.Join("\n", lines);
+    }
+
+    static string LandObjectives(MissionDefinition m)
+    {
+        var lines = new List<string> { "Rescue all " + m.residents.Count + " residents." };
+        var needs = new List<string>();
+        Add(needs, m.CountNeeding(Need.FirstAid), "are hurt (First-Aid Kit)");
+        Add(needs, m.CountNeeding(Need.Stretcher), "cannot walk (Stretcher)");
+        Add(needs, m.CountNeeding(Need.Wedge), "is pinned under a wall (Wedge)");
+        Add(needs, m.CountNeeding(Need.Radio), "is behind a live line (Radio)");
+        Add(needs, m.CountNeeding(Need.Mask), "are in the smoke (Mask)");
+        Add(needs, m.CountNeeding(Need.Crowbar), "is behind a jammed door (Crowbar)");
+        if (needs.Count > 0) lines.Add(string.Join(", ", needs) + ".");
+        lines.AddRange(m.objectives);
+        lines.Add("Complete the mission within " + AfterActionReport.Clock(m.timeLimit) + ".");
         return "• " + string.Join("\n• ", lines);
     }
 
@@ -159,7 +190,7 @@ public class LoadoutScreen : MonoBehaviour
     {
         if (Readying) return;
         picked.Clear();
-        picked.AddRange(RescueItems.Suggested);
+        picked.AddRange(Suggested);
         if (Stage != null) Stage.Sync(picked);
         Refresh();
     }
@@ -243,7 +274,7 @@ public class LoadoutScreen : MonoBehaviour
             bool on = b.map == MapChoice.Selected;
             b.outline.enabled = on;
             b.back.color = on ? UiTheme.Orange : UiTheme.CreamLight;
-            b.label.color = on ? UiTheme.White : UiTheme.OrangeDeep;
+            b.label.color = on ? UiTheme.On(UiTheme.Orange) : UiTheme.OrangeBurnt;
         }
     }
 
@@ -254,6 +285,12 @@ public class LoadoutScreen : MonoBehaviour
         if (briefText != null) briefText.text = missionBriefing;
         if (metaText != null) metaText.text = missionMeta;
         if (objectivesText != null) objectivesText.text = Objectives(mission);
+        if (reportsText != null)
+        {
+            reportsText.text = Reports(mission);
+            reportsHead.gameObject.SetActive(reportsText.text.Length > 0);
+            reportsText.gameObject.SetActive(reportsText.text.Length > 0);
+        }
         if (briefingScroll != null) briefingScroll.verticalNormalizedPosition = 1f;     // a new map's briefing starts at the top
         RefreshMaps();
     }
@@ -270,7 +307,9 @@ public class LoadoutScreen : MonoBehaviour
     {
         safe = UiKit.NewCanvas("LoadoutCanvas", 0, out var canvas);
         UiKit.Background(canvas.transform);
-        var dim = UiKit.Image("Dim", canvas.transform, new Color(0, 0, 0, 0.18f));
+        // Darker at the top, where the back arrow sits on the bright sky.
+        var dim = UiKit.Image("Dim", canvas.transform, UiTheme.White,
+                              UiKit.VerticalGradient(UiTheme.Fade(UiTheme.Scrim, 0.87f), UiTheme.Fade(UiTheme.Scrim, 0.45f)));
         UiKit.Stretch(dim.rectTransform);
         dim.transform.SetSiblingIndex(1);
 
@@ -285,9 +324,8 @@ public class LoadoutScreen : MonoBehaviour
     {
         var bar = UiKit.Panel("Header_" + text, parent, UiTheme.Orange, UiTheme.RadiusCard);
         UiKit.Place(bar.rectTransform, UiKit.TopLeft, new Vector2(x, -HeaderY), new Vector2(width, HeaderH));
-        var label = UiKit.Label("Label", bar.transform, text, UiTheme.TitleSize - 4, UiTheme.White, TextAnchor.MiddleCenter, heading: true);
+        var label = UiKit.Label("Label", bar.transform, text, UiTheme.TitleSize - 4, UiTheme.On(UiTheme.Orange), TextAnchor.MiddleCenter, heading: true);
         UiKit.Stretch(label.rectTransform);
-        label.TextShadow(UiTheme.TitleShadow);
         if (icon != null)
         {
             // icon to the left of the word, as in Figma
@@ -308,14 +346,18 @@ public class LoadoutScreen : MonoBehaviour
 
         var grid = UiKit.Rect("Grid", panel.transform);
         UiKit.Inset(grid, 12, 12, 12, 12);
-        var g = grid.gameObject.AddComponent<GridLayoutGroup>();
-        g.cellSize = new Vector2(117, CardH);
-        g.spacing = new Vector2(10, 12);
-        g.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
-        g.constraintCount = 3;
-        g.childAlignment = TextAnchor.MiddleCenter;
-
-        foreach (var id in RescueItems.DisplayOrder) cards.Add(BuildCard(grid, RescueItems.Get(id)));
+        // Rows of three; a shorter last row stands in the middle.
+        const int perRow = 3;
+        const float w = 117f, across = 10f, down = 12f;
+        int rows = (Offered.Count + perRow - 1) / perRow;
+        for (int i = 0; i < Offered.Count; i++)
+        {
+            var card = BuildCard(grid, RescueItems.Get(Offered[i]));
+            int row = i / perRow, inRow = Mathf.Min(perRow, Offered.Count - row * perRow);
+            UiKit.Place(card.back.rectTransform, UiKit.Center,
+                        new Vector2((i % perRow - (inRow - 1) * 0.5f) * (w + across), ((rows - 1) * 0.5f - row) * (CardH + down)), new Vector2(w, CardH));
+            cards.Add(card);
+        }
     }
 
     Card BuildCard(Transform parent, RescueItemDef def)
@@ -335,23 +377,23 @@ public class LoadoutScreen : MonoBehaviour
 
         var name = UiKit.Label("Name", back.transform, def.name, UiTheme.BodySize + 1, UiTheme.Ink, TextAnchor.LowerLeft, heading: true);
         UiKit.Place(name.rectTransform, UiKit.TopLeft, new Vector2(7, -46), new Vector2(103, 13));
-        var sub = UiKit.Label("Filipino", back.transform, def.filipino != def.name ? def.filipino : "", UiTheme.SmallSize, UiTheme.InkSoft, TextAnchor.LowerRight);
+        var sub = UiKit.Label("Filipino", back.transform, def.filipino != def.name ? def.filipino : "", UiTheme.SmallSize, UiTheme.BrownDark, TextAnchor.LowerRight);
         UiKit.Place(sub.rectTransform, UiKit.TopRight, new Vector2(-7, -46), new Vector2(60, 13));
-        var desc = UiKit.Label("Description", back.transform, def.description, UiTheme.SmallSize, UiTheme.Ink, TextAnchor.UpperLeft);
+        var desc = UiKit.Label("Description", back.transform, mission != null ? mission.Describe(def) : def.description, UiTheme.SmallSize, UiTheme.Ink, TextAnchor.UpperLeft);
         UiKit.Place(desc.rectTransform, UiKit.TopLeft, new Vector2(7, -60), new Vector2(103, CardH - 60f - (def.use != ItemUse.Passive ? 15f : 6f)));
         desc.Shrink(8);
 
         // How it is used, and the recommendation, in the corners.
         if (def.use != ItemUse.Passive)
         {
-            var badge = UiKit.Label("Badge", back.transform, def.BadgeText, UiTheme.SmallSize - 1, UiTheme.OrangeDeep, TextAnchor.LowerLeft, heading: true);
+            var badge = UiKit.Label("Badge", back.transform, def.BadgeText, UiTheme.SmallSize - 1, UiTheme.OrangeBurnt, TextAnchor.LowerLeft, heading: true);
             UiKit.Place(badge.rectTransform, UiKit.BottomLeft, new Vector2(7, 3), new Vector2(103, 11));
         }
-        if (def.recommended)
+        if (Suggested.Contains(id))
         {
             var rec = UiKit.Panel("Rec", back.transform, UiTheme.GreenDeep, UiTheme.RadiusSmall);
             UiKit.Place(rec.rectTransform, UiKit.TopRight, new Vector2(-5, -5), new Vector2(24, 10));
-            var recText = UiKit.Label("Text", rec.transform, "REC", UiTheme.SmallSize - 1, UiTheme.White, TextAnchor.MiddleCenter, heading: true);
+            var recText = UiKit.Label("Text", rec.transform, "REC", UiTheme.SmallSize - 1, UiTheme.On(UiTheme.GreenDeep), TextAnchor.MiddleCenter, heading: true);
             UiKit.Stretch(recText.rectTransform);
         }
 
@@ -388,7 +430,7 @@ public class LoadoutScreen : MonoBehaviour
 
         // Dispatch: where, what, and the map.
         var dispatch = UiKit.Panel("Dispatch", p, UiTheme.Cream, UiTheme.RadiusPanel);
-        UiKit.Place(dispatch.rectTransform, UiKit.TopLeft, new Vector2(14, -(StageH + 16)), new Vector2(RightW - 28, 214 - StageH - 26));
+        UiKit.Place(dispatch.rectTransform, UiKit.TopLeft, new Vector2(14, -(StageH + 16)), new Vector2(RightW - 28, 214 - StageH - 20));
         var d = dispatch.transform;
 
         var pinArt = UiAssets.Current.dispatchIcon;
@@ -411,20 +453,37 @@ public class LoadoutScreen : MonoBehaviour
         titleText.Shrink(8);
 
         // The briefing and objectives are longer than the box at a size a phone can read, so they scroll under the
-        // title instead of shrinking to fit.
+        // title instead of shrinking to fit. The box holds the whole briefing; what is below it fades out over an arrow
+        // until it has been scrolled to, so a line never looks cut off.
         var briefing = UiKit.Rect("Briefing", d);
-        UiKit.Inset(briefing, 6, 38, 4, 5);
+        UiKit.Inset(briefing, 6, 36, 4, 2);
         var content = UiKit.Scroll(briefing, out briefingScroll, 3f, new RectOffset(2, 6, 0, 4));
         briefText = UiKit.Paragraph(content, "", UiTheme.SmallSize, UiTheme.Ink);
         briefText.name = "Text";
         metaText = UiKit.Paragraph(content, "", UiTheme.SmallSize - 1, UiTheme.InkSoft);
         metaText.name = "Meta";
+        metaText.textWrappingMode = TextWrappingModes.NoWrap;       // one line, so it fits under the briefing
+        metaText.Shrink(8);
         var line = UiKit.Image("Line", content, UiTheme.Rule);
         line.gameObject.AddComponent<LayoutElement>().preferredHeight = UiTheme.RuleThickness;
+        reportsHead = UiKit.Paragraph(content, "REPORTS", UiTheme.BodySize, UiTheme.Ink, heading: true);
+        reportsHead.name = "ReportsHead";
+        reportsText = UiKit.Paragraph(content, "", UiTheme.SmallSize, UiTheme.Ink);
+        reportsText.name = "Reports";
         var objHead = UiKit.Paragraph(content, "OBJECTIVES", UiTheme.BodySize, UiTheme.Ink, heading: true);
         objHead.name = "ObjectivesHead";
         objectivesText = UiKit.Paragraph(content, "", UiTheme.SmallSize, UiTheme.Ink);
         objectivesText.name = "Objectives";
+        var more = UiKit.Image("More", briefing, UiTheme.White, UiKit.VerticalGradient(UiTheme.Fade(UiTheme.Cream, 0f), UiTheme.Cream));
+        more.raycastTarget = false;
+        UiKit.Stretch(more.rectTransform);
+        more.rectTransform.anchorMax = new Vector2(1, 0);
+        more.rectTransform.offsetMax = new Vector2(0, 5);
+        var arrow = UiKit.Image("Arrow", more.transform, UiTheme.OrangeBurnt, UiKit.Triangle());
+        arrow.raycastTarget = false;
+        UiKit.Place(arrow.rectTransform, UiKit.Bottom, Vector2.zero, new Vector2(9, 5));
+        arrow.rectTransform.localScale = new Vector3(1, -1, 1);
+        briefingScroll.onValueChanged.AddListener(at => more.gameObject.SetActive(at.y > 0.02f));
 
         // RECOMMENDED PACK · CLEAR · LAUNCH
         float bw = 94f, by = -(PanelY + 214 + 14);
@@ -440,7 +499,7 @@ public class LoadoutScreen : MonoBehaviour
     /// <summary>One small button per map, at the top right of Dispatch: where the flood is.</summary>
     void BuildMapSelector(Transform dispatch)
     {
-        if (MapChoice.All.Count < 2) return;
+        if (MapChoice.All.Count < 2 || MapChoice.HasOwnMap) return;
         float w = 54f;
         for (int i = 0; i < MapChoice.All.Count; i++)
         {
@@ -451,6 +510,7 @@ public class LoadoutScreen : MonoBehaviour
             var rt = (RectTransform)b.transform;
             rt.gameObject.name = "Map_" + map.id;
             UiKit.Place(rt, UiKit.TopRight, new Vector2(-6 - (MapChoice.All.Count - 1 - i) * (w + 4), -5), new Vector2(w, 14));
+            UiKit.TouchArea(rt, new Vector2(2f, 10f));       // over the box's edge and the title: neither takes a tap
             var outline = b.gameObject.AddComponent<Outline>();
             outline.effectColor = UiTheme.OrangeBurnt;
             outline.enabled = false;
