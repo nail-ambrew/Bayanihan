@@ -25,8 +25,7 @@ public class QuakeSounds : MonoBehaviour
 
     static QuakeSounds instance;
     readonly AudioSource[] shots = new AudioSource[8];
-    int next;
-    AudioSource wind;
+    AudioSource wind, steps;
 
     void OnEnable() => instance = this;
     void OnDisable() { if (instance == this) instance = null; }
@@ -34,10 +33,12 @@ public class QuakeSounds : MonoBehaviour
     void Awake()
     {
         for (int i = 0; i < shots.Length; i++) shots[i] = Source("Shot " + i, transform);
+        steps = Source("Steps", transform);
     }
 
     void Start()
     {
+        CutsceneAudio.ApplyVolumes();           // every source here follows the sliders through the mixer only
         wind = Loop(QuakeSound.Wind, transform);
         if (wind == null) return;
         wind.spatialBlend = 0f;
@@ -75,14 +76,28 @@ public class QuakeSounds : MonoBehaviour
         if (instance == null) return;
         var clip = instance.Clip(sound);
         if (clip == null) return;
-        var s = instance.shots[instance.next];
-        instance.next = (instance.next + 1) % instance.shots.Length;
+        // Steps come several a second: on a source of their own they never cut a long sound short.
+        var s = sound == QuakeSound.Step ? instance.steps : instance.FreeShot();
         s.transform.position = at;
         s.maxDistance = reach;
         s.pitch = UnityEngine.Random.Range(0.94f, 1.06f);
         s.clip = clip;
         s.volume = volume;
         s.Play();
+    }
+
+    /// <summary>A source with nothing to play, or the one that is nearest its end.</summary>
+    AudioSource FreeShot()
+    {
+        AudioSource best = null;
+        float least = float.MaxValue;
+        foreach (var s in shots)
+        {
+            if (!s.isPlaying) return s;
+            float left = (s.clip.length - s.time) / s.pitch;
+            if (left < least) { least = left; best = s; }
+        }
+        return best;
     }
 
     /// <summary>A source that loops this sound on <paramref name="on"/>, silent until <see cref="Set"/>. Null if there is no clip.</summary>

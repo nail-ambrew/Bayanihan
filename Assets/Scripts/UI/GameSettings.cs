@@ -44,14 +44,14 @@ public static class GameSettings
     public static float MusicVolume
     {
         get => PlayerPrefs.GetFloat(MusicKey, 1f);
-        set => PlayerPrefs.SetFloat(MusicKey, Mathf.Clamp01(value));
+        set { PlayerPrefs.SetFloat(MusicKey, Mathf.Clamp01(value)); CutsceneAudio.ApplyVolumes(); }
     }
 
     /// <summary>Every sound effect, 0..1, under the master volume: the interface, the boat's engine, the rain and thunder.</summary>
     public static float SfxVolume
     {
         get => PlayerPrefs.GetFloat(SfxKey, 1f);
-        set => PlayerPrefs.SetFloat(SfxKey, Mathf.Clamp01(value));
+        set { PlayerPrefs.SetFloat(SfxKey, Mathf.Clamp01(value)); CutsceneAudio.ApplyVolumes(); }
     }
 
     /// <summary>0 Low, 1 Medium, 2 High: picked from the project's quality levels, lowest to highest.</summary>
@@ -179,11 +179,23 @@ public static class GameSettings
     public static void Apply()
     {
         AudioListener.volume = Volume;
+        CutsceneAudio.ApplyVolumes();
         int target = QualityLevelFor(Quality, QualitySettings.names.Length);
         if (QualitySettings.GetQualityLevel() != target) QualitySettings.SetQualityLevel(target, true);
         GameplayQuality.Apply();
         PlayerPrefs.Save();
     }
+
+    // Most settings are only written to disk when the game is left. Android may kill it in the background without that, so
+    // they are written the moment it loses the screen: once, and not at every step of a slider.
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    static void SaveWhenLeft()
+    {
+        Application.focusChanged -= OnFocusChanged;
+        Application.focusChanged += OnFocusChanged;
+    }
+
+    static void OnFocusChanged(bool focused) { if (!focused) PlayerPrefs.Save(); }
 
     /// <summary>Back to the defaults (for tests, and a "reset" a future settings page could offer).</summary>
     public static void Reset()

@@ -64,7 +64,8 @@ public class KitchenFire : WetTarget
         float flicker = GameSettings.ReduceMotion ? 1f : 0.85f + 0.3f * Mathf.PerlinNoise(Time.time * 2.2f, 0.4f);
         glow.intensity = Cleared ? 0f : 3f * Heat * flicker;
         glow.enabled = glow.intensity > 0.05f;
-        QuakeSounds.Set(roar, Cleared ? 0f : 0.45f * Heat, 1f);
+        bool over = RescueManager.Instance != null && RescueManager.Instance.GameOver;
+        QuakeSounds.Set(roar, Cleared || over ? 0f : 0.45f * Heat, 1f);
     }
 
     void Build()

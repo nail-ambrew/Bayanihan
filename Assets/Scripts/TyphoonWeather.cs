@@ -5,7 +5,7 @@ using UnityEngine;
 /// One-stop typhoon atmosphere: falling rain that follows the viewer, darker sky and light, fog,
 /// lightning flashes with thunder, and rougher seas (it scales the WaterSurface waves).
 /// Put this on an empty GameObject called "Weather". Everything is built in code - no assets needed
-/// (rain sound / thunder clips are optional).
+/// (the rain and wind sounds are optional).
 /// </summary>
 public class TyphoonWeather : MonoBehaviour
 {
@@ -52,7 +52,6 @@ public class TyphoonWeather : MonoBehaviour
     [Header("Audio (optional)")]
     public AudioClip rainLoop;
     [Range(0f, 1f)] public float rainVolume = 0.6f;
-    public AudioClip[] thunderClips;
     [Tooltip("Wind that roars with the storm; it gets louder as the storm grows.")]
     public AudioClip windLoop;
     [Range(0f, 1f)] public float windVolume = 0.5f;
@@ -74,7 +73,9 @@ public class TyphoonWeather : MonoBehaviour
     Transform rainTf;
     Material builtRainMaterial;
     Camera cam;
-    AudioSource loopSource, windSource, oneShotSource;
+    AudioSource loopSource, windSource;
+    readonly AudioSource[] thunder = new AudioSource[2];        // so never more than two claps at once
+    int nextThunder;
 
     /// <summary>The storm strength at which <see cref="missionLook"/> is reached.</summary>
     const float MissionStorm = 0.7f;
@@ -163,7 +164,7 @@ public class TyphoonWeather : MonoBehaviour
         else
             current = Mathf.MoveTowards(current, intensity, Time.deltaTime * 0.5f);
 
-        flash = Mathf.MoveTowards(flash, 0f, Time.deltaTime * 6f);
+        flash = Mathf.MoveTowards(flash, 0f, Time.unscaledDeltaTime * 6f);      // also while paused, or the screen would stay lit
 
         UpdateRain();
         UpdateAtmosphere();
@@ -231,7 +232,9 @@ public class TyphoonWeather : MonoBehaviour
         if (rain == null) return;
 
         var em = rain.emission;
-        em.rateOverTime = current < 0.02f ? 0f : rainMaxRate * current * rainRateScale * DropsPerRate;
+        // Fewer on phones, but still a typhoon's rain. A film has set its own rate by the same setting already.
+        float share = rainRateScale == 1f ? Mathf.Lerp(0.3f, 1f, GameplayQuality.Applied.foliageDensity) : rainRateScale;
+        em.rateOverTime = current < 0.02f ? 0f : rainMaxRate * current * share * DropsPerRate;
         effects.strength = current;
         Shader.SetGlobalFloat(RainId, current);     // the flood shader's rain rings
 
@@ -325,11 +328,21 @@ public class TyphoonWeather : MonoBehaviour
         }
 
         // thunder arrives a moment after the light
-        if (thunderClips != null && thunderClips.Length > 0 && oneShotSource != null && thunderDelay >= 0f)
-        {
-            yield return new WaitForSeconds(thunderDelay);
-            oneShotSource.PlayOneShot(thunderClips[Random.Range(0, thunderClips.Length)], Random.Range(0.6f, 1f) * GameSettings.SfxVolume);
-        }
+        if (thunderDelay < 0f) yield break;
+        yield return new WaitForSeconds(thunderDelay);
+        Thunder();
+    }
+
+    /// <summary>One clap: the films' short ones, which start at once, so it follows its flash.</summary>
+    void Thunder()
+    {
+        var claps = CutsceneAssets.Current.thunder;
+        if (claps == null || claps.Length == 0) return;
+        var s = thunder[nextThunder];
+        nextThunder = (nextThunder + 1) % thunder.Length;
+        s.clip = claps[Random.Range(0, claps.Length)];
+        s.volume = Random.Range(0.6f, 1f) * GameSettings.SfxVolume;
+        s.Play();
     }
 
     // ------------------------------------------------------------------ cutscene control
@@ -360,9 +373,12 @@ public class TyphoonWeather : MonoBehaviour
     // ------------------------------------------------------------------ audio
     void BuildAudio()
     {
-        oneShotSource = gameObject.AddComponent<AudioSource>();
-        oneShotSource.spatialBlend = 0f;
-        oneShotSource.playOnAwake = false;
+        for (int i = 0; i < thunder.Length; i++)
+        {
+            thunder[i] = gameObject.AddComponent<AudioSource>();
+            thunder[i].spatialBlend = 0f;
+            thunder[i].playOnAwake = false;
+        }
 
         if (rainLoop != null)
         {

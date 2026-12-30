@@ -11,7 +11,7 @@ Source and licence of everything in the game the team did not make by hand. Add 
 | Elevation | `Docs/Maps/mabuhay-elevation.json` | SRTM 30 m (NASA), through OpenTopoData | Public domain data |
 | "To the Ends", "Stay the Course" | `Assets/Audio/Music` | Kevin MacLeod, incompetech.com | CC BY 4.0, credited in game |
 | Interface sounds | `Assets/Audio/UI` | Kenney, kenney.nl | CC0 |
-| Outboard engine | `Assets/Audio/Boat` | nomadas, freesound.org | CC0 |
+| Outboard engine (made 11 dB louder) | `Assets/Audio/Boat` | nomadas, freesound.org | CC0 |
 | Lilita One | `Assets/UI/Fonts` | Google Fonts | OFL 1.1, text included |
 | Merge One | `Assets/UI/Fonts` | Google Fonts | OFL 1.1 there; **its licence text is not in the project** |
 | Liberation Sans, TextMesh Pro | `Assets/TextMesh Pro` | Unity package | OFL 1.1 / Unity Companion |
