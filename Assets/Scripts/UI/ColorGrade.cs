@@ -51,7 +51,7 @@ public static class ColorGrade
         if (!Application.isPlaying) return;      // edits the Volumes' runtime copies, never the profile assets
         var look = looks[Override ?? GameSettings.ColorGrade];
         foreach (var volume in Object.FindObjectsByType<Volume>(FindObjectsSortMode.None))
-            if (volume.isGlobal && volume.GetComponentInParent<QuakeFilter>() == null       // the earthquake's lies over the player's look
+            if (volume.isGlobal && volume.GetComponentInParent<QuakeFilter>() == null && volume.GetComponentInParent<FireFilter>() == null       // the missions' own lie over the player's look
                 && (volume.HasInstantiatedProfile() || volume.sharedProfile != null))
                 Apply(volume.profile, look);      // .profile is the Volume's own runtime copy
     }

@@ -60,6 +60,21 @@ public struct GameplayQuality
         return q;
     }
 
+    /// <summary>The widest lens the missions have before the FOV setting moves it: on foot and in the water, in degrees.</summary>
+    const float WidestOwnLens = 65f;
+
+    /// <summary>
+    /// What the LOD bias is multiplied by for a lens this wide. A wide lens makes everything smaller on the screen, so houses
+    /// were dropped 26 m away at 110 degrees. Keeping them as far out as before would draw half as much again, over the
+    /// budgets in Docs/ART_BIBLE.md, because more of the map is in view: this keeps the same area of it, sides and all.
+    /// </summary>
+    public static float WideView(float degrees, float aspect)
+    {
+        if (degrees <= WidestOwnLens) return 1f;
+        float tall = Mathf.Tan(degrees * 0.5f * Mathf.Deg2Rad), own = Mathf.Tan(WidestOwnLens * 0.5f * Mathf.Deg2Rad);
+        return tall / own * Mathf.Sqrt(Mathf.Atan(own * aspect) / Mathf.Atan(tall * aspect));
+    }
+
     // ------------------------------------------------------------------ applying it
 
     static GameplayQuality applied = High;
@@ -146,6 +161,12 @@ public struct GameplayQuality
         if (cam.cameraType != CameraType.Game) return;
         var data = cam.GetComponent<UniversalAdditionalCameraData>();
         bool gameplay = RescueManager.Instance != null && cam.CompareTag("MainCamera");
+        // By the lens as it is, so that the FOV setting works at once and the films keep to their own.
+        if (baseLodBias >= 0f)
+        {
+            float bias = (applied.lodBias > 0f ? applied.lodBias : baseLodBias) * (gameplay ? WideView(cam.fieldOfView, cam.aspect) : 1f);
+            if (!Mathf.Approximately(QualitySettings.lodBias, bias)) QualitySettings.lodBias = bias;
+        }
         if (gameplay && data != null) data.requiresDepthOption = applied.waterline ? CameraOverrideOption.On : CameraOverrideOption.UsePipelineSettings;
         if (data != null) Shader.SetGlobalFloat(DepthId, data.requiresDepthTexture ? 1f : 0f);      // the flood reads it only from a camera that has it
         if (!gameplay) return;

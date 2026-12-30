@@ -96,12 +96,12 @@ def concrete(x, y, h):
     """Broom-finished pavement: joints every 1.6 m, stains, a few hairline cracks."""
     joint = min(x % 512, 512 - x % 512)
     j = 1 - step(1.5, 4.5, joint)
-    broom = noise(x, y / 40, 512, 10)
+    broom = noise(x, y / 4, 256, 10)
     big = noise(x, y / 64, 16, 77)
     crack = step(0.028, 0.008, abs(noise(x, y / 48, 16, 130) - 0.5 + (noise(x, y / 8, 128, 140) - 0.5) * 0.12))
     c = scale((0.50, 0.49, 0.455), 0.74 + 0.30 * big + 0.12 * broom)
     c = mix(c, scale(c, 0.5), max(j, crack * 0.55 * step(0.45, 0.7, big)))
-    return c, broom * 0.7 - 2.5 * j - 1.2 * crack
+    return c, broom * 0.2 - 2.5 * j - 1.2 * crack
 
 
 def yellow(x, y, h):

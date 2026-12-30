@@ -36,6 +36,7 @@ public abstract class LandAtmosphere : MonoBehaviour
     Light sun;
     float baseSun;
     Material sky;
+    LightLook now;          // the look with its fog as it is right now
     protected Camera cam;
 
     void OnEnable() => Instance = this;
@@ -51,6 +52,8 @@ public abstract class LandAtmosphere : MonoBehaviour
                 if (l.type == LightType.Directional) { sun = l; break; }
         if (sun != null) { baseSun = sun.intensity; RenderSettings.sun = sun; }
 
+        now = ScriptableObject.CreateInstance<LightLook>();
+        now.hideFlags = HideFlags.HideAndDontSave;
         sky = new Material(Resources.Load<Material>("Looks/Sky"));
         RenderSettings.skybox = sky;
         RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Trilight;
@@ -60,6 +63,7 @@ public abstract class LandAtmosphere : MonoBehaviour
     protected virtual void OnDestroy()
     {
         if (sky != null) Destroy(sky);
+        if (now != null) Destroy(now);
         LightLook.Clear();
         Shader.SetGlobalVector(WindId, Vector4.zero);
     }
@@ -69,7 +73,10 @@ public abstract class LandAtmosphere : MonoBehaviour
     void Apply()
     {
         if (look == null) return;
-        look.Push();
+        // Tinted before anybody reads it, or the streets fade to one colour and what Unity's own shaders draw to another.
+        now.Blend(look, look, 0f);
+        now.fog = Tint(look.fog);
+        now.Push();
         Vector3 blow = Quaternion.Euler(0f, windDirection, 0f) * Vector3.forward;
         Shader.SetGlobalVector(WindId, new Vector4(blow.x, 0f, blow.z, windStrength));
         Shader.SetGlobalFloat(RainId, 0f);
@@ -90,6 +97,6 @@ public abstract class LandAtmosphere : MonoBehaviour
         RenderSettings.fog = true;
         RenderSettings.fogMode = FogMode.ExponentialSquared;
         RenderSettings.fogDensity = Mathf.Max(fogDensity, GameplayQuality.FogFloor) + MoreFog;
-        RenderSettings.fogColor = Tint(look.FogTowards(cam != null ? cam.transform.forward : Vector3.forward, sun != null ? -sun.transform.forward : Vector3.up));
+        RenderSettings.fogColor = now.FogTowards(cam != null ? cam.transform.forward : Vector3.forward, sun != null ? -sun.transform.forward : Vector3.up);
     }
 }

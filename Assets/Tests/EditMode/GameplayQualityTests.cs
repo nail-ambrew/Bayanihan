@@ -71,6 +71,36 @@ public class GameplayQualityTests
     }
 
     [Test]
+    public void Builds_keep_the_fog_the_missions_turn_on_from_code()
+    {
+        // Left to itself Unity looks for fog in the saved scenes, finds none, and builds every shader without it. The Editor never shows that.
+        var settings = new UnityEditor.SerializedObject(UnityEditor.AssetDatabase.LoadAllAssetsAtPath("ProjectSettings/GraphicsSettings.asset")[0]);
+        Assert.AreEqual(1, settings.FindProperty("m_FogStripping").intValue, "chosen by hand, not from the scenes");
+        Assert.IsTrue(settings.FindProperty("m_FogKeepExp2").boolValue, "the weather's kind of fog");
+    }
+
+    [Test]
+    public void A_wide_lens_keeps_the_houses_out_there_without_drawing_more_of_the_map()
+    {
+        const float aspect = 16f / 9f;
+        Assert.AreEqual(1f, GameplayQuality.WideView(60f, aspect), 1e-4f, "the boat's own lens");
+        Assert.AreEqual(1f, GameplayQuality.WideView(65f, aspect), 1e-4f, "the swimmer's own lens");
+        float Area(float degrees)
+        {
+            float tall = Mathf.Tan(degrees * 0.5f * Mathf.Deg2Rad), reach = GameplayQuality.WideView(degrees, aspect) / tall;
+            return reach * reach * Mathf.Atan(tall * aspect);
+        }
+        foreach (float degrees in new[] { 75f, 90f, 110f, 115f })
+        {
+            Assert.Greater(GameplayQuality.WideView(degrees, aspect), 1f, degrees + " degrees");
+            Assert.AreEqual(1f, Area(degrees) / Area(65f), 1e-3f, "as much of the map as before at " + degrees);
+        }
+        // A row house, 6 m, is dropped below 0.015 of the screen's height.
+        float seen = 6f * GameplayQuality.Medium.lodBias * GameplayQuality.WideView(110f, aspect) / (2f * 0.015f * Mathf.Tan(55f * Mathf.Deg2Rad));
+        Assert.Greater(seen, 100f, "metres on Medium at the widest");
+    }
+
+    [Test]
     public void Thinning_draws_a_share_and_can_drop_a_lone_plant()
     {
         InstancedFoliage.DensityScale = 1f;

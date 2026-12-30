@@ -99,6 +99,7 @@ public static class LookBuilder
         if (m == null) AssetDatabase.CreateAsset(m = new Material(from), path);
         else { m.shader = from.shader; m.CopyPropertiesFromMaterial(from); }
         Dress(m);
+        if (from.name == "Asphalt") m.SetColor("_BaseColor", new Color32(0x4A, 0x4B, 0x4C, 0xFF));     // the art bible's road: the kit's own is nearly black when wet
         if (from.name.Contains("plant")) m.SetColor("_BaseColor", Muted(m.GetColor("_BaseColor")));
         return m;
     }

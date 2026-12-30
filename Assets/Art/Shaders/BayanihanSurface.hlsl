@@ -155,8 +155,8 @@ void BayanihanFragment(Varyings input, out half4 outColor : SV_Target0
 #else
     color.rgb += glow * grazing * against * against * 0.45h * s.occlusion;      // a bright edge on what stands against it
     float away = distance(p, _WorldSpaceCameraPos);
-    // Light thrown up off the ripples onto walls just above the flood.
-    half band = saturate(1.0 - high / 1.9) * step(0.0, high) * (1.0h - up) * saturate(1.0 - away / 28.0);
+    // Light thrown up off the ripples onto walls just above the flood. The missions on land are dry and have no flood.
+    half band = saturate(1.0 - high / 1.9) * step(0.0, high) * (1.0h - up) * saturate(1.0 - away / 28.0) * step(0.01h, _BayanihanWet);
     [branch] if (band * _BayanihanSunGlow.a > 0.01h)
     {
         float t = _Time.y;
