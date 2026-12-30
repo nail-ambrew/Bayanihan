@@ -66,14 +66,14 @@ public class AccountScreen : MonoBehaviour
         catch (Exception e)
         {
             Debug.LogException(e);
-            problem = "Can't reach the game server. Check your internet connection and try again.";
+            problem = AccountRules.NoConnection;
         }
 
         if (this == null) return;
         // Let the bar fill so the frame does not flash past.
         while (Time.realtimeSinceStartup - connectStartedAt < 0.8f) { await Task.Yield(); if (this == null) return; }
         Show(View.Landing);
-        if (problem != null) UiKit.Notice(safe, "No connection", problem);
+        if (problem != null) UiKit.Notice(safe, problem == AccountRules.NoConnection ? "No connection" : "Couldn't log you in", problem);
     }
 
     void Update()
@@ -94,7 +94,7 @@ public class AccountScreen : MonoBehaviour
     {
         if (working) return;
         var problem = AccountRules.CheckRegistration(regUser.text, regEmail.text, regPass.text, regConfirm.text);
-        if (problem != null) { SetStatus(registerStatus, problem, UiTheme.Error); return; }
+        if (problem != null) { SetStatus(registerStatus, problem, UiTheme.Danger); return; }
 
         await Run(registerStatus, "Creating your account...",
             () => AccountService.RegisterAsync(regUser.text, regEmail.text, regPass.text, regConfirm.text),
@@ -105,7 +105,7 @@ public class AccountScreen : MonoBehaviour
     {
         if (working) return;
         var problem = AccountRules.CheckLogin(loginUser.text, loginPass.text);
-        if (problem != null) { SetStatus(loginStatus, problem, UiTheme.Error); return; }
+        if (problem != null) { SetStatus(loginStatus, problem, UiTheme.Danger); return; }
 
         await Run(loginStatus, "Logging in...",
             () => AccountService.LoginAsync(loginUser.text, loginPass.text),
@@ -130,7 +130,7 @@ public class AccountScreen : MonoBehaviour
         {
             // Without this the form would stay locked on "Signing out..." for good.
             Debug.LogWarning("[Account] Sign out failed: " + e.Message);
-            if (this != null) SetStatus(quickStatus, "Couldn't sign out. Check your connection and try again.", UiTheme.Error);
+            if (this != null) SetStatus(quickStatus, "Couldn't sign out. Check your connection and try again.", UiTheme.Danger);
         }
         finally { working = false; }
     }
@@ -166,13 +166,13 @@ public class AccountScreen : MonoBehaviour
         catch (AccountException e)
         {
             if (this == null) return;
-            SetStatus(status, e.Message, UiTheme.Error);
+            SetStatus(status, e.Message, UiTheme.Danger);
         }
         catch (Exception e)
         {
             Debug.LogException(e);
             if (this == null) return;
-            SetStatus(status, "Something went wrong. Try again.", UiTheme.Error);
+            SetStatus(status, "Something went wrong. Try again.", UiTheme.Danger);
         }
         finally
         {
@@ -232,7 +232,7 @@ public class AccountScreen : MonoBehaviour
     static void SetStatus(TMP_Text status, string text, Color color)
     {
         if (status == null) return;
-        if (color == UiTheme.Error && !string.IsNullOrEmpty(text)) UiSound.Play(UiSoundKind.Error);
+        if (color == UiTheme.Danger && !string.IsNullOrEmpty(text)) UiSound.Play(UiSoundKind.Error);
         status.color = color;
         status.text = text;
     }
@@ -330,7 +330,7 @@ public class AccountScreen : MonoBehaviour
 
     TMP_Text Status(Transform panel, float y)
     {
-        var t = UiKit.Label("Status", panel, "", UiTheme.SmallSize + 1, UiTheme.Error, TextAnchor.UpperCenter);
+        var t = UiKit.Label("Status", panel, "", UiTheme.SmallSize + 1, UiTheme.Danger, TextAnchor.UpperCenter);
         UiKit.Place(t.rectTransform, UiKit.Top, new Vector2(0, y), new Vector2(FieldWidth + 20, 18));
         t.Shrink(8);
         return t;

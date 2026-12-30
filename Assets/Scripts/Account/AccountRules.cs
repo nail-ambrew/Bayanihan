@@ -1,4 +1,7 @@
+using System;
 using System.Text.RegularExpressions;
+using Unity.Services.Authentication;
+using Unity.Services.Core;
 
 /// <summary>
 /// What the register and login forms accept, checked before anything is sent to Unity.
@@ -67,11 +70,44 @@ public static class AccountRules
     public static string CheckLogin(string username, string password)
     {
         if (string.IsNullOrWhiteSpace(username)) return "Enter your username.";
-        // Unity's username/password sign-in only knows usernames, so an email address can never match.
-        if (username.Contains("@")) return "Log in with your username. Signing in with an email address isn't available yet.";
+        // Unity's username/password sign-in only knows usernames. A username may hold an "@" itself, so only what
+        // could not be one is turned away here.
+        if (username.Contains("@") && CheckUsername(username) != null) return "Log in with your username. Signing in with an email address isn't available yet.";
         if (string.IsNullOrEmpty(password)) return "Enter your password.";
         return null;
     }
+
+    /// <summary>What the player is told whenever the game server cannot be reached.</summary>
+    public const string NoConnection = "Can't reach the game server. Check your internet connection and try again.";
+
+    /// <summary>The line for a sign-up or login that Unity Authentication refused. <paramref name="detail"/> is the
+    /// exception's message and the server's own answer: Unity has no error code for a wrong password (the answer's
+    /// title is not one its SDK maps, so it arrives as Unknown), and only the words tell it from a server fault.</summary>
+    public static string DescribeFailure(int errorCode, string detail, bool registering)
+    {
+        if (errorCode == CommonErrorCodes.TransportError || errorCode == CommonErrorCodes.Timeout
+            || errorCode == CommonErrorCodes.ServiceUnavailable)
+            return NoConnection;
+        if (errorCode == CommonErrorCodes.TooManyRequests)
+            return "Too many attempts. Wait a moment and try again.";
+        if (errorCode == AuthenticationErrorCodes.BannedUser)
+            return "This account has been suspended.";
+        if (registering && errorCode == AuthenticationErrorCodes.AccountAlreadyLinked)
+            return "That username is already taken.";
+        // "usernamepassword external id provider is not available: PERMISSION_DENIED" — the identity provider
+        // has not been added to this project/environment in the Unity Dashboard.
+        if (Has(detail, "provider is not"))
+            return "Username/password accounts are switched off for this game " +
+                   "(Unity Dashboard > Player Authentication > Identity providers).";
+        if (registering) return "Couldn't create the account. Check the details and try again.";
+        if (errorCode == AuthenticationErrorCodes.InvalidParameters
+            || Has(detail, "WRONG_USERNAME_PASSWORD") || Has(detail, "username or password"))
+            return "Wrong username or password.";
+        return "Couldn't log in. Check your details, or try again in a moment.";
+    }
+
+    static bool Has(string text, string words) =>
+        text != null && text.IndexOf(words, StringComparison.OrdinalIgnoreCase) >= 0;
 
     /// <summary>"just now", "5 minutes ago", "1 hour ago", "3 days ago": how long ago an ISO-8601 UTC time was.</summary>
     public static string TimeAgo(string iso, System.DateTime nowUtc)
@@ -92,6 +128,10 @@ public static class AccountRules
 
     /// <summary>Unity stores usernames lower-case; keep the same form in the account record.</summary>
     public static string NormalizeUsername(string username) => (username ?? "").Trim().ToLowerInvariant();
+
+    /// <summary>Whether two typed usernames are the same account: Unity ignores case, and the forms trim spaces.</summary>
+    public static bool SameUsername(string a, string b) =>
+        !string.IsNullOrWhiteSpace(a) && NormalizeUsername(a) == NormalizeUsername(b);
 
     public static string NormalizeEmail(string email) => (email ?? "").Trim().ToLowerInvariant();
 

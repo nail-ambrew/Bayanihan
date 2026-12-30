@@ -78,6 +78,9 @@ public static class AccountService
 
     static Task initializing;
 
+    // The username of a sign-up that worked but whose account record could not be saved yet.
+    static string unsavedSignUp;
+
     public static async Task InitializeAsync()
     {
         if (UnityServices.State == ServicesInitializationState.Initialized) return;
@@ -89,7 +92,7 @@ public static class AccountService
         catch (Exception e)
         {
             initializing = null;
-            throw new AccountException("Can't reach the game server. Check your internet connection and try again.", e);
+            throw new AccountException(AccountRules.NoConnection, e);
         }
     }
 
@@ -103,14 +106,19 @@ public static class AccountService
         var auth = AuthenticationService.Instance;
         if (auth.IsSignedIn) auth.SignOut(true);
 
+        // The username is already this player's if only the save failed last time. Logging in, rather than carrying on,
+        // makes sure the password typed now is the one the account was made with.
+        bool finishing = AccountRules.SameUsername(unsavedSignUp, username);
         try
         {
-            await auth.SignUpWithUsernamePasswordAsync(username.Trim(), password);
+            if (finishing) await auth.SignInWithUsernamePasswordAsync(username.Trim(), password);
+            else await auth.SignUpWithUsernamePasswordAsync(username.Trim(), password);
         }
         catch (RequestFailedException e)
         {
-            throw new AccountException(Describe(e, registering: true), e);
+            throw new AccountException(Describe(e, registering: !finishing), e);
         }
+        unsavedSignUp = username;
 
         try
         {
@@ -134,7 +142,18 @@ public static class AccountService
             loginCount = 1,
         };
         PreviousLoginAt = null;
-        await StartSessionAsync(account, new List<LoginSession>(), "register");
+        try
+        {
+            await SaveAsync(account, StartSession(account, new List<LoginSession>(), "register"));
+        }
+        catch (RequestFailedException e)
+        {
+            // Without this save the email is lost, so the player is not let in until it has worked.
+            Current = null;
+            CurrentSession = null;
+            throw new AccountException("Your account was made, but its details couldn't be saved. Press Create again.", e);
+        }
+        unsavedSignUp = null;
         return account;
     }
 
@@ -160,7 +179,8 @@ public static class AccountService
     }
 
     /// <summary>Signs the player back in from the session token Unity cached on this device. False when there is
-    /// none, it has expired, or it does not belong to a username/password account.</summary>
+    /// none, it has expired, or it does not belong to a username/password account. Throws when there is one but it
+    /// could not be used now (no connection, a server fault): it is kept, and works again next time.</summary>
     public static async Task<bool> TryResumeAsync()
     {
         await InitializeAsync();
@@ -176,8 +196,11 @@ public static class AccountService
             catch (RequestFailedException e)
             {
                 Debug.Log($"[Account] Saved session could not be resumed ({e.ErrorCode}): {e.Message}");
-                auth.ClearSessionToken();
-                return false;
+                // The SDK has already forgotten a session the server refuses. After any other failure the token is
+                // still good: clearing it would cost the player their login for one launch without a signal.
+                if (!auth.SessionTokenExists) return false;
+                throw new AccountException(e.ErrorCode == AuthenticationErrorCodes.BannedUser
+                    ? Describe(e, registering: false) : AccountRules.NoConnection, e);
             }
         }
 
@@ -196,8 +219,8 @@ public static class AccountService
         catch (AccountException e)
         {
             Debug.LogWarning($"[Account] Signed in, but the account could not be loaded: {e.Message}");
-            auth.SignOut();
-            return false;
+            auth.SignOut();      // keeps the token
+            throw;
         }
     }
 
@@ -241,10 +264,9 @@ public static class AccountService
         try
         {
             var items = await CloudSaveService.Instance.Data.Player.LoadAsync(new HashSet<string> { SessionsKey });
-            var list = items.TryGetValue(SessionsKey, out var item)
-                ? item.Value.GetAs<List<LoginSession>>() ?? new List<LoginSession>()
+            return items.TryGetValue(SessionsKey, out var item)
+                ? ReadHistory(() => item.Value.GetAs<List<LoginSession>>())
                 : new List<LoginSession>();
-            return list;
         }
         catch (RequestFailedException e)
         {
@@ -253,6 +275,36 @@ public static class AccountService
     }
 
     // ------------------------------------------------------------------ internals
+    /// <summary>The saved login history. It is only a record of sign-ins, so one that cannot be read counts as empty
+    /// rather than keeping the player out.</summary>
+    public static List<LoginSession> ReadHistory(Func<List<LoginSession>> read)
+    {
+        try
+        {
+            var list = read() ?? new List<LoginSession>();
+            list.RemoveAll(s => s == null);
+            return list;
+        }
+        catch (Exception e)
+        {
+            Debug.LogWarning($"[Account] The login history could not be read: {e.Message}");
+            return new List<LoginSession>();
+        }
+    }
+
+    /// <summary>The saved account. One that cannot be read stops the login: going on would save a new one over it.</summary>
+    public static AccountRecord ReadAccount(Func<AccountRecord> read)
+    {
+        try
+        {
+            return read();
+        }
+        catch (Exception e)
+        {
+            throw new AccountException("Your saved account can't be read. Ask the ELEV8 GAMES team for help.", e);
+        }
+    }
+
     static async Task<AccountRecord> LoadAndStartSessionAsync(string method)
     {
         var auth = AuthenticationService.Instance;
@@ -262,14 +314,14 @@ public static class AccountService
         {
             var items = await CloudSaveService.Instance.Data.Player.LoadAsync(
                 new HashSet<string> { AccountKey, SessionsKey });
-            if (items.TryGetValue(AccountKey, out var a)) account = a.Value.GetAs<AccountRecord>();
+            if (items.TryGetValue(AccountKey, out var a)) account = ReadAccount(() => a.Value.GetAs<AccountRecord>());
             sessions = items.TryGetValue(SessionsKey, out var s)
-                ? s.Value.GetAs<List<LoginSession>>() ?? new List<LoginSession>()
+                ? ReadHistory(() => s.Value.GetAs<List<LoginSession>>())
                 : new List<LoginSession>();
         }
         catch (RequestFailedException e)
         {
-            throw new AccountException("Signed in, but your account data couldn't be loaded. Try again.", e);
+            throw new AccountException(AccountRules.NoConnection, e);
         }
 
         // The sign-up can succeed and the first save fail (the connection drops in between). Rebuild the record
@@ -285,16 +337,27 @@ public static class AccountService
         account.playerId = auth.PlayerId;
         account.uid = AccountRules.UidFromPlayerId(auth.PlayerId);
         // Accounts made before the 11-digit UID stored the raw PlayerId in their history; bring those up to date.
-        foreach (var s in sessions) s.uid = account.uid;
+        foreach (var past in sessions) past.uid = account.uid;
         PreviousLoginAt = string.IsNullOrEmpty(account.lastLoginAt) ? null : account.lastLoginAt;
         account.lastLoginAt = Now();
         account.loginCount++;
 
-        await StartSessionAsync(account, sessions, method);
+        StartSession(account, sessions, method);
+        unsavedSignUp = null;
+        try
+        {
+            await SaveAsync(account, sessions);
+        }
+        catch (Exception e)
+        {
+            // The player is signed in and their account was read: a missed entry in the history must not keep them out.
+            Debug.LogWarning($"[Account] Could not save this login: {e.Message}");
+        }
         return account;
     }
 
-    static async Task StartSessionAsync(AccountRecord account, List<LoginSession> sessions, string method)
+    /// <summary>Makes this the signed-in player and puts the new session at the top of their history, which it returns.</summary>
+    static List<LoginSession> StartSession(AccountRecord account, List<LoginSession> sessions, string method)
     {
         var session = new LoginSession
         {
@@ -309,44 +372,23 @@ public static class AccountService
         sessions.Insert(0, session);
         if (sessions.Count > MaxSessionsKept) sessions.RemoveRange(MaxSessionsKept, sessions.Count - MaxSessionsKept);
 
-        try
-        {
-            await CloudSaveService.Instance.Data.Player.SaveAsync(new Dictionary<string, object>
-            {
-                { AccountKey, account },
-                { SessionsKey, sessions },
-            });
-        }
-        catch (RequestFailedException e)
-        {
-            throw new AccountException("Signed in, but your account couldn't be saved. Try again.", e);
-        }
-
         Current = account;
         CurrentSession = session;
-        Debug.Log($"[Account] Signed in as {account.username} (UID {account.uid}) via {method}");
+        Debug.Log($"[Account] Signed in via {method}");
+        return sessions;
     }
+
+    static Task SaveAsync(AccountRecord account, List<LoginSession> sessions) =>
+        CloudSaveService.Instance.Data.Player.SaveAsync(new Dictionary<string, object>
+        {
+            { AccountKey, account },
+            { SessionsKey, sessions },
+        });
 
     static string Describe(RequestFailedException e, bool registering)
     {
         Debug.LogWarning($"[Account] {(registering ? "Sign-up" : "Login")} failed ({e.ErrorCode}): {e.Message}");
-
-        if (e.ErrorCode == CommonErrorCodes.TransportError)
-            return "Can't reach the game server. Check your internet connection and try again.";
-        if (e.ErrorCode == CommonErrorCodes.TooManyRequests)
-            return "Too many attempts. Wait a moment and try again.";
-        if (e.ErrorCode == AuthenticationErrorCodes.BannedUser)
-            return "This account has been suspended.";
-        if (registering && e.ErrorCode == AuthenticationErrorCodes.AccountAlreadyLinked)
-            return "That username is already taken.";
-        // "usernamepassword external id provider is not available: PERMISSION_DENIED" — the identity provider
-        // has not been added to this project/environment in the Unity Dashboard.
-        if (e.Message != null && e.Message.IndexOf("provider is not", StringComparison.OrdinalIgnoreCase) >= 0)
-            return "Username/password accounts are switched off for this game " +
-                   "(Unity Dashboard > Player Authentication > Identity providers).";
-        return registering
-            ? "Couldn't create the account. Check the details and try again."
-            : "Wrong username or password.";
+        return AccountRules.DescribeFailure(e.ErrorCode, e.Message + " " + e.InnerException?.Message, registering);
     }
 
     static string Now() => DateTime.UtcNow.ToString("o");
